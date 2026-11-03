@@ -62,7 +62,7 @@ test('tags a note, saves an edit, then removes the tag and reopens the updated n
   await expect
     .poll(() => getMockBindingCalls(page, setTags))
     .toEqual([[[notePath], ['dev'], []]]);
-  await emitWailsEvent(page, EVENTS.TAGS_INDEX_UPDATE, undefined);
+  await emitWailsEvent(page, EVENTS.SEARCH_INDEX_UPDATE, undefined);
   await expect(
     tags.getByRole('button', { name: 'Tags (1)', exact: true })
   ).toBeVisible();

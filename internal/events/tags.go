@@ -6,7 +6,6 @@ import (
 	"github.com/blevesearch/bleve/v2"
 	"github.com/etesam913/bytebook/internal/search"
 	"github.com/etesam913/bytebook/internal/util"
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // Re-indexes all the notes that have updated tags.
@@ -33,11 +32,4 @@ func reIndexNotesWithUpdatedTags(
 			}
 		}
 	})
-
-	app := application.Get()
-	if app != nil {
-		app.Event.EmitEvent(&application.CustomEvent{
-			Name: util.EventTagsIndexUpdate,
-		})
-	}
 }

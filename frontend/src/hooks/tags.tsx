@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWailsEvent } from './events';
-import { TAGS_INDEX_UPDATE } from '@bindings/util/event-names';
+import { SEARCH_INDEX_UPDATE } from '@bindings/util/event-names';
 import { logger } from '@utils/logging';
 import {
   DeleteTags,
@@ -11,15 +11,12 @@ import {
 import { getBackendResponseData } from '@utils/query';
 import { queryKeys } from '@utils/query-keys';
 
-/**
- * Handles the `tags-folder:create`, "tags-folder:delete", and "tags:update" events.
- */
-
+// Refresh tag queries after the search index changes.
 export function useTagEvents() {
   const queryClient = useQueryClient();
 
-  useWailsEvent(TAGS_INDEX_UPDATE, () => {
-    logger.event(TAGS_INDEX_UPDATE);
+  useWailsEvent(SEARCH_INDEX_UPDATE, () => {
+    logger.event(SEARCH_INDEX_UPDATE);
 
     void queryClient.invalidateQueries({ queryKey: queryKeys.tags() });
     // Prefix invalidation: notes-tags queries are keyed by an array of paths

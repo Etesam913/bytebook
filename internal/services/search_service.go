@@ -9,6 +9,7 @@ import (
 	"github.com/etesam913/bytebook/internal/config"
 	"github.com/etesam913/bytebook/internal/events"
 	"github.com/etesam913/bytebook/internal/search"
+	"github.com/etesam913/bytebook/internal/util"
 )
 
 type SearchService struct {
@@ -264,6 +265,7 @@ func (s *SearchService) RegenerateSearchIndex() config.BackendResponseWithoutDat
 		}
 	}
 
+	util.EmitSearchIndexUpdate()
 	return config.BackendResponseWithoutData{
 		Success: true,
 	}

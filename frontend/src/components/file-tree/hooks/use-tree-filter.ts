@@ -4,16 +4,7 @@ import { treeFilterQueryAtom } from '@/atoms';
 import { useWailsEvent } from '@hooks/events';
 import { useDebouncedValue } from '@hooks/debounce';
 import { useTreeFilterPathsQuery } from '@hooks/search';
-import {
-  FILE_WRITE,
-  TAGS_INDEX_UPDATE,
-  FILE_CREATE,
-  FILE_DELETE,
-  FILE_RENAME,
-  FOLDER_CREATE,
-  FOLDER_DELETE,
-  FOLDER_RENAME,
-} from '@bindings/util/event-names';
+import { SEARCH_INDEX_UPDATE } from '@bindings/util/event-names';
 import { queryKeys } from '@utils/query-keys';
 
 const FILTER_DEBOUNCE_MS = 150;
@@ -33,22 +24,12 @@ export function useTreeFilter() {
     enabled: debouncedValue.trim().length > 0,
   });
 
-  // The bleve index updates asynchronously after disk events, so a refetch can
-  // race a stale index — eventual consistency is fine (later events converge).
   const queryClient = useQueryClient();
-  const invalidate = () => {
+  useWailsEvent(SEARCH_INDEX_UPDATE, () => {
     void queryClient.invalidateQueries({
       queryKey: queryKeys.treeFilterPathsAll(),
     });
-  };
-  useWailsEvent(FOLDER_CREATE, invalidate);
-  useWailsEvent(FILE_CREATE, invalidate);
-  useWailsEvent(FILE_WRITE, invalidate);
-  useWailsEvent(TAGS_INDEX_UPDATE, invalidate);
-  useWailsEvent(FOLDER_DELETE, invalidate);
-  useWailsEvent(FILE_DELETE, invalidate);
-  useWailsEvent(FOLDER_RENAME, invalidate);
-  useWailsEvent(FILE_RENAME, invalidate);
+  });
 
   return {
     searchValue,

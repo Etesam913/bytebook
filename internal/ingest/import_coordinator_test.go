@@ -47,8 +47,18 @@ func TestBulkImportCoordinatorInitialScan(t *testing.T) {
 
 	coordinator := NewBulkImportCoordinator(projectDir, holder, watcher, registry)
 	defer coordinator.Shutdown()
+	updated := make(chan struct{}, 1)
+	coordinator.notifyIndexUpdate = func() { updated <- struct{}{} }
 
 	coordinator.EnqueueInitialScan()
+	select {
+	case <-updated:
+		doc, err := index.Document(filepath.Join("alpha", "beta", "deep.md"))
+		require.NoError(t, err)
+		assert.NotNil(t, doc)
+	case <-time.After(5 * time.Second):
+		t.Fatal("index update was not emitted")
+	}
 
 	require.Eventually(t, func() bool {
 		doc, err := index.Document(filepath.Join("alpha", "beta", "deep.md"))
@@ -59,6 +69,19 @@ func TestBulkImportCoordinatorInitialScan(t *testing.T) {
 		return registry.Has(filepath.Join(notesDir, "alpha")) &&
 			registry.Has(nestedDir)
 	}, 5*time.Second, 50*time.Millisecond)
+
+	importedDir := filepath.Join(notesDir, "imported")
+	require.NoError(t, os.MkdirAll(importedDir, 0755))
+	require.NoError(t, os.WriteFile(filepath.Join(importedDir, "new.md"), []byte("# new"), 0644))
+	coordinator.EnqueueFolderImport("imported")
+	select {
+	case <-updated:
+		doc, err := index.Document("imported/new.md")
+		require.NoError(t, err)
+		assert.NotNil(t, doc)
+	case <-time.After(5 * time.Second):
+		t.Fatal("folder import index update was not emitted")
+	}
 }
 
 func TestNormalizeNotesRelativeDirectoryPath(t *testing.T) {

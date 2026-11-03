@@ -37,7 +37,7 @@ const (
 	// File watcher events
 	EventSettingsUpdate    = "settings:update"
 	EventTagsUpdate        = "tags:update"
-	EventTagsIndexUpdate   = "tags:index_update"
+	EventSearchIndexUpdate = "search:index_update"
 	EventSavedSearchUpdate = "saved-search:update"
 )
 
@@ -120,6 +120,13 @@ func init() {
 	application.RegisterEvent[application.Void](EventNavigateForward)
 
 	application.RegisterEvent[TagsUpdateEventData](EventTagsUpdate)
-	application.RegisterEvent[application.Void](EventTagsIndexUpdate)
+	application.RegisterEvent[application.Void](EventSearchIndexUpdate)
 	application.RegisterEvent[application.Void](EventSavedSearchUpdate)
+}
+
+// EmitSearchIndexUpdate notifies clients after committed index changes are visible.
+func EmitSearchIndexUpdate() {
+	if app := application.Get(); app != nil {
+		app.Event.EmitEvent(&application.CustomEvent{Name: EventSearchIndexUpdate})
+	}
 }

@@ -15,17 +15,10 @@ import {
   RegenerateSearchIndex,
 } from '@bindings/services/searchservice';
 import { HighlightResult } from '@bindings/search/models';
-import { useWailsEvent, useWailsEvents } from '@hooks/events';
+import { useWailsEvent } from '@hooks/events';
 import {
   SAVED_SEARCH_UPDATE,
-  FILE_CREATE,
-  FILE_DELETE,
-  FILE_WRITE,
-  FILE_RENAME,
-  FOLDER_CREATE,
-  FOLDER_DELETE,
-  FOLDER_RENAME,
-  TAGS_INDEX_UPDATE,
+  SEARCH_INDEX_UPDATE,
 } from '@bindings/util/event-names';
 import { useDebouncedValue } from '@hooks/debounce';
 import {
@@ -228,25 +221,12 @@ export function useFileSearchQuery({
     placeholderData: keepPreviousResults ? keepPreviousData : undefined,
   });
   const queryClient = useQueryClient();
-  const invalidate = () => {
+  useWailsEvent(SEARCH_INDEX_UPDATE, () => {
     if (enabled)
       void queryClient.invalidateQueries({
         queryKey: queryKeys.fileSearchAll(),
       });
-  };
-  useWailsEvents(
-    [
-      FILE_CREATE,
-      FILE_DELETE,
-      FILE_WRITE,
-      FILE_RENAME,
-      FOLDER_CREATE,
-      FOLDER_DELETE,
-      FOLDER_RENAME,
-      TAGS_INDEX_UPDATE,
-    ],
-    invalidate
-  );
+  });
   return {
     ...result,
     data:

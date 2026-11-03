@@ -11,10 +11,11 @@ import (
 )
 
 type EventParams struct {
-	App         *application.App
-	ProjectPath string
-	Index       *search.IndexHolder
-	batchSize   int
+	App               *application.App
+	ProjectPath       string
+	Index             *search.IndexHolder
+	batchSize         int
+	notifyIndexUpdate func()
 	// Required: folder-create events are always handed to the import coordinator.
 	ImportCoordinator *ingest.BulkImportCoordinator
 }
@@ -52,15 +53,24 @@ func on[T any](params EventParams, eventName string, handle func(EventParams, T)
 // withBatch runs fn against the current index under the read lock and commits
 // whatever fn left in the batch.
 func (params EventParams) withBatch(fn func(idx bleve.Index, batch *bleve.Batch)) {
-	idx := params.Index.RLock()
-	defer params.Index.RUnlock()
-	batch := idx.NewBatch()
-	fn(idx, batch)
-	if batch.Size() == 0 {
-		return
-	}
-	if err := idx.Batch(batch); err != nil {
-		log.Println("Error indexing batch", err)
+	committed := func() bool {
+		idx := search.TrackBatches(params.Index.RLock())
+		defer params.Index.RUnlock()
+		batch := idx.NewBatch()
+		fn(idx, batch)
+		if batch.Size() > 0 {
+			if err := idx.Batch(batch); err != nil {
+				log.Println("Error indexing batch", err)
+			}
+		}
+		return idx.Committed()
+	}()
+	if committed {
+		if params.notifyIndexUpdate != nil {
+			params.notifyIndexUpdate()
+		} else {
+			util.EmitSearchIndexUpdate()
+		}
 	}
 }
 

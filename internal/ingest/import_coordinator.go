@@ -32,12 +32,13 @@ type importRequest struct {
 }
 
 type BulkImportCoordinator struct {
-	projectPath string
-	notesPath   string
-	index       *search.IndexHolder
-	watcher     *fsnotify.Watcher
-	registry    *notes.DirectoryWatchRegistry
-	settleDelay time.Duration
+	projectPath       string
+	notesPath         string
+	index             *search.IndexHolder
+	watcher           *fsnotify.Watcher
+	registry          *notes.DirectoryWatchRegistry
+	settleDelay       time.Duration
+	notifyIndexUpdate func()
 
 	mu       sync.Mutex
 	pending  util.Set[string]
@@ -59,16 +60,17 @@ func NewBulkImportCoordinator(
 	registry *notes.DirectoryWatchRegistry,
 ) *BulkImportCoordinator {
 	coordinator := &BulkImportCoordinator{
-		projectPath: projectPath,
-		notesPath:   filepath.Join(projectPath, "notes"),
-		index:       index,
-		watcher:     watcher,
-		registry:    registry,
-		settleDelay: bulkImportSettleDelay,
-		pending:     make(util.Set[string]),
-		inFlight:    make(util.Set[string]),
-		jobs:        make(chan importRequest, bulkImportQueueSize),
-		close:       make(chan struct{}),
+		projectPath:       projectPath,
+		notesPath:         filepath.Join(projectPath, "notes"),
+		index:             index,
+		watcher:           watcher,
+		registry:          registry,
+		settleDelay:       bulkImportSettleDelay,
+		notifyIndexUpdate: util.EmitSearchIndexUpdate,
+		pending:           make(util.Set[string]),
+		inFlight:          make(util.Set[string]),
+		jobs:              make(chan importRequest, bulkImportQueueSize),
+		close:             make(chan struct{}),
 	}
 
 	go coordinator.run()
@@ -235,7 +237,7 @@ func (c *BulkImportCoordinator) processRequest(relativeFolderPath string) {
 		log.Printf("Error discovering subtree %s: %v", rootPath, err)
 	}
 
-	idx := c.index.RLock()
+	idx := search.TrackBatches(c.index.RLock())
 	folderErr := search.IndexDiscoveredFolders(c.projectPath, directories, idx)
 	fileErr := search.IndexDiscoveredFiles(c.projectPath, filePaths, idx, bulkImportIndexWorkerCount)
 	if folderErr != nil {
@@ -250,6 +252,9 @@ func (c *BulkImportCoordinator) processRequest(relativeFolderPath string) {
 		}
 	}
 	c.index.RUnlock()
+	if idx.Committed() {
+		c.notifyIndexUpdate()
+	}
 
 	summary := c.addDirectoriesToWatcher(directories)
 	if len(filePaths) > 0 || summary.added > 0 || summary.deferred > 0 {
