@@ -85,6 +85,22 @@ func TestAddNoteToFolder(t *testing.T) {
 	})
 }
 
+func TestGetNoteMarkdownUsesNotesRelativePaths(t *testing.T) {
+	project := t.TempDir()
+	writeTestNote(t, project, "notes/note.md", "nested")
+	require.NoError(t, os.WriteFile(filepath.Join(project, "outside.md"), []byte("outside"), 0644))
+	service := NoteService{ProjectPath: project}
+
+	result := service.GetNoteMarkdown("notes/note.md")
+	escaped := service.GetNoteMarkdown("../outside.md")
+	revealEscaped := service.RevealFolderOrFileInFinder("../outside.md")
+
+	assert.True(t, result.Success)
+	assert.Equal(t, "nested", result.Data)
+	assert.False(t, escaped.Success)
+	assert.False(t, revealEscaped.Success)
+}
+
 func TestDoesNoteExist(t *testing.T) {
 	t.Parallel()
 

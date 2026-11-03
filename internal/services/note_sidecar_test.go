@@ -21,7 +21,7 @@ func TestNoteServiceSidecar(t *testing.T) {
 		service := NoteService{ProjectPath: projectPath}
 		res := service.SetNoteMarkdown("folder", "note", "# Updated")
 		require.True(t, res.Success, res.Message)
-		got := service.GetNoteMarkdown("notes/folder/note.md")
+		got := service.GetNoteMarkdown("folder/note.md")
 		require.True(t, got.Success, got.Message)
 		assert.Equal(t, "# Updated", got.Data)
 		tags, err := sidecar.ReadTags(projectPath, "folder", "note.md")

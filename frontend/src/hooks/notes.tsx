@@ -61,10 +61,7 @@ export function useRevealInFinderMutation() {
   return useMutation({
     mutationFn: async ({ path }: { path: FileOrFolderPath }) => {
       await getBackendResponseData(
-        RevealFolderOrFileInFinder(
-          `notes/${stripTrailingSlash(path.fullPath)}`,
-          true
-        )
+        RevealFolderOrFileInFinder(stripTrailingSlash(path.fullPath))
       );
     },
   });
@@ -72,7 +69,7 @@ export function useRevealInFinderMutation() {
 
 /**
  * Moves one or more note/file-tree paths to trash.
- * Accepts project-relative paths (for example, `folder/note.md` or `folder`).
+ * Accepts notes-relative paths (for example, `folder/note.md` or `folder`).
  * The `file:delete` / `folder:delete` watcher events that follow remove the
  * paths from the sidebar tree model. Navigates away immediately if the
  * current route is among the deleted paths.

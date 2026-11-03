@@ -77,7 +77,7 @@ export function useNoteMarkdown({
   const getNoteMarkdownQuery = useQuery({
     queryKey: queryKeys.noteMarkdown(filePath.fullPath),
     queryFn: async () => {
-      const res = await GetNoteMarkdown(`notes/${filePath.fullPath}`);
+      const res = await GetNoteMarkdown(filePath.fullPath);
       if (!res.success) {
         throw new QueryError(
           `Failed to get note markdown for ${filePath.fullPath}`

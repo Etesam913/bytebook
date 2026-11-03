@@ -46,15 +46,14 @@ func (f *FileTreeService) MoveItemsToFolder(itemPaths []string, newFolder string
 	// to just the top-most entries so we only issue one rename per subtree.
 	normalizedItemPaths := util.DedupeDescendantPaths(itemPaths)
 
-	notesBase := filepath.Join(f.ProjectPath, "notes")
 	failedItemNames := []string{}
 	for _, pathToItem := range normalizedItemPaths {
-		fullPathToItem, err := util.SafeJoin(notesBase, pathToItem)
+		fullPathToItem, err := config.NotesPath(f.ProjectPath, pathToItem)
 		if err != nil {
 			failedItemNames = append(failedItemNames, pathToItem)
 			continue
 		}
-		fullPathWithNewFolder, err := util.SafeJoin(notesBase, filepath.Join(newFolder, filepath.Base(pathToItem)))
+		fullPathWithNewFolder, err := config.NotesPath(f.ProjectPath, filepath.Join(newFolder, filepath.Base(pathToItem)))
 		if err != nil {
 			failedItemNames = append(failedItemNames, pathToItem)
 			continue

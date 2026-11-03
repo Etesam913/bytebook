@@ -113,7 +113,7 @@ func ReadOrCreateJSON[T any](filePath string, defaultValue T) (T, error) {
 }
 
 // SafeJoin joins base with relPath and verifies the result stays within base.
-// Returns an error if relPath escapes base (via "..", absolute paths, etc.).
+// Returns an error if relPath escapes base through parent path segments.
 // Containment is checked lexically after cleaning; callers should resolve
 // symlinks beforehand if they need symlink-aware containment.
 func SafeJoin(base, relPath string) (string, error) {

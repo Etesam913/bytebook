@@ -5,7 +5,10 @@
  */
 export function timeSince(date1: Date, date2: Date): string {
   // Calculate the difference in seconds between the two dates
-  const seconds = Math.floor((date2.getTime() - date1.getTime()) / 1000);
+  const seconds = Math.max(
+    0,
+    Math.floor((date2.getTime() - date1.getTime()) / 1000)
+  );
 
   // Define intervals in seconds for years, months, days, hours, and minutes
   const intervals = [
@@ -29,5 +32,5 @@ export function timeSince(date1: Date, date2: Date): string {
   }
 
   // If none of the larger intervals apply, return the time difference in seconds
-  return `${Math.floor(seconds)} seconds`;
+  return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
 }

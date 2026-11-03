@@ -22,7 +22,7 @@ type NoteService struct {
 // OpenInNewWindow opens a project file or folder in a new Bytebook window.
 // Returns whether the window was opened successfully.
 func (n *NoteService) OpenInNewWindow(path string) config.BackendResponseWithoutData {
-	target, err := util.SafeJoin(filepath.Join(n.ProjectPath, "notes"), path)
+	target, err := config.NotesPath(n.ProjectPath, path)
 	if err != nil {
 		return config.BackendResponseWithoutData{Success: false, Message: "Invalid file or folder path"}
 	}
@@ -43,12 +43,11 @@ func (n *NoteService) OpenInNewWindow(path string) config.BackendResponseWithout
 // Both paths should be relative to the notes directory (e.g., "folder/note.ext" or "folder").
 // Returns a BackendResponseWithData containing the new path or an error message.
 func (n *NoteService) RenameFile(oldFolderNotePath string, newFolderNotePath string) config.BackendResponseWithData[string] {
-	notesRoot := filepath.Join(n.ProjectPath, "notes")
-	oldPath, err := util.SafeJoin(notesRoot, oldFolderNotePath)
+	oldPath, err := config.NotesPath(n.ProjectPath, oldFolderNotePath)
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not rename note"), Data: ""}
 	}
-	newPath, err := util.SafeJoin(notesRoot, newFolderNotePath)
+	newPath, err := config.NotesPath(n.ProjectPath, newFolderNotePath)
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not rename note"), Data: ""}
 	}
@@ -104,9 +103,9 @@ func (n *NoteService) RenameFile(oldFolderNotePath string, newFolderNotePath str
 	}
 }
 
-// GetNoteMarkdown reads a note's markdown content.
+// GetNoteMarkdown reads a note's markdown content from a notes-relative path.
 func (n *NoteService) GetNoteMarkdown(path string) config.BackendResponseWithData[string] {
-	notePath, err := util.SafeJoin(n.ProjectPath, path)
+	notePath, err := config.NotesPath(n.ProjectPath, path)
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not read note")}
 	}
@@ -120,7 +119,7 @@ func (n *NoteService) GetNoteMarkdown(path string) config.BackendResponseWithDat
 // SetNoteMarkdown writes a note's markdown content.
 func (n *NoteService) SetNoteMarkdown(folderName, noteTitle, markdown string) config.BackendResponseWithData[string] {
 	noteName := fmt.Sprintf("%s.md", noteTitle)
-	notePath, err := util.SafeJoin(filepath.Join(n.ProjectPath, "notes"), filepath.Join(folderName, noteName))
+	notePath, err := config.NotesPath(n.ProjectPath, filepath.Join(folderName, noteName))
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not save note")}
 	}
@@ -133,8 +132,7 @@ func (n *NoteService) SetNoteMarkdown(folderName, noteTitle, markdown string) co
 // AddNoteToFolder creates a new empty note with the given noteName in the specified folder.
 // Returns a BackendResponseWithoutData indicating success or failure.
 func (n *NoteService) AddNoteToFolder(folderName string, noteName string) config.BackendResponseWithoutData {
-	notesRoot := filepath.Join(n.ProjectPath, "notes")
-	pathToNote, err := util.SafeJoin(notesRoot, filepath.Join(folderName, fmt.Sprintf("%s.md", noteName)))
+	pathToNote, err := config.NotesPath(n.ProjectPath, filepath.Join(folderName, fmt.Sprintf("%s.md", noteName)))
 	if err != nil {
 		return config.BackendResponseWithoutData{Success: false, Message: userFacingError(err, "Could not create note")}
 	}
@@ -201,22 +199,13 @@ func (n *NoteService) RestoreFromTrash(restoreItems []trash.TrashRestoreInfo) co
 }
 
 // RevealFolderOrFileInFinder reveals the given folder or file in the Finder.
-// When shouldPrefixWithProjectPath is true, pathToFolderOrFile is treated as
-// relative to the project directory; otherwise it is used as-is.
-func (n *NoteService) RevealFolderOrFileInFinder(
-	pathToFolderOrFile string,
-	shouldPrefixWithProjectPath bool,
-) config.BackendResponseWithoutData {
-	path := pathToFolderOrFile
-
-	if shouldPrefixWithProjectPath {
-		safePath, err := util.SafeJoin(n.ProjectPath, pathToFolderOrFile)
-		if err != nil {
-			return config.BackendResponseWithoutData{Success: false, Message: userFacingError(err, "Could not reveal item in finder")}
-		}
-		path = safePath
+// The path is relative to the notes directory.
+func (n *NoteService) RevealFolderOrFileInFinder(pathToFolderOrFile string) config.BackendResponseWithoutData {
+	path, err := config.NotesPath(n.ProjectPath, pathToFolderOrFile)
+	if err != nil {
+		return config.BackendResponseWithoutData{Success: false, Message: userFacingError(err, "Could not reveal item in finder")}
 	}
-	err := exec.Command("open", "-R", path).Run()
+	err = exec.Command("open", "-R", path).Run()
 	if err != nil {
 		log.Printf("Could not reveal %s in finder: %v", path, err)
 		fileInfo, statErr := os.Stat(path)
@@ -249,7 +238,7 @@ func (n *NoteService) DoesNoteExist(path string) bool {
 		return false
 	}
 
-	fullPath, err := util.SafeJoin(filepath.Join(n.ProjectPath, "notes"), path)
+	fullPath, err := config.NotesPath(n.ProjectPath, path)
 	if err != nil {
 		return false
 	}

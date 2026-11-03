@@ -22,27 +22,23 @@ export function BottomBar({
 }: {
   frontmatter?: Frontmatter;
   filePath: FilePath;
-  isNoteEditor?: boolean;
 }) {
-  const [lastUpdatedText, setLastUpdatedText] = useState('');
+  const [now, setNow] = useState(() => new Date());
   const isFileMaximized = useAtomValue(isFileMaximizedAtom);
 
   useEffect(() => {
-    if (!frontmatter) return;
-    const doesFrontmatterHaveLastUpdated = 'lastUpdated' in frontmatter;
-    if (!doesFrontmatterHaveLastUpdated) {
-      return;
-    }
     const interval = setInterval(() => {
-      setLastUpdatedText(
-        timeSince(new Date(frontmatter.lastUpdated!), new Date())
-      );
+      setNow(new Date());
     }, 1000);
 
     return () => {
       clearInterval(interval);
     };
-  }, [frontmatter]);
+  }, []);
+
+  const lastUpdatedText = frontmatter?.lastUpdated
+    ? timeSince(new Date(frontmatter.lastUpdated), now)
+    : null;
 
   const folderSegments = filePath.folder
     .split('/')
@@ -86,7 +82,7 @@ export function BottomBar({
           {safeDecodeURIComponent(filePath.note)}
         </BreadcrumbItem>
       </BreadcrumbTrail>
-      {lastUpdatedText.length > 0 && (
+      {lastUpdatedText && (
         <p className="text-zinc-500 dark:text-zinc-300 whitespace-nowrap text-ellipsis ml-auto">
           Last Updated: {' ' + lastUpdatedText} ago
         </p>

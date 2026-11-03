@@ -252,7 +252,7 @@ export function NotesEditor({
             <LinkedMentions filePath={filePath} />
           </div>
         </div>
-        <BottomBar frontmatter={frontmatter} filePath={filePath} isNoteEditor />
+        <BottomBar frontmatter={frontmatter} filePath={filePath} />
       </div>
     </LexicalComposer>
   );

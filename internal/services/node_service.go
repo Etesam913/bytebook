@@ -18,7 +18,7 @@ type NodeService struct {
 // Returns frontend paths for completed imports, including when a later import fails.
 func addFilePathsToProject(projectPath string, filePaths []string, folderPath string) ([]string, error) {
 	newFilePaths := make([]string, 0, len(filePaths))
-	destination, err := util.SafeJoin(filepath.Join(projectPath, "notes"), folderPath)
+	destination, err := config.NotesPath(projectPath, folderPath)
 	if err != nil {
 		return newFilePaths, err
 	}

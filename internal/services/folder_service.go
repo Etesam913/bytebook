@@ -3,7 +3,6 @@ package services
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/etesam913/bytebook/internal/config"
 	"github.com/etesam913/bytebook/internal/util"
@@ -14,7 +13,7 @@ type FolderService struct {
 }
 
 func (f *FolderService) AddFolder(folderName string) config.BackendResponseWithoutData {
-	pathToFolder, err := util.SafeJoin(filepath.Join(f.ProjectPath, "notes"), folderName)
+	pathToFolder, err := config.NotesPath(f.ProjectPath, folderName)
 	if err != nil {
 		return config.BackendResponseWithoutData{
 			Success: false,
@@ -50,15 +49,14 @@ func (f *FolderService) AddFolder(folderName string) config.BackendResponseWitho
 
 // Updates the folder name
 func (f *FolderService) RenameFolder(oldFolderName string, newFolderName string) config.BackendResponseWithoutData {
-	folderBase := filepath.Join(f.ProjectPath, "notes")
-	pathToOldFolder, err := util.SafeJoin(folderBase, oldFolderName)
+	pathToOldFolder, err := config.NotesPath(f.ProjectPath, oldFolderName)
 	if err != nil {
 		return config.BackendResponseWithoutData{
 			Success: false,
 			Message: fmt.Sprintf("Invalid folder name: %s", oldFolderName),
 		}
 	}
-	pathToNewFolder, err := util.SafeJoin(folderBase, newFolderName)
+	pathToNewFolder, err := config.NotesPath(f.ProjectPath, newFolderName)
 	if err != nil {
 		return config.BackendResponseWithoutData{
 			Success: false,

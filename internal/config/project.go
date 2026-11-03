@@ -28,6 +28,16 @@ const DefaultCodeBlockLanguage = "python"
 
 var ValidCodeBlockLanguages = []string{"python", "go", "javascript", "java", "text"}
 
+// NotesDir returns the project's notes directory.
+func NotesDir(projectPath string) string {
+	return filepath.Join(projectPath, "notes")
+}
+
+// NotesPath resolves a notes-relative path within the project's notes directory.
+func NotesPath(projectPath, relativePath string) (string, error) {
+	return util.SafeJoin(NotesDir(projectPath), relativePath)
+}
+
 type BackendResponseWithData[T any] struct {
 	Success bool   `json:"success"`
 	Message string `json:"message"`
