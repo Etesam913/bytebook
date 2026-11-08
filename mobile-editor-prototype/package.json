@@ -1,0 +1,39 @@
+{
+  "name": "mobile-editor-prototype",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@expo/dom-webview": "~58.0.2",
+    "@expo/metro-runtime": "~58.0.17",
+    "@lexical/react": "0.53.0",
+    "@lexical/rich-text": "0.53.0",
+    "@lexical/selection": "0.53.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "expo": "~58.0.23",
+    "expo-status-bar": "~58.0.4",
+    "lexical": "0.53.0",
+    "postcss": "^8.5.32",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-web": "^0.21.4",
+    "react-native-webview": "14.0.1",
+    "tailwindcss": "^4.3.5",
+    "uniwind": "^1.13.2"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "lint": "eslint ."
+  },
+  "private": true
+}
