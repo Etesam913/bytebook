@@ -1,0 +1,10 @@
+{
+  "extends": "../frontend/tsconfig.json",
+  "include": ["./**/*.ts"],
+  "files": [],
+  "exclude": [],
+  "compilerOptions": {
+    "types": ["bun", "node"],
+    "typeRoots": ["../frontend/node_modules/@types"]
+  }
+}

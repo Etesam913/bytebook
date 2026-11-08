@@ -37,8 +37,9 @@ export function useFindPanelSearch({
     const matches = performSearch(editor, term);
     setMatchData(matches);
     setCurrentMatchIndex(matches.length === 0 ? -1 : 0);
-    if (matches.length > 0) {
-      highlightMatch(editor, matches[0]);
+    const firstMatch = matches[0];
+    if (firstMatch) {
+      highlightMatch(editor, firstMatch);
     }
   };
 

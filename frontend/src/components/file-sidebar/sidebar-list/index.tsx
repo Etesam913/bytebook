@@ -28,7 +28,7 @@ function createListComponent() {
     ref,
     ...rest
   }: HTMLAttributes<HTMLDivElement> & {
-    ref?: React.Ref<HTMLDivElement>;
+    ref?: React.Ref<HTMLDivElement> | undefined;
   }) {
     return <div {...rest} ref={ref} className={cn('mt-[2px]', className)} />;
   }
@@ -70,8 +70,9 @@ export function SidebarList<T>({
       if (!isRegularMouseClick(e)) return;
 
       // Check if the click is on a sidebar item button (including nested children like SVGs)
-      const target = e.target as HTMLElement;
-      const clickedButton = target.closest('button');
+      const target = e.target;
+      const clickedButton =
+        target instanceof Element ? target.closest('button') : null;
       const isSidebarItemClick =
         clickedButton?.classList.contains('list-sidebar-item');
 
@@ -86,7 +87,7 @@ export function SidebarList<T>({
 			type as the contentType, then you can clear the selection. You do not want a
 			file sidebar onClickOutside to clear the selection for a note valid click
 		*/
-      if (selectionSetAsArray[0].startsWith(contentType)) {
+      if (selectionSetAsArray[0]?.startsWith(contentType)) {
         setSelectionRange(() => new Set());
       }
     },

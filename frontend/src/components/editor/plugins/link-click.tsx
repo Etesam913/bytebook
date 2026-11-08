@@ -30,7 +30,7 @@ export function LinkClickPlugin(): null {
       if (!url) return;
       event.preventDefault();
       if (isInternalLink(url)) {
-        navigate(url.split(WAILS_URL)[1]);
+        if (url.startsWith(WAILS_URL)) navigate(url.slice(WAILS_URL.length));
       } else {
         openLinkInBrowser(url);
       }

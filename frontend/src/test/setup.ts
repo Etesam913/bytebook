@@ -17,6 +17,7 @@ Object.assign(globalThis, {
   HTMLElement: domWindow.HTMLElement,
   HTMLAnchorElement: domWindow.HTMLAnchorElement,
   Node: domWindow.Node,
+  Element: domWindow.Element,
   localStorage: domWindow.localStorage,
   customElements: domWindow.customElements,
 });

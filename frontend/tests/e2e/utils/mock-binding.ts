@@ -20,15 +20,34 @@ declare global {
 // Minimal Playwright-side shim that lets us fake any generated Wails binding
 // by intercepting the runtime RPC call and short-circuiting it with data.
 
-type BindingIdentifier = {
-  /**
-   * Path inside the generated `bindings` directory, e.g.
-   * `github.com/etesam913/bytebook/internal/services/folderservice.js`.
-   */
-  file: string;
-  /** Exported function name inside the binding file, e.g. `GetFolders`. */
-  method: string;
+import { SERVICE_FILES } from './service-files';
+
+type ServiceModules = {
+  [SERVICE_FILES.FILE_TREE_SERVICE]: typeof import('@bindings/services/filetreeservice');
+  [SERVICE_FILES.FOLDER_SERVICE]: typeof import('@bindings/services/folderservice');
+  [SERVICE_FILES.NOTE_SERVICE]: typeof import('@bindings/services/noteservice');
+  [SERVICE_FILES.NODE_SERVICE]: typeof import('@bindings/services/nodeservice');
+  [SERVICE_FILES.TAGS_SERVICE]: typeof import('@bindings/services/tagsservice');
+  [SERVICE_FILES.SEARCH_SERVICE]: typeof import('@bindings/services/searchservice');
+  [SERVICE_FILES.SETTINGS_SERVICE]: typeof import('@bindings/services/settingsservice');
 };
+type MockResponse<Response> = Response extends { data: infer Data }
+  ? Omit<Response, 'data'> & { data?: Data }
+  : Response;
+
+type ServiceFile = keyof ServiceModules;
+type ServiceMethod<File extends ServiceFile> = Extract<
+  keyof ServiceModules[File],
+  string
+>;
+type BindingFunction<
+  File extends ServiceFile,
+  Method extends ServiceMethod<File>,
+> = Extract<ServiceModules[File][Method], (...args: never[]) => unknown>;
+type BindingIdentifier<
+  File extends ServiceFile,
+  Method extends ServiceMethod<File>,
+> = { file: File; method: Method };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const bindingsRoot = path.resolve(__dirname, '../../../bindings');
@@ -39,9 +58,26 @@ const methodIdCache = new Map<string, number>();
 // patching the same context more than once.
 const patchedContexts = new WeakSet<BrowserContext>();
 
-export async function mockBinding(
+export async function mockBinding<
+  File extends ServiceFile,
+  Method extends ServiceMethod<File>,
+>(
   context: BrowserContext,
-  identifier: BindingIdentifier,
+  identifier: BindingIdentifier<File, Method>,
+  response: NoInfer<
+    MockResponse<Awaited<ReturnType<BindingFunction<File, Method>>>>
+  >
+) {
+  return mockInvalidBindingResponse(context, identifier, response);
+}
+
+// Explicit escape hatch for tests of malformed backend responses.
+export async function mockInvalidBindingResponse<
+  File extends ServiceFile,
+  Method extends ServiceMethod<File>,
+>(
+  context: BrowserContext,
+  identifier: BindingIdentifier<File, Method>,
   response: unknown
 ) {
   await ensureFetchIsPatched(context);
@@ -60,10 +96,15 @@ export async function mockBinding(
  * Updates an existing mock binding response for the current page without requiring a navigation.
  * Useful when a test needs to change the mocked payload after the app has already loaded.
  */
-export async function updateMockBindingResponse(
+export async function updateMockBindingResponse<
+  File extends ServiceFile,
+  Method extends ServiceMethod<File>,
+>(
   page: Page,
-  identifier: BindingIdentifier,
-  response: unknown
+  identifier: BindingIdentifier<File, Method>,
+  response: NoInfer<
+    MockResponse<Awaited<ReturnType<BindingFunction<File, Method>>>>
+  >
 ) {
   await ensureFetchIsPatched(page.context());
   const methodId = getMethodId(identifier);
@@ -77,10 +118,15 @@ export async function updateMockBindingResponse(
 }
 
 // Update the current page and register the response for subsequent reloads.
-export async function setMockResponse(
+export async function setMockResponse<
+  File extends ServiceFile,
+  Method extends ServiceMethod<File>,
+>(
   page: Page,
-  identifier: BindingIdentifier,
-  response: unknown
+  identifier: BindingIdentifier<File, Method>,
+  response: NoInfer<
+    MockResponse<Awaited<ReturnType<BindingFunction<File, Method>>>>
+  >
 ) {
   await updateMockBindingResponse(page, identifier, response);
   const methodId = getMethodId(identifier);
@@ -92,17 +138,21 @@ export async function setMockResponse(
   );
 }
 
-export async function getMockBindingCalls(
+export async function getMockBindingCalls<
+  File extends ServiceFile,
+  Method extends ServiceMethod<File>,
+>(
   page: Page,
-  identifier: BindingIdentifier
-): Promise<unknown[][]> {
+  identifier: BindingIdentifier<File, Method>
+): Promise<Parameters<BindingFunction<File, Method>>[]> {
   const methodId = getMethodId(identifier);
 
-  return await page.evaluate((methodId) => {
+  const calls = await page.evaluate((methodId) => {
     const calls = window.__BYTEBOOK_WAILS_CALLS__;
 
     return calls?.get(methodId) ?? [];
   }, methodId);
+  return calls as Parameters<BindingFunction<File, Method>>[];
 }
 
 /*
@@ -112,7 +162,13 @@ export async function getMockBindingCalls(
  *
  * Returns the numeric method ID used for Wails RPC calls.
  */
-function getMethodId({ file, method }: BindingIdentifier): number {
+function getMethodId({
+  file,
+  method,
+}: {
+  file: string;
+  method: string;
+}): number {
   const cacheKey = `${file}::${method}`;
 
   if (methodIdCache.has(cacheKey)) {
@@ -209,7 +265,11 @@ async function ensureFetchIsPatched(context: BrowserContext) {
 
     const originalFetch = window.fetch.bind(window);
 
-    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const browserWindow: Window = window;
+    browserWindow.fetch = async (
+      input: RequestInfo | URL,
+      init?: RequestInit
+    ) => {
       const requestUrl =
         typeof input === 'string'
           ? input

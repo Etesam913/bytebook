@@ -7,7 +7,7 @@ import type {
 import { useQueryClient } from '@tanstack/react-query';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { draggedGhostElementAtom, isDarkModeOnAtom } from '@/atoms';
-import { queryKeys } from '@utils/query-keys';
+import { allPathsQueries } from '@hooks/all-paths';
 import {
   buildFileTreeDragPayload,
   createFileTreeDragGhost,
@@ -85,9 +85,7 @@ export function useTreeDragHandlers({
       itemPaths,
       newFolder,
       onError: () => {
-        const paths = queryClient.getQueryData<readonly string[]>(
-          queryKeys.allPaths()
-        );
+        const paths = queryClient.getQueryData(allPathsQueries.all().queryKey);
         if (paths) reconcileTreePaths(model, paths);
         restoreSelectionAfterDrag(model, routeTargetPath);
       },

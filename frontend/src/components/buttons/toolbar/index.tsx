@@ -180,7 +180,7 @@ export function ToolbarButtons({
       >
         <Button
           onPress={onPress}
-          isDisabled={itemDisabled}
+          isDisabled={itemDisabled ?? false}
           aria-label={shortcut ? `${tooltip} (${shortcut})` : tooltip}
           className={buttonClasses}
         >
@@ -213,7 +213,7 @@ export function ToolbarButtons({
         <ToggleButton
           isSelected={isSelected && !disabled}
           onChange={onToggle}
-          isDisabled={disabled}
+          isDisabled={disabled ?? false}
           aria-label={shortcut ? `${tooltip} (${shortcut})` : tooltip}
           className={({ isSelected: selected, isDisabled }) =>
             cn(buttonClasses, selected && !isDisabled && 'button-invert')

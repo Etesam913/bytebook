@@ -94,7 +94,8 @@ function FilteredTreeHost({
     renaming: false,
     onSelectionChange: (selectedPaths) => {
       if (selectedPaths.length !== 1) return;
-      navigateToTreePath(selectedPaths[0]);
+      const path = selectedPaths[0];
+      if (path !== undefined) navigateToTreePath(path);
     },
   });
 
@@ -133,7 +134,7 @@ function SortedFileResults({
   const anchorPath = useRef<string | null>(
     routeTargetPath && paths.includes(routeTargetPath)
       ? routeTargetPath
-      : paths[0]
+      : (paths[0] ?? null)
   );
   const openContextMenu = useTreeSearchResultsContextMenu();
 
@@ -204,6 +205,7 @@ function SortedFileResults({
     }
     event.preventDefault();
     const nextPath = paths[nextIndex];
+    if (nextPath === undefined) return;
 
     if (event.shiftKey) selectPath(nextPath, event);
     else anchorPath.current = nextPath;

@@ -27,7 +27,8 @@ function register(handlers: DragHandlers) {
 
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
-  runtimeWindow._wails = originalGlobals;
+  if (originalGlobals) runtimeWindow._wails = originalGlobals;
+  else delete runtimeWindow._wails;
 });
 
 describe('installWailsDragHandlers', () => {

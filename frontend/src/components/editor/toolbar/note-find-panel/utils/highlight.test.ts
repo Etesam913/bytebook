@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import '@/test/setup';
 import { describe, expect, it } from 'bun:test';
 import {
@@ -73,11 +74,14 @@ describe('highlightMatch', () => {
       { discrete: true }
     );
 
-    highlightMatch(editor, performSearch(editor, 'match')[0]);
+    const [match] = performSearch(editor, 'match');
+    assert(match);
+    highlightMatch(editor, match);
 
     editor.read(() => {
       const nodes = $getRoot().getAllTextNodes();
       const matched = nodes[1];
+      assert(matched);
       expect(nodes.every((node) => node.hasFormat('code'))).toBe(true);
       expect(matched.getTextContent()).toBe('match');
       expect(matched.hasFormat('highlight')).toBe(true);
@@ -97,6 +101,7 @@ describe('highlightMatch', () => {
     const editor = createMixedFormatEditor();
     const [match] = performSearch(editor, 'hello');
 
+    assert(match);
     const key = highlightMatch(editor, match);
 
     expect(key).not.toBeNull();
@@ -124,6 +129,7 @@ describe('highlightMatch', () => {
     const editor = createFormattedEditor();
     const [match] = performSearch(editor, 'match');
 
+    assert(match);
     const key = highlightMatch(editor, match);
 
     expect(key).not.toBeNull();
@@ -141,6 +147,7 @@ describe('highlightMatch', () => {
         { text: 'match', bold: true, italic: true, highlight: true },
         { text: ' after', bold: true, italic: true, highlight: false },
       ]);
+      assert(nodes[1]);
       expect(key).toBe(nodes[1].getKey());
     });
   });
@@ -149,7 +156,9 @@ describe('highlightMatch', () => {
 describe('clearAllHighlights', () => {
   it('clears every part of a cross-node match and restores the original text runs', () => {
     const editor = createMixedFormatEditor();
-    highlightMatch(editor, performSearch(editor, 'hello')[0]);
+    const [match] = performSearch(editor, 'hello');
+    assert(match);
+    highlightMatch(editor, match);
 
     clearAllHighlights(editor);
 
@@ -173,15 +182,17 @@ describe('clearAllHighlights', () => {
     'merges split pieces back while preserving format %i',
     (format) => {
       const editor = createFormattedEditor(format);
-      highlightMatch(editor, performSearch(editor, 'match')[0]);
+      const [match] = performSearch(editor, 'match');
+      assert(match);
+      highlightMatch(editor, match);
 
       clearAllHighlights(editor);
 
       editor.read(() => {
         const nodes = $getRoot().getAllTextNodes();
         expect(nodes).toHaveLength(1);
-        expect(nodes[0].getTextContent()).toBe('before match after');
-        expect(nodes[0].getFormat()).toBe(format);
+        expect(nodes[0]?.getTextContent()).toBe('before match after');
+        expect(nodes[0]?.getFormat()).toBe(format);
       });
     }
   );

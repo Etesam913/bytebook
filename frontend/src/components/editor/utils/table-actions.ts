@@ -58,14 +58,14 @@ function $selectLastDescendant(node: ElementNode): void {
 }
 
 // Call inside an editor update; hover controls select their target cell first.
-export const $tableActions: Record<string, (cell: TableCellNode) => void> = {
+export const $tableActions = {
   'insert-row-above': () => $insertTableRowAtSelection(false),
   'insert-row-below': () => $insertTableRowAtSelection(true),
   'insert-column-left': () => $insertTableColumnAtSelection(false),
   'insert-column-right': () => $insertTableColumnAtSelection(true),
   'delete-column': $deleteTableColumnAtSelection,
   'delete-row': $deleteTableRowAtSelection,
-  'delete-table': (cell) => {
+  'delete-table': (cell: TableCellNode) => {
     $getTableNodeFromLexicalNodeOrThrow(cell).remove();
     $setSelection(null);
   },
@@ -78,4 +78,10 @@ export const $tableActions: Record<string, (cell: TableCellNode) => void> = {
     if (targetCell) $selectLastDescendant(targetCell);
   },
   'unmerge-cells': $unmergeCell,
-};
+} satisfies Record<string, (cell: TableCellNode) => void>;
+
+export type TableAction = keyof typeof $tableActions;
+
+export function isTableAction(key: string | number): key is TableAction {
+  return Object.hasOwn($tableActions, key);
+}

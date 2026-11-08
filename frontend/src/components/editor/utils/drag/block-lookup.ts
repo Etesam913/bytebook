@@ -89,10 +89,12 @@ export function getBlockElement({
   editorState.read(() => {
     const rootKeys = $getRoot().getChildrenKeys();
     if (useEdgeAsDefault) {
-      const [firstNode, lastNode] = [
-        editor.getElementByKey(rootKeys[0]),
-        editor.getElementByKey(rootKeys[rootKeys.length - 1]),
-      ];
+      const firstKey = rootKeys[0];
+      const lastKey = rootKeys.at(-1);
+      const firstNode =
+        firstKey === undefined ? null : editor.getElementByKey(firstKey);
+      const lastNode =
+        lastKey === undefined ? null : editor.getElementByKey(lastKey);
 
       const [firstNodeRect, lastNodeRect] = [
         firstNode?.getBoundingClientRect(),
@@ -119,6 +121,7 @@ export function getBlockElement({
 
     while (index >= 0 && index < rootKeys.length) {
       const key = rootKeys[index];
+      if (key === undefined) break;
       const elem = editor.getElementByKey(key);
       if (elem === null) break;
 

@@ -1,6 +1,6 @@
 import {
   $getNearestNodeFromDOMNode,
-  type ElementNode,
+  $isElementNode,
   type LexicalEditor,
 } from 'lexical';
 import type { Dispatch, SetStateAction } from 'react';
@@ -60,9 +60,8 @@ export function handleDragStart({
       classNames: [],
     });
     ghostElement.appendChild(ghostContent);
-    if ((node as ElementNode).getChildren) {
-      const elementNode = node as ElementNode;
-      elementNode.getChildren().forEach((child) => {
+    if ($isElementNode(node)) {
+      node.getChildren().forEach((child) => {
         constructGhostElementForNode(child, ghostContent);
       });
     } else {

@@ -31,7 +31,7 @@ import { useUpdateProjectSettingsMutation } from './project-settings';
 import type { TrashRestoreInfo } from '@/types';
 import { useRecentItemFromRoute } from './routes';
 
-const noteQueries = {
+export const noteQueries = {
   doesNoteExist: (filePath: FilePath | null) =>
     queryOptions({
       queryKey: queryKeys.doesNoteExist(filePath?.fullPath ?? ''),
@@ -45,9 +45,7 @@ const noteQueries = {
 export function useOpenInNewWindowMutation() {
   return useMutation({
     mutationFn: async ({ path }: { path: FileOrFolderPath }) => {
-      await getBackendResponseData(
-        OpenInNewWindow(stripTrailingSlash(path.fullPath))
-      );
+      await getBackendResponseData(OpenInNewWindow(path.servicePath));
     },
   });
 }
@@ -61,7 +59,7 @@ export function useRevealInFinderMutation() {
   return useMutation({
     mutationFn: async ({ path }: { path: FileOrFolderPath }) => {
       await getBackendResponseData(
-        RevealFolderOrFileInFinder(stripTrailingSlash(path.fullPath))
+        RevealFolderOrFileInFinder(path.servicePath)
       );
     },
   });
@@ -84,11 +82,12 @@ export function useMoveToTrashMutation() {
     restoreItems: TrashRestoreInfo[],
     returnTo: FileOrFolderPath | null
   ) {
-    if (restoreItems.length === 0) return;
+    const firstItem = restoreItems[0];
+    if (!firstItem) return;
 
     const label =
       restoreItems.length === 1
-        ? `Moved ${restoreItems[0].originalPath.split('/').slice(-1)[0]} to Trash`
+        ? `Moved ${firstItem.originalPath.split('/').at(-1)} to Trash`
         : `Moved ${restoreItems.length} items to Trash`;
 
     toast.message(label, {

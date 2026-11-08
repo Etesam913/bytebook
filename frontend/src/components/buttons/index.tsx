@@ -1,3 +1,4 @@
+import { omitUndefined } from '@utils/optional';
 import { motion, type HTMLMotionProps } from 'motion/react';
 import type { ReactNode } from 'react';
 import { Button, type ButtonProps } from 'react-aria-components/Button';
@@ -12,11 +13,14 @@ type ConflictingDOMProps =
 
 function stripConflictingProps(
   domProps: React.JSX.IntrinsicElements['button']
-): Omit<React.JSX.IntrinsicElements['button'], ConflictingDOMProps> {
+) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { onAnimationStart, onDrag, onDragStart, onDragEnd, ...rest } =
     domProps;
-  return rest;
+  return omitUndefined({
+    ...rest,
+    style: rest.style ? omitUndefined(rest.style) : undefined,
+  });
 }
 
 /** Motion-specific props that get forwarded to motion.button via the render prop. */
@@ -57,7 +61,10 @@ function splitMotionProps(allProps: Record<string, unknown>): {
 }
 
 // onClick is a deprecated alias in RAC; forbid it so callers use onPress.
-type AppButtonProps = Omit<ButtonProps, 'onClick'> & { children?: ReactNode };
+type AppButtonProps = Omit<ButtonProps, 'onClick' | 'className'> & {
+  children?: ReactNode;
+  className?: string | undefined;
+};
 
 /** Transparent icon-only button with hover/focus background. */
 export function AppIconButton({ className, ...props }: AppButtonProps) {

@@ -139,6 +139,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
       if (dragSession.draggedPathsRef.current) return;
       if (selectedPaths.length !== 1) return;
       const path = selectedPaths[0];
+      if (path === undefined) return;
 
       // startRenaming() bumps the selection version and emits, so beginning an
       // inline create reports the placeholder as selected. Never route to it —

@@ -1,5 +1,6 @@
 import {
   LANGUAGES,
+  isLanguage,
   type Frontmatter,
   type Languages,
   type ProjectSettings,
@@ -43,18 +44,12 @@ export function validateProjectSettings(settings: {
   theme: string;
   noteWidth: string;
 }): ValidatedProjectSettings {
-  const themeOptions = ['light', 'dark', 'system'] as const;
-  const noteWidthOptions = ['fullWidth', 'readability'] as const;
-
-  const theme = (themeOptions as readonly string[]).includes(settings.theme)
-    ? (settings.theme as 'light' | 'dark' | 'system')
-    : 'system';
-
-  const noteWidth = (noteWidthOptions as readonly string[]).includes(
-    settings.noteWidth
-  )
-    ? (settings.noteWidth as 'fullWidth' | 'readability')
-    : 'readability';
+  const theme =
+    settings.theme === 'light' || settings.theme === 'dark'
+      ? settings.theme
+      : 'system';
+  const noteWidth =
+    settings.noteWidth === 'fullWidth' ? 'fullWidth' : 'readability';
 
   return {
     theme,
@@ -129,10 +124,7 @@ export function isTableOfContentsVisible({
 
 // Returns the language if it is a supported code block language, otherwise the default.
 export function validateCodeBlockDefaultLanguage(language: unknown): Languages {
-  const languageOptions = Object.values(LANGUAGES) as readonly string[];
-  if (typeof language === 'string' && languageOptions.includes(language)) {
-    return language as Languages;
-  }
+  if (isLanguage(language)) return language;
 
   return DEFAULT_CODE_BLOCK_LANGUAGE;
 }

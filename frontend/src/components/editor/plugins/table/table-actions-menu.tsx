@@ -48,7 +48,11 @@ import {
   AppMenuTrigger,
 } from '@components/menu';
 import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from '../../utils/table';
-import { $canUnmerge, $tableActions } from '../../utils/table-actions';
+import {
+  $canUnmerge,
+  $tableActions,
+  isTableAction,
+} from '../../utils/table-actions';
 
 function TableCellActionMenuContainer({
   anchorElem,
@@ -404,7 +408,7 @@ function TableCellActionMenuContainer({
   ].filter((item): item is { id: string; label: JSX.Element } => Boolean(item));
 
   function handleAction(key: Key) {
-    const action = $tableActions[key];
+    const action = isTableAction(key) ? $tableActions[key] : undefined;
     if (action && tableCellNode) {
       editor.update(() => action(tableCellNode));
     }

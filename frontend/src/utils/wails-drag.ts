@@ -96,10 +96,14 @@ function createRegistration(globals: WailsDragGlobals) {
   return {
     handlers,
     restore: () => {
-      globals.handleDragEnter = originalEnter;
-      globals.handleDragOver = originalOver;
-      globals.handleDragLeave = originalLeave;
-      globals.handlePlatformFileDrop = originalDrop;
+      if (originalEnter) globals.handleDragEnter = originalEnter;
+      else delete globals.handleDragEnter;
+      if (originalOver) globals.handleDragOver = originalOver;
+      else delete globals.handleDragOver;
+      if (originalLeave) globals.handleDragLeave = originalLeave;
+      else delete globals.handleDragLeave;
+      if (originalDrop) globals.handlePlatformFileDrop = originalDrop;
+      else delete globals.handlePlatformFileDrop;
     },
   };
 }

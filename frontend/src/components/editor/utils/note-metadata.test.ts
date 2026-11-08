@@ -3,6 +3,21 @@ import { describe, it, expect } from 'bun:test';
 import { parseFrontMatter, replaceFrontMatter } from './note-metadata';
 
 describe('parseFrontMatter', () => {
+  it('normalizes known fields while preserving custom metadata', () => {
+    const markdown =
+      '---\ntags: invalid scalar\ncreatedDate:\n  - invalid array\ncustom:\n  - keep me\n---\nbody';
+
+    const { frontMatter, content } = parseFrontMatter(markdown);
+
+    expect(frontMatter.tags).toBeUndefined();
+    expect(frontMatter.createdDate).toBeUndefined();
+    expect(frontMatter.custom).toEqual(['keep me']);
+    expect(parseFrontMatter(replaceFrontMatter(content, frontMatter))).toEqual({
+      frontMatter,
+      content,
+    });
+  });
+
   it('returns an empty frontmatter and the original content when no frontmatter is present', () => {
     const md = '# Hello\n\nbody';
     expect(parseFrontMatter(md)).toEqual({ frontMatter: {}, content: md });

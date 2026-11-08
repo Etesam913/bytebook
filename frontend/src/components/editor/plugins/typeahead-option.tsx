@@ -10,8 +10,6 @@ import type { FilePath } from '@utils/path';
 export class TypeaheadOption extends MenuOption {
   // What shows up in the editor
   title: string;
-  // Icon for display
-  icon?: JSX.Element;
   // For extra searching.
   keywords: Array<string>;
   // What happens when you select this option?
@@ -20,7 +18,7 @@ export class TypeaheadOption extends MenuOption {
   constructor(
     title: string,
     options: {
-      icon?: JSX.Element;
+      icon?: JSX.Element | undefined;
       keywords?: Array<string>;
       onSelect: (queryString: string) => void;
     }
@@ -28,7 +26,7 @@ export class TypeaheadOption extends MenuOption {
     super(title);
     this.title = title;
     this.keywords = options.keywords || [];
-    this.icon = options.icon;
+    if (options.icon !== undefined) this.icon = options.icon;
     this.onSelect = options.onSelect.bind(this);
   }
 }
@@ -121,7 +119,7 @@ export function FilePickerMenuItem({
   onMouseEnter: () => void;
   option: TypeaheadOption;
   item: FilePickerMenuItemData;
-  highlightHtml?: string;
+  highlightHtml?: string | undefined;
 }) {
   const iconElement = option.icon;
   const ariaLabel =

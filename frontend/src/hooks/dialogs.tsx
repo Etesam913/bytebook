@@ -69,9 +69,9 @@ export function useSaveSearchDialog(): (searchQuery: string) => void {
         </>
       ),
       onSubmit: async (formData, setErrorText) => {
-        const name = formData.get('search-name') as string;
+        const name = formData.get('search-name');
 
-        if (!name.trim()) {
+        if (typeof name !== 'string' || !name.trim()) {
           setErrorText('Please enter a name for the search');
           return false;
         }

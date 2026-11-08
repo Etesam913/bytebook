@@ -23,6 +23,7 @@ export function NoteWidthRow() {
     <SettingsRow title="Note Width" description="Change the width of the note">
       <SettingImageGroup
         aria-label="Note width"
+        values={['fullWidth', 'readability']}
         value={projectSettings.appearance.noteWidth}
         onChange={(noteWidth) => {
           updateProjectSettings({
@@ -30,8 +31,7 @@ export function NoteWidthRow() {
               ...projectSettings,
               appearance: {
                 ...projectSettings.appearance,
-                noteWidth:
-                  noteWidth as typeof projectSettings.appearance.noteWidth,
+                noteWidth,
               },
             },
           });

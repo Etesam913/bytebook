@@ -75,17 +75,17 @@ export function useCreateTableDialog(): (
       ),
       onSubmit: (formData, setErrorText) => {
         // NumberField clamps to [1, MAX]; only a blank field reaches here invalid.
-        const rows = formData.get('table-rows') as string;
-        const columns = formData.get('table-columns') as string;
+        const rows = formData.get('table-rows');
+        const columns = formData.get('table-columns');
 
-        if (!rows) {
+        if (typeof rows !== 'string' || !rows) {
           setErrorText(
             `Please enter a valid number of rows (1-${MAX_TABLE_ROWS})`
           );
           return Promise.resolve(false);
         }
 
-        if (!columns) {
+        if (typeof columns !== 'string' || !columns) {
           setErrorText(
             `Please enter a valid number of columns (1-${MAX_TABLE_COLUMNS})`
           );

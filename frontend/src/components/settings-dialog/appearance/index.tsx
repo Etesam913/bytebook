@@ -9,15 +9,26 @@ export const settingImageClasses =
   'border-[3px] rounded-md p-1 border-zinc-200 dark:border-zinc-750';
 
 /** Horizontal radio group where each option is a labelled preview image. */
-export function SettingImageGroup({
+export function SettingImageGroup<const Value extends string>({
   className,
+  values,
+  onChange,
   ...props
-}: Omit<RadioGroupProps, 'orientation'>) {
+}: Omit<RadioGroupProps, 'orientation' | 'className' | 'onChange' | 'value'> & {
+  className?: string;
+  values: readonly Value[];
+  value: NoInfer<Value>;
+  onChange: (value: Value) => void;
+}) {
   return (
     <RadioGroup
       {...props}
       orientation="horizontal"
-      className={cn('flex gap-3', className as string | undefined)}
+      onChange={(value) => {
+        const selected = values.find((option) => option === value);
+        if (selected !== undefined) onChange(selected);
+      }}
+      className={cn('flex gap-3', className)}
     />
   );
 }

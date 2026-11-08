@@ -26,7 +26,7 @@ export function useWailsEvent<E extends WailsEvents.WailsEventName>(
 
 /** Runs one callback for several Wails events, ignoring each event's payload. */
 export function useWailsEvents(
-  eventNames: readonly string[],
+  eventNames: readonly WailsEvents.WailsEventName[],
   callback: () => void
 ) {
   const callbackRef = useRef(callback);

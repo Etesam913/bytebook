@@ -26,8 +26,8 @@ export function MaximizeNoteButton({
       <MotionIconButton
         aria-label={isFileMaximized ? 'Minimize note' : 'Maximize note'}
         onPress={() => toggleFileMaximized(store, animationControls)}
-        {...getDefaultButtonVariants({ disabled })}
-        isDisabled={disabled}
+        {...getDefaultButtonVariants({ disabled: disabled ?? false })}
+        isDisabled={disabled ?? false}
         type="button"
         initial={{ rotate: isFileMaximized ? 180 : 0 }}
         animate={{ rotate: isFileMaximized ? 180 : 0 }}

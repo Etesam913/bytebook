@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["tests/e2e/**/*.ts", "tests/typecheck/**/*.tsx"],
+  "exclude": ["node_modules", "dist", "src/assets"],
+  "files": [
+    "./bindings/github.com/wailsapp/wails/v3/internal/eventdata.d.ts",
+    "./src/vite-env.d.ts",
+    "./src/query-types.d.ts"
+  ]
+}

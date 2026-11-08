@@ -113,25 +113,33 @@ export function replaceLastPathSegment(
   return segments.join('/') + (hadTrailingSlash ? '/' : '');
 }
 
+declare const notesPathBrand: unique symbol;
+declare const encodedPathBrand: unique symbol;
+export type NotesPath = string & { readonly [notesPathBrand]: true };
+export type EncodedNotesPath = string & { readonly [encodedPathBrand]: true };
+export type TreeFolderPath = `${NotesPath}/`;
+
 export interface FolderPath {
   type: 'folder';
-  fullPath: string;
+  fullPath: TreeFolderPath;
+  servicePath: NotesPath;
   folder: string;
   folderUrl: string;
-  encodedPath: string;
+  encodedPath: EncodedNotesPath;
   encodedFolderUrl: string;
 }
 
 /** Represents a path to a file in the bytebook app */
 export interface FilePath {
   type: 'file';
-  fullPath: string;
+  fullPath: NotesPath;
+  servicePath: NotesPath;
   folder: string;
   note: string;
   extension: string;
   noteWithoutExtension: string;
   fileUrl: string;
-  encodedPath: string;
+  encodedPath: EncodedNotesPath;
   encodedFileUrl: string;
   equals(other: FilePath): boolean;
 }
@@ -149,7 +157,7 @@ export function createFilePath(filePath: string): FilePath | null {
   if (filePath.endsWith('/')) return null;
 
   // Normalize repeated and leading slashes.
-  const normalizedPath = splitPathSegments(filePath).join('/');
+  const normalizedPath = splitPathSegments(filePath).join('/') as NotesPath;
 
   const lastSegment = normalizedPath.split('/').pop();
 
@@ -176,8 +184,9 @@ export function createFilePath(filePath: string): FilePath | null {
   return {
     type: 'file',
     fullPath: normalizedPath,
+    servicePath: normalizedPath,
     fileUrl: `/notes/${normalizedPath}`,
-    encodedPath,
+    encodedPath: encodedPath as EncodedNotesPath,
     encodedFileUrl: `/notes/${encodedPath}`,
     folder,
     note,
@@ -195,7 +204,7 @@ export function createFilePath(filePath: string): FilePath | null {
  */
 export function createFolderPath(folderPath: string): FolderPath | null {
   // Remove any trailing slashes for normalizing
-  const normalizedPath = folderPath.replace(/\/+$/, '');
+  const normalizedPath = splitPathSegments(folderPath).join('/') as NotesPath;
 
   // If the normalized path is empty, this is not a valid folder
   if (!normalizedPath) {
@@ -203,7 +212,8 @@ export function createFolderPath(folderPath: string): FolderPath | null {
   }
 
   const parts = normalizedPath.split('/');
-  const folder = parts[parts.length - 1];
+  const folder = parts.at(-1);
+  if (!folder) return null;
 
   const encodedPath = normalizedPath
     .split('/')
@@ -215,9 +225,10 @@ export function createFolderPath(folderPath: string): FolderPath | null {
     // Folder paths carry a trailing slash (the @pierre/trees convention).
     // URLs and backend calls stay slashless — see stripTrailingSlash.
     fullPath: `${normalizedPath}/`,
+    servicePath: normalizedPath,
     folder,
     folderUrl: `/notes/${normalizedPath}`,
-    encodedPath: `${encodedPath}/`,
+    encodedPath: `${encodedPath}/` as EncodedNotesPath,
     encodedFolderUrl: `/notes/${encodedPath}`,
   };
 }

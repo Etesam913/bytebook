@@ -12,6 +12,10 @@ import { SidebarContentType } from '@/types';
  */
 const SIDEBAR_SELECTION_SEPARATOR = ':';
 
+export type SelectionPrefix = SidebarContentType | 'file' | 'folder';
+export type SelectionKey<Prefix extends SelectionPrefix = SelectionPrefix> =
+  `${Prefix}:${string}`;
+
 export type SetSelectionUpdater = (
   updater: (prev: Set<string>) => Set<string>
 ) => void;
@@ -19,7 +23,10 @@ export type SetSelectionUpdater = (
 /**
  * Creates a selection key by joining the prefix and value with a separator.
  */
-export function createSelectionKey(prefix: string, value: string): string {
+export function createSelectionKey<const Prefix extends SelectionPrefix>(
+  prefix: Prefix,
+  value: string
+): SelectionKey<Prefix> {
   return `${prefix}${SIDEBAR_SELECTION_SEPARATOR}${value}`;
 }
 
@@ -54,7 +61,7 @@ export function toggleSelection(selection: Iterable<string>, target: string) {
  */
 export function keepSelectionWithPrefix(
   selection: Set<string>,
-  prefix: string
+  prefix: SelectionPrefix
 ) {
   return new Set(
     [...selection].filter((item) =>
@@ -80,7 +87,9 @@ export function handleContextMenuSelection({
   itemName: string;
   onlyOne?: boolean;
 }): Set<string> {
-  let newSelectionRange = new Set([createSelectionKey(itemType, itemName)]);
+  let newSelectionRange: Set<string> = new Set([
+    createSelectionKey(itemType, itemName),
+  ]);
 
   setSelectionRange((prev) => {
     if (onlyOne || prev.size === 0) {

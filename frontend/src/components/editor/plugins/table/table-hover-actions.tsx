@@ -1,3 +1,4 @@
+import { omitUndefined } from '@utils/optional';
 /**
  * Copyright (c) Meta Platforms, Inc. and affiliates.
  *
@@ -26,7 +27,7 @@ import { motion } from 'motion/react';
 import { TableRowNewBottom2 } from '@/icons/table-row-new-bottom-2';
 import { Tooltip } from '@components/tooltip';
 import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from '../../utils/table';
-import { $tableActions } from '../../utils/table-actions';
+import { $tableActions, type TableAction } from '../../utils/table-actions';
 
 const INDICATOR_SIZE_PX = 18;
 const SIDE_INDICATOR_SIZE_PX = 18;
@@ -342,7 +343,10 @@ function TableHoverActions({
     return null;
   }
 
-  function handleAdd(targetCell: HTMLTableCellElement | null, action: string) {
+  function handleAdd(
+    targetCell: HTMLTableCellElement | null,
+    action: TableAction
+  ) {
     if (!targetCell) return;
     editor.update(() => {
       const cell = $getNearestNodeFromDOMNode(targetCell);
@@ -369,7 +373,7 @@ function TableHoverActions({
           },
         }}
         style={{
-          ...floatingStyles,
+          ...omitUndefined(floatingStyles),
           visibility: isVisible ? 'visible' : 'hidden',
           pointerEvents: isVisible ? 'auto' : 'none',
         }}
@@ -408,7 +412,7 @@ function TableHoverActions({
           },
         }}
         style={{
-          ...leftFloatingStyles,
+          ...omitUndefined(leftFloatingStyles),
           visibility: isLeftVisible ? 'visible' : 'hidden',
           pointerEvents: isLeftVisible ? 'auto' : 'none',
         }}

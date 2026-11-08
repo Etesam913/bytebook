@@ -1,9 +1,9 @@
 import { expect, request, type FullConfig } from '@playwright/test';
 
 export default async function waitForApp(config: FullConfig) {
-  const context = await request.newContext({
-    baseURL: config.projects[0].use.baseURL,
-  });
+  const baseURL = config.projects[0]?.use.baseURL;
+  if (!baseURL) throw new Error('Expected a Playwright base URL');
+  const context = await request.newContext({ baseURL });
   try {
     // Bundled Vite returns HTTP 200 for its temporary loading page too.
     await expect

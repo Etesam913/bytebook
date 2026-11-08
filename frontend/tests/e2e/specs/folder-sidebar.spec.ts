@@ -75,7 +75,10 @@ test('creates a nested folder and opens it from the tree', async ({
   page,
   context,
 }) => {
-  const addFolder = { file: SERVICE_FILES.FOLDER_SERVICE, method: 'AddFolder' };
+  const addFolder = {
+    file: SERVICE_FILES.FOLDER_SERVICE,
+    method: 'AddFolder',
+  } as const;
   await mockBinding(context, addFolder, MOCK_SUCCESS_RESPONSE);
   await page.goto('/');
   const sidebar = page.getByTestId('file-sidebar');
@@ -118,7 +121,10 @@ test('renames a folder and reopens its notes at the new path', async ({
   page,
   context,
 }) => {
-  const rename = { file: SERVICE_FILES.FOLDER_SERVICE, method: 'RenameFolder' };
+  const rename = {
+    file: SERVICE_FILES.FOLDER_SERVICE,
+    method: 'RenameFolder',
+  } as const;
   await mockBinding(context, rename, MOCK_SUCCESS_RESPONSE);
   await mockNote(context, SAMPLE_NOTE_MARKDOWN);
   await page.goto('/notes/Economics%20Notes/Inflation.md');
@@ -169,15 +175,15 @@ test('edits tags on same-named notes across folders', async ({
   page,
   context,
 }) => {
-  const paths = ['First/shared.md', 'Second/shared.md'];
+  const paths = ['First/shared.md', 'Second/shared.md'] as const;
   const getTags = {
     file: SERVICE_FILES.TAGS_SERVICE,
     method: 'GetTagsForNotes',
-  };
+  } as const;
   const setTags = {
     file: SERVICE_FILES.TAGS_SERVICE,
     method: 'SetTagsOnNotes',
-  };
+  } as const;
   await mockNote(context, SAMPLE_NOTE_MARKDOWN);
   await mockBinding(context, BINDINGS.ALL_PATHS, {
     ...MOCK_ALL_PATHS_RESPONSE,
@@ -185,6 +191,7 @@ test('edits tags on same-named notes across folders', async ({
   });
   await mockBinding(context, getTags, {
     success: true,
+    message: '',
     data: { [paths[0]]: [], [paths[1]]: [] },
   });
   await mockBinding(context, setTags, MOCK_SUCCESS_RESPONSE);
@@ -332,7 +339,7 @@ test('recovers from a failed dropped-file import and opens the retried note', as
   const copy = {
     file: SERVICE_FILES.NODE_SERVICE,
     method: 'AddAttachmentsFromPaths',
-  };
+  } as const;
   await mockBinding(context, copy, {
     success: false,
     message: 'Could not copy file',
@@ -380,11 +387,11 @@ test('recovers from a failed move and moves the open note after retrying', async
   const getPaths = {
     file: SERVICE_FILES.FILE_TREE_SERVICE,
     method: 'GetAllPaths',
-  };
+  } as const;
   const move = {
     file: SERVICE_FILES.FILE_TREE_SERVICE,
     method: 'MoveItemsToFolder',
-  };
+  } as const;
   await mockBinding(context, getPaths, {
     success: true,
     message: '',

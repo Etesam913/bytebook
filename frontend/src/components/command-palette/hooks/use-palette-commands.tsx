@@ -1,6 +1,6 @@
+import { searchQueries } from '@hooks/search';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSavedSearchesQuery } from '@hooks/search';
-import { queryKeys } from '@utils/query-keys';
 import { treeFilterQueryAtom } from '@/atoms';
 import { useAtomValue, useStore } from 'jotai';
 import { activeNoteCommandsAtom } from '@components/editor/atoms';
@@ -175,7 +175,7 @@ export function usePaletteCommands(query: string, onCreateNote: () => void) {
         run: () => {
           // Resolve at activation so updates or deletions cannot run stale queries.
           const current = queryClient
-            .getQueryData<typeof savedSearches.data>(queryKeys.savedSearches())
+            .getQueryData(searchQueries.savedSearches().queryKey)
             ?.find((item) => item.name === search.name);
           if (!current) return;
           store.set(treeFilterQueryAtom, current.query);

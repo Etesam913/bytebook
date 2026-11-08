@@ -18,7 +18,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint --fix --cache --cache-strategy content --cache-location node_modules/.cache/eslint/ .",
     "lint:check": "bun run eslint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/ .",
-    "tsgo": "tsgo",
+    "tsgo": "tsgo && tsgo -p tsconfig.e2e.json && tsgo -p ../scripts/tsconfig.json",
     "check": "cd .. && bun scripts/check.ts",
     "size": "size-limit",
     "knip": "bunx knip --production",

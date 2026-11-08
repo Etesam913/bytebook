@@ -57,6 +57,6 @@ export function mergeSidebarOrder(
 ) {
   let index = 0;
   return order.map((key) =>
-    visibleOrder.includes(key) ? visibleOrder[index++] : key
+    visibleOrder.includes(key) ? (visibleOrder[index++] ?? key) : key
   );
 }

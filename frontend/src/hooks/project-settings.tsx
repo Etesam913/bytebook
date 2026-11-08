@@ -28,7 +28,7 @@ import { SETTINGS_OPEN, SETTINGS_UPDATE } from '@bindings/util/event-names';
 import { parseRGB } from '@utils/string-formatting';
 import { requireBackendResponseData } from '@utils/query';
 
-const projectSettingsQueries = {
+export const projectSettingsQueries = {
   settings: () =>
     queryOptions({
       queryKey: queryKeys.projectSettings(),
@@ -105,9 +105,11 @@ export function useProjectSettingsSync() {
 
   useWailsEvent(SETTINGS_UPDATE, (body) => {
     // Prevent an older initial read from overwriting this event.
-    void queryClient.cancelQueries({ queryKey: queryKeys.projectSettings() });
+    void queryClient.cancelQueries({
+      queryKey: projectSettingsQueries.settings().queryKey,
+    });
     queryClient.setQueryData(
-      queryKeys.projectSettings(),
+      projectSettingsQueries.settings().queryKey,
       normalizeProjectSettings(body.data)
     );
   });
@@ -118,17 +120,15 @@ export function useUpdateProjectSettingsMutation({
   inlineError = false,
 }: { inlineError?: boolean } = {}) {
   const queryClient = useQueryClient();
-  const queryKey = queryKeys.projectSettings();
+  const queryKey = projectSettingsQueries.settings().queryKey;
 
   return useMutation({
     meta: { inlineError },
     onMutate: async ({ newProjectSettings }) => {
       await queryClient.cancelQueries({ queryKey });
-      const previousSettings =
-        queryClient.getQueryData<ProjectSettings>(queryKey);
+      const previousSettings = queryClient.getQueryData(queryKey);
       queryClient.setQueryData(queryKey, newProjectSettings);
-      const optimisticSettings =
-        queryClient.getQueryData<ProjectSettings>(queryKey);
+      const optimisticSettings = queryClient.getQueryData(queryKey);
       return { previousSettings, optimisticSettings };
     },
     onError: (_error, _variables, context) => {

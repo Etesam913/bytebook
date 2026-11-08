@@ -31,7 +31,7 @@ export function Tooltip({
   root,
 }: {
   content: ReactNode;
-  shortcut?: string;
+  shortcut?: string | undefined;
   children: ReactElement;
   placement?: Placement;
   delay?: LegacyDelay;
@@ -39,11 +39,11 @@ export function Tooltip({
   // Wrap the trigger so a natively disabled child still gets hover and focus.
   // Disabled form controls emit no pointer events and are not focusable, so
   // without this the tooltip can never open.
-  showWhenDisabled?: boolean;
+  showWhenDisabled?: boolean | undefined;
   withArrow?: boolean;
-  className?: string;
+  className?: string | undefined;
   /** Optional portal container. Pass an element ref to render the tooltip inside that element (e.g. inside an open dialog). */
-  root?: HTMLElement | RefObject<HTMLElement | null> | null;
+  root?: HTMLElement | RefObject<HTMLElement | null> | null | undefined;
 }) {
   const openDelay = typeof delay === 'number' ? delay : (delay.open ?? 250);
   const closeDelay = typeof delay === 'number' ? 0 : (delay.close ?? 0);
@@ -110,7 +110,7 @@ export function TooltipContent({
 }: Omit<ComponentProps<typeof RACTooltip>, 'children' | 'className'> & {
   children: ReactNode;
   withArrow?: boolean;
-  className?: string;
+  className?: string | undefined;
 }) {
   return (
     <RACTooltip

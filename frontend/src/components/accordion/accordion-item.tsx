@@ -23,7 +23,7 @@ export function AccordionItem({
       draggable
       target="_blank"
       onDragStart={(e) => {
-        const dragElement = e.target as HTMLElement;
+        const dragElement = e.currentTarget;
         const ghostElement = createGhostElementFromHtmlElement({
           element: dragElement,
           classNames: ['dragging'],

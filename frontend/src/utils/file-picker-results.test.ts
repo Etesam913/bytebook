@@ -13,7 +13,7 @@ describe('file picker results', () => {
 
     const visible = excludeCurrentFile(results, 'current.md');
 
-    expect(visible.map((result) => result.filePath.fullPath)).toEqual([
+    expect(visible.map((result) => String(result.filePath.fullPath))).toEqual([
       'z.md',
       'a.md',
     ]);
@@ -33,7 +33,7 @@ describe('file picker results', () => {
       allPaths: ['z.md', 'folder/', 'current.md'],
     });
 
-    expect(visible.map((file) => file.fullPath)).toEqual(['z.md']);
+    expect(visible.map((file) => String(file.fullPath))).toEqual(['z.md']);
   });
 
   it('keeps recents usable before the canonical snapshot loads', () => {

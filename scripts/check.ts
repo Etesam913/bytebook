@@ -174,7 +174,7 @@ async function runTask(task: CheckTask): Promise<TaskResult> {
     const success = checkSucceeded({
       exitCode,
       stdout: stdoutBuf,
-      failOnStdout: task.failOnStdout,
+      failOnStdout: task.failOnStdout ?? false,
     });
 
     const symbol = success

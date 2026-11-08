@@ -34,7 +34,7 @@ export async function setupWailsEvents(context: BrowserContext): Promise<void> {
 export async function emitWailsEvent<E extends WailsEvents.WailsEventName>(
   page: Page,
   eventName: E,
-  data: WailsEvents.WailsEventData<E>,
+  data: NoInfer<WailsEvents.WailsEventData<E>>,
   sender = 'test'
 ): Promise<void> {
   await page.evaluate(

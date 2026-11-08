@@ -1,5 +1,6 @@
 import {
   useQuery,
+  queryOptions,
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
@@ -27,12 +28,17 @@ import { queryKeys } from '@utils/query-keys';
  * every file-watcher event, and `useTreeSyncAllPaths` folds refetches into the
  * tree model. A window-focus refetch would only duplicate that work.
  */
+export const allPathsQueries = {
+  all: () =>
+    queryOptions({
+      queryKey: queryKeys.allPaths(),
+      staleTime: Infinity,
+      queryFn: () => requireBackendResponseData(GetAllPaths()),
+    }),
+};
+
 export function useAllPaths() {
-  return useQuery({
-    queryKey: queryKeys.allPaths(),
-    staleTime: Infinity,
-    queryFn: () => requireBackendResponseData(GetAllPaths()),
-  });
+  return useQuery(allPathsQueries.all());
 }
 
 /**
@@ -48,7 +54,7 @@ function remapAllPathsCache({
   renames: readonly PathRename[];
   isFolder: boolean;
 }) {
-  queryClient.setQueryData<string[]>(queryKeys.allPaths(), (paths) =>
+  queryClient.setQueryData(allPathsQueries.all().queryKey, (paths) =>
     paths?.map(
       (path) => remapPathThroughRenames({ path, renames, isFolder }) ?? path
     )

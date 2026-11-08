@@ -133,7 +133,7 @@ function mapFullTextSearchResults(
   return results;
 }
 
-const searchQueries = {
+export const searchQueries = {
   files: ({
     query,
     limit,
@@ -218,7 +218,7 @@ export function useFileSearchQuery({
   const result = useQuery({
     ...searchQueries.files({ query: debouncedQuery, limit, includeFolders }),
     enabled: enabled && hasQuery && isCurrentQuery,
-    placeholderData: keepPreviousResults ? keepPreviousData : undefined,
+    ...(keepPreviousResults ? { placeholderData: keepPreviousData } : {}),
   });
   const queryClient = useQueryClient();
   useWailsEvent(SEARCH_INDEX_UPDATE, () => {

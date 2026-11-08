@@ -48,13 +48,15 @@ export function SidebarListItem<T>({
         createSelectionKey(contentType, dataItemToSelectionRangeEntry(item))
       );
 
+      const target = items[targetIndex];
+      if (target === undefined) return prev;
       return {
         ...prev,
         selections: new Set(
           getSelectionRange({
             items,
             anchor: anchorSelectionEntry,
-            target: items[targetIndex],
+            target,
           })
         ),
         anchorSelection: anchorSelectionEntry,

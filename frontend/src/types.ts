@@ -6,6 +6,7 @@ import {
   ProjectSettingsJson,
 } from '@bindings/config/models';
 import { RangeSelection } from 'lexical';
+import type { HeadingTagType } from '@lexical/rich-text';
 
 // Supported image file extensions that can be displayed as inline attachments in notes.
 export const IMAGE_FILE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
@@ -13,10 +14,22 @@ export const IMAGE_FILE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
 // Supported video file extensions that can be embedded as inline attachments in notes.
 export const VIDEO_FILE_EXTENSIONS = ['mov', 'mp4', 'm4v', 'webm'];
 
-export type EditorBlockTypes = string | undefined;
+export type EditorBlockTypes =
+  | HeadingTagType
+  | 'paragraph'
+  | 'quote'
+  | 'ol'
+  | 'ul'
+  | 'check'
+  | 'table'
+  | 'code-block'
+  | undefined;
+export type EditorBlockAction =
+  | Exclude<EditorBlockTypes, undefined | 'code-block'>
+  | 'attachment';
 
-export type DropdownItem = {
-  value: string;
+export type DropdownItem<Value extends string = string> = {
+  value: Value;
   label: ReactNode;
   onChange?: () => void;
 };
@@ -28,8 +41,8 @@ type FloatingDataTypeBase<
   top: number;
   left: number;
   type: T;
-  previousUrl?: string;
-  linkNodeKey?: string;
+  previousUrl?: string | undefined;
+  linkNodeKey?: string | undefined;
   previousSelection: T extends 'link' ? RangeSelection | null : null;
 };
 
@@ -116,16 +129,16 @@ export const LANGUAGES = {
 } as const;
 
 export type Languages = (typeof LANGUAGES)[keyof typeof LANGUAGES];
-const allLanguages = [
-  LANGUAGES.PYTHON,
-  LANGUAGES.GO,
-  LANGUAGES.JAVASCRIPT,
-  LANGUAGES.JAVA,
-  LANGUAGES.TEXT,
-] as const;
+// Set membership validates strings arriving from persisted settings and Markdown.
+export const allLanguagesSet: ReadonlySet<string> = new Set(
+  Object.values(LANGUAGES)
+);
 
-// Set of all supported language values including text, used for O(1) membership checks.
-export const allLanguagesSet = new Set<Languages>(allLanguages);
+export function isLanguage(value: unknown): value is Languages {
+  return typeof value === 'string' && allLanguagesSet.has(value);
+}
+
+export type RawFrontmatter = Partial<Record<string, string | string[]>>;
 
 export type Frontmatter = {
   folder?: string;
@@ -136,7 +149,7 @@ export type Frontmatter = {
   showTableOfContents?: string;
   pinnedNote?: string;
   // Allow additional properties for extensibility
-} & Record<string, string | string[]>;
+} & RawFrontmatter;
 
 export type SidebarContentType =
   | 'note'
@@ -178,7 +191,7 @@ export type PaletteItem = {
   id: string;
   label: string;
   description: string;
-  excerpt?: string;
+  excerpt?: string | undefined;
   action:
     | { kind: 'open-path'; path: import('@utils/path').FileOrFolderPath }
     | { kind: 'command'; run: () => void }

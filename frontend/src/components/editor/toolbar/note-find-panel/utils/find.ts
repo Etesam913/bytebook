@@ -100,5 +100,6 @@ export function navigateToMatch({
 
   clearAllHighlights(editor);
   setCurrentMatchIndex(nextIndex);
-  highlightMatch(editor, matchData[nextIndex]);
+  const match = matchData[nextIndex];
+  if (match) highlightMatch(editor, match);
 }

@@ -13,10 +13,10 @@ import type { Languages } from '@/types';
 
 export interface CodePayload {
   id: string;
-  key?: NodeKey;
+  key?: NodeKey | undefined;
   language: Languages;
   code: string;
-  isCreatedNow?: boolean;
+  isCreatedNow?: boolean | undefined;
 }
 
 type SerializedCodeNode = Spread<
@@ -73,8 +73,8 @@ export class CodeNode extends DecoratorNode<JSX.Element> {
     id: string;
     language: Languages;
     code: string;
-    isCreatedNow?: boolean;
-    key?: NodeKey;
+    isCreatedNow?: boolean | undefined;
+    key?: NodeKey | undefined;
   }) {
     super(key);
 

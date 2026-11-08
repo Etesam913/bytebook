@@ -12,6 +12,7 @@ import {
   createFolderPath,
 } from '@utils/path';
 import { logger } from '@utils/logging';
+import { isRecord, isStringArray, readStoredJson } from '@utils/validation';
 
 /**
  * Creates a jotai atom with automatic STATE logging when values are set.
@@ -34,13 +35,9 @@ function atomWithLogging<T>(name: string, initialValue: T) {
   );
 }
 // Reads the most recent sidebar items from localStorage and converts stored path strings to typed path objects.
-// Folder entries written before folder paths carried a trailing slash still
-// parse correctly: createFilePath rejects them (no extension) and
-// createFolderPath accepts both slashed and slashless input.
 const initializeMostRecentItems = (): FileOrFolderPath[] => {
-  const stored = JSON.parse(
-    localStorage.getItem('mostRecentItems') ?? '[]'
-  ) as string[];
+  const stored = readStoredJson('mostRecentItems');
+  if (!isStringArray(stored)) return [];
   return stored
     .map((path) => createFilePath(path) ?? createFolderPath(path))
     .filter((path): path is FileOrFolderPath => path !== null);
@@ -148,7 +145,8 @@ const initializeFileSidebarOpenState = (): FileSidebarOpenState => {
   try {
     const raw = localStorage.getItem('fileSidebarOpenState');
     if (!raw) return { ...defaultFileSidebarOpenState };
-    const parsed = JSON.parse(raw) as Partial<FileSidebarOpenState>;
+    const parsed = readStoredJson('fileSidebarOpenState');
+    if (!isRecord(parsed)) return { ...defaultFileSidebarOpenState };
     return {
       files:
         typeof parsed.files === 'boolean'

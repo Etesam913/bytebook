@@ -61,7 +61,6 @@ export function Dialog() {
       onSubmit: null,
       title: '',
       children: null,
-      onClose: undefined,
       isPending: false,
     });
     setErrorText('');

@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { describe, expect, it } from 'bun:test';
 import {
   $createParagraphNode,
@@ -98,6 +99,7 @@ describe('performSearch', () => {
     const matches = performSearch(editor, 'hello');
 
     expect(matches).toHaveLength(1);
+    assert(matches[0]);
     expect(matches[0].start).toBe(0);
     expect(matches[0].end).toBe(1);
     expect(matches[0].nodeKey).not.toBe(matches[0].endNodeKey);
@@ -173,6 +175,7 @@ describe('navigateToMatch', () => {
       const matchData = performSearch(editor, 'hello');
       expect(matchData).toHaveLength(2);
       const current = direction === 'next' ? 1 : 0;
+      assert(matchData[current]);
       highlightMatch(editor, matchData[current]);
       let selectedIndex: number = current;
 
@@ -225,6 +228,7 @@ describe('navigateToMatch', () => {
         ...performSearch(editor, 'first'),
         ...performSearch(editor, 'second'),
       ];
+      assert(matchData[current]);
       highlightMatch(editor, matchData[current]);
       let selectedIndex: number = current;
 

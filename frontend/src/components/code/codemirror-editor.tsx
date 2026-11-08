@@ -165,8 +165,9 @@ export function CodeMirrorEditor({
    * This fixes it
    */
   function handleEditorWheel(event: WheelEvent<HTMLDivElement>) {
-    const target = event.target as HTMLElement | null;
-    const scroller = target?.closest('.cm-scroller');
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const scroller = target.closest('.cm-scroller');
     if (!(scroller instanceof HTMLElement)) return;
 
     const canScrollUp = scroller.scrollTop > 0;

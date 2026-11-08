@@ -1,3 +1,11 @@
+import type { GetAllPaths } from '@bindings/services/filetreeservice';
+import type { GetTags } from '@bindings/services/tagsservice';
+import type {
+  GetAllSavedSearches,
+  FullTextSearch,
+} from '@bindings/services/searchservice';
+import type { GetProjectSettings } from '@bindings/services/settingsservice';
+import type { OpenInNewWindow } from '@bindings/services/noteservice';
 /**
  * Shared mock responses for e2e tests.
  * These provide consistent test data across test suites.
@@ -19,13 +27,13 @@ export const MOCK_ALL_PATHS_RESPONSE = {
     'Research Notes/',
     'Research Notes/Quantum Physics.md',
   ],
-};
+} satisfies Awaited<ReturnType<typeof GetAllPaths>>;
 
 export const MOCK_TAGS_RESPONSE = {
   success: true,
   message: '',
   data: ['economics', 'research', 'dev'],
-};
+} satisfies Awaited<ReturnType<typeof GetTags>>;
 
 export const MOCK_SAVED_SEARCHES_RESPONSE = {
   success: true,
@@ -34,7 +42,7 @@ export const MOCK_SAVED_SEARCHES_RESPONSE = {
     { name: 'My Research', query: 'research' },
     { name: 'Economics', query: 'economics' },
   ],
-};
+} satisfies Awaited<ReturnType<typeof GetAllSavedSearches>>;
 
 export const MOCK_PROJECT_SETTINGS_RESPONSE = {
   success: true,
@@ -55,6 +63,8 @@ export const MOCK_PROJECT_SETTINGS_RESPONSE = {
       editorFontFamily: '',
       showEmptyLinePlaceholder: true,
       showTableOfContentsByDefault: false,
+      sidebarOrder: ['files', 'pinned', 'recent', 'tags', 'savedSearches'],
+      sidebarWidth: 320,
       sidebarVisibility: {
         hidePinned: false,
         hideRecent: false,
@@ -71,13 +81,13 @@ export const MOCK_PROJECT_SETTINGS_RESPONSE = {
       codeBlockDefaultLanguage: 'python',
     },
   },
-};
+} satisfies Awaited<ReturnType<typeof GetProjectSettings>>;
 
 /** Generic success response for operations returning BackendResponseWithoutData */
 export const MOCK_SUCCESS_RESPONSE = {
   success: true,
   message: '',
-};
+} satisfies Awaited<ReturnType<typeof OpenInNewWindow>>;
 
 /**
  * Mock response for SearchService.FullTextSearch.
@@ -129,7 +139,7 @@ export const MOCK_FULL_TEXT_SEARCH_RESPONSE = {
     hasMore: false,
     total: 3,
   },
-};
+} satisfies Awaited<ReturnType<typeof FullTextSearch>>;
 
 export function ok<T>(data: T) {
   return { success: true, message: '', data };

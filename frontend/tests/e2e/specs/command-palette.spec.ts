@@ -24,16 +24,21 @@ import {
 const searchBinding = {
   file: SERVICE_FILES.SEARCH_SERVICE,
   method: 'FullTextSearch',
-};
+} as const;
 
-async function openPalette(page: Page, event = EVENTS.QUICK_OPEN) {
+async function openPalette(
+  page: Page,
+  event:
+    | typeof EVENTS.QUICK_OPEN
+    | typeof EVENTS.COMMAND_PALETTE_OPEN = EVENTS.QUICK_OPEN
+) {
   const dialog = page.getByRole('dialog', {
     name:
       event === EVENTS.COMMAND_PALETTE_OPEN ? 'Command Palette' : 'Quick Open',
     exact: true,
   });
   await expect(page.getByTestId('file-sidebar')).toBeVisible();
-  await emitWailsEvent(page, event, null, 'test');
+  await emitWailsEvent(page, event, undefined, 'test');
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -99,6 +104,11 @@ test('recovers from a failed search and opens an indexed folder', async ({
           type: 'folder',
           name: 'Research Notes',
           folder: '',
+          tags: [],
+          lastUpdated: '',
+          created: '',
+          highlights: [],
+          codeContent: [],
         },
         ...MOCK_FULL_TEXT_SEARCH_RESPONSE.data.results,
       ],
@@ -129,7 +139,7 @@ test('creates a note from the palette, writes content, and reopens it', async ({
   const addNote = {
     file: SERVICE_FILES.NOTE_SERVICE,
     method: 'AddNoteToFolder',
-  };
+  } as const;
   await mockBinding(context, addNote, { success: true, message: '' });
   await page.goto('/');
   const palette = await openPalette(page, EVENTS.COMMAND_PALETTE_OPEN);

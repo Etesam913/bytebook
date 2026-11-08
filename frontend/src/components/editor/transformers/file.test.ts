@@ -9,7 +9,13 @@ import { $isFileNode, FileNode } from '../nodes/file';
 import { roundTripMarkdown } from './test-utils';
 
 type ImportedChild =
-  | { type: 'file'; alt: string; src: string; width: number; height?: number }
+  | {
+      type: 'file';
+      alt: string;
+      src: string;
+      width: number;
+      height?: number | undefined;
+    }
   | { type: 'text'; text: string };
 
 function importParagraphChildren(markdown: string) {

@@ -198,7 +198,7 @@ function PaletteResult({ item }: { item: PaletteItem }) {
   return (
     <MenuItem
       id={item.id}
-      isDisabled={item.isDisabled}
+      isDisabled={item.isDisabled ?? false}
       textValue={item.label}
       className="group data-[disabled]:opacity-50 flex items-center gap-1.5 rounded-md px-2 py-1 outline-none data-[focused]:bg-(--accent-color) data-[focused]:text-white"
       aria-label={

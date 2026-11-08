@@ -40,6 +40,7 @@ import { MySavedSearchesAccordion } from './my-saved-searches-accordion/index';
 import { Tooltip } from '@components/tooltip/index';
 import { cn } from '@utils/string-formatting';
 import { useCurrentWindowWailsEvent } from '@hooks/events';
+import { isRecord, readStoredJson } from '@utils/validation';
 import { SIDEBAR_FILES_OPEN } from '@bindings/util/event-names';
 
 const SIDEBAR_ACCORDIONS = {
@@ -56,11 +57,16 @@ function loadStoredWeights(): SidebarFlexWeights {
   try {
     const raw = localStorage.getItem('sidebarFlexWeights');
     if (!raw) return { ...DEFAULT_SIDEBAR_FLEX_WEIGHTS };
-    const parsed = JSON.parse(raw) as Partial<SidebarFlexWeights>;
+    const parsed = readStoredJson('sidebarFlexWeights');
+    if (!isRecord(parsed)) return { ...DEFAULT_SIDEBAR_FLEX_WEIGHTS };
     const result = { ...DEFAULT_SIDEBAR_FLEX_WEIGHTS };
     for (const key of SIDEBAR_PANEL_KEYS) {
       const val = parsed[key];
-      if (typeof val === 'number' && val >= MIN_FLEX_WEIGHT) {
+      if (
+        typeof val === 'number' &&
+        Number.isFinite(val) &&
+        val >= MIN_FLEX_WEIGHT
+      ) {
         result[key] = val;
       }
     }
@@ -135,7 +141,11 @@ export function FileSidebar() {
     const target = index + direction;
     if (target < 0 || target >= visibleOrder.length) return;
     const next = [...visibleOrder];
-    [next[index], next[target]] = [next[target], next[index]];
+    const current = next[index];
+    const neighbor = next[target];
+    if (current === undefined || neighbor === undefined) return;
+    next[index] = neighbor;
+    next[target] = current;
     reorder(next);
     finishDrag();
   }

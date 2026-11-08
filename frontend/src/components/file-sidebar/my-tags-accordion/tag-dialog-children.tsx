@@ -18,7 +18,7 @@ export function TagDialogChildren({
             {tagsToDelete.size > 1
               ? `the selected
 						${tagsToDelete.size} tags`
-              : `"${getTagNameFromSelectionRange(Array.from(tagsToDelete.keys())[0])}"`}
+              : `"${getTagNameFromSelectionRange(Array.from(tagsToDelete.keys())[0] ?? '')}"`}
             ?{' '}
           </span>{' '}
           {tagsToDelete.size > 1 ? 'These tags' : 'This tag'} will be removed

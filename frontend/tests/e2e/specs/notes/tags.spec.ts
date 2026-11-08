@@ -22,8 +22,14 @@ import { BINDINGS, SERVICE_FILES } from '../../utils/service-files';
 import { emitWailsEvent, setupWailsEvents } from '../../utils/wails-events';
 
 const notePath = 'Economics Notes/Supply and Demand.md';
-const getTags = { file: SERVICE_FILES.TAGS_SERVICE, method: 'GetTagsForNotes' };
-const setTags = { file: SERVICE_FILES.TAGS_SERVICE, method: 'SetTagsOnNotes' };
+const getTags = {
+  file: SERVICE_FILES.TAGS_SERVICE,
+  method: 'GetTagsForNotes',
+} as const;
+const setTags = {
+  file: SERVICE_FILES.TAGS_SERVICE,
+  method: 'SetTagsOnNotes',
+} as const;
 
 test('tags a note, saves an edit, then removes the tag and reopens the updated note', async ({
   page,

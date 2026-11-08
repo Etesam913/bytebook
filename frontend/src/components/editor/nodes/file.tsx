@@ -18,8 +18,8 @@ const DEFAULT_DIMENSIONS = { width: 312 };
 
 export interface FilePayload {
   alt: string;
-  dimensions?: FileDimensions;
-  key?: NodeKey;
+  dimensions?: FileDimensions | undefined;
+  key?: NodeKey | undefined;
   src: string;
 }
 
@@ -34,7 +34,7 @@ function convertFileElement(domNode: HTMLElement): null | DOMConversionOutput {
 type SerializedFileNode = Spread<
   {
     alt: string;
-    dimensions?: FileDimensions;
+    dimensions?: FileDimensions | undefined;
     src: string;
   },
   SerializedLexicalNode
@@ -101,8 +101,8 @@ export class FileNode extends DecoratorNode<JSX.Element> {
   }: {
     src: string;
     alt: string;
-    dimensions?: FileDimensions;
-    key?: NodeKey;
+    dimensions?: FileDimensions | undefined;
+    key?: NodeKey | undefined;
   }) {
     super(key);
     this.__src = src;

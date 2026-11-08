@@ -11,7 +11,7 @@ import {
 } from 'lexical';
 import { CUSTOM_TRANSFORMERS } from '../transformers';
 import { preloadLanguageExtensions } from '@components/code/language-extensions';
-import { allLanguagesSet, type Languages } from '@/types';
+import { isLanguage, type Languages } from '@/types';
 
 // Matches the syntax handled by the inline / block transformers in
 // CUSTOM_TRANSFORMERS (bold, italic, inline code, strikethrough, links,
@@ -47,8 +47,8 @@ export function extractCodeLanguages(text: string): Languages[] {
   const langs = new Set<Languages>();
   for (const match of text.matchAll(CODE_FENCE_REGEX)) {
     const raw = match[1];
-    if (raw && allLanguagesSet.has(raw as Languages)) {
-      langs.add(raw as Languages);
+    if (raw && isLanguage(raw)) {
+      langs.add(raw);
     }
   }
   return Array.from(langs);

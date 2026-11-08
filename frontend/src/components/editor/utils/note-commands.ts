@@ -12,7 +12,6 @@ import {
   $setSelection,
   type LexicalEditor,
   type LexicalNode,
-  type NodeSelection,
 } from 'lexical';
 import { isDecoratorNodeSelected } from '@utils/commands';
 import { parseDraggedFile } from './parse-dragged-file';
@@ -88,7 +87,8 @@ export function overrideUndoRedoCommand() {
  * and the data-node-key attribute
  */
 export function overrideClickCommand(e: MouseEvent) {
-  const element = e.target as HTMLElement;
+  const element = e.target;
+  if (!(element instanceof Element)) return true;
   const interactableTarget = element.closest<HTMLElement>(
     '[data-interactable="true"]'
   );
@@ -97,13 +97,13 @@ export function overrideClickCommand(e: MouseEvent) {
   const nodeKey = interactableTarget.getAttribute('data-node-key');
   if (!nodeKey) return true;
 
-  let selection = $getSelection();
+  const currentSelection = $getSelection();
   const isRegularClick = !e.ctrlKey && !e.shiftKey && !e.metaKey;
-  if (isRegularClick || !$isNodeSelection(selection)) {
-    selection = $createNodeSelection();
-  }
-
-  (selection as NodeSelection).add(nodeKey);
+  const selection =
+    !isRegularClick && $isNodeSelection(currentSelection)
+      ? currentSelection
+      : $createNodeSelection();
+  selection.add(nodeKey);
   // Focuses the content-editable as opposed to the div container that surrounds the image. Left and right arrow keys do not work correctly when the div container is selected.
   // document.getElementById("content-editable-editor")?.focus();
   $setSelection(selection);

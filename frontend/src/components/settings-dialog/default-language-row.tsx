@@ -2,14 +2,13 @@ import {
   useProjectSettingsQuery,
   useUpdateProjectSettingsMutation,
 } from '@hooks/project-settings';
-import { LANGUAGES, type DropdownItem } from '@/types';
+import { LANGUAGES, type DropdownItem, type Languages } from '@/types';
 import { LANGUAGE_DISPLAY_NAMES } from '@utils/code';
-import { validateCodeBlockDefaultLanguage } from '@utils/project-settings';
 import { languageDisplayConfig } from '@components/code/language-config';
 import { Dropdown } from '@components/dropdown';
 import { SettingsRow } from './settings-row';
 
-const languageItems: DropdownItem[] = Object.values(LANGUAGES).map(
+const languageItems: DropdownItem<Languages>[] = Object.values(LANGUAGES).map(
   (language) => ({
     value: language,
     label: (
@@ -45,9 +44,7 @@ export function DefaultLanguageRow() {
                 ...projectSettings,
                 code: {
                   ...projectSettings.code,
-                  codeBlockDefaultLanguage: validateCodeBlockDefaultLanguage(
-                    item.value
-                  ),
+                  codeBlockDefaultLanguage: item.value,
                 },
               },
             });

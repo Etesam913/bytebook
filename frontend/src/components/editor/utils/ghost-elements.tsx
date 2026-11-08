@@ -2,7 +2,7 @@ import type { LexicalNode } from 'lexical';
 import { createRoot } from 'react-dom/client';
 import { PDFIcon } from '@/icons/pdf-icon';
 import { VideoIcon } from '@/icons/video';
-import type { FileNode } from '../nodes/file';
+import { $isFileNode, type FileNode } from '../nodes/file';
 /*
  * Constructs a ghost element for dragging based on the type of node
  */
@@ -10,10 +10,10 @@ export function constructGhostElementForNode(
   node: LexicalNode,
   ghostElement: HTMLElement
 ) {
-  if (node.getType() === 'file') {
-    const fileNode = node as FileNode;
+  if ($isFileNode(node)) {
+    const fileNode = node;
     if (fileNode.getElementType() === 'image') {
-      constructGhostElementForImage(node as FileNode, ghostElement);
+      constructGhostElementForImage(fileNode, ghostElement);
     } else if (fileNode.getElementType() === 'video') {
       constructGhostElementForVideo(ghostElement);
     } else if (fileNode.getElementType() === 'pdf') {

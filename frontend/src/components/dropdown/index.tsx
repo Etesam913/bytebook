@@ -1,3 +1,4 @@
+import { omitUndefined } from '@utils/optional';
 import { motion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { Button } from 'react-aria-components/Button';
@@ -10,7 +11,7 @@ import { cn } from '@utils/string-formatting';
 import { AppMenuPopover } from '@components/menu';
 import { Tooltip } from '@components/tooltip';
 
-export function Dropdown({
+export function Dropdown<const Value extends string>({
   items,
   className,
   buttonClassName,
@@ -22,11 +23,11 @@ export function Dropdown({
   disabledTooltipContent,
   id,
 }: {
-  items: DropdownItem[];
+  items: readonly DropdownItem<Value>[];
   className?: string;
   buttonClassName?: string;
   controlledValueIndex?: number;
-  onChange?: (v: DropdownItem) => void;
+  onChange?: (v: DropdownItem<Value>) => void;
   disabled?: boolean;
   'aria-label'?: string;
   'aria-labelledby'?: string;
@@ -60,10 +61,12 @@ export function Dropdown({
 
   const dropdown = (
     <Select
-      id={id}
-      isDisabled={disabled}
-      aria-label={ariaLabel}
-      aria-labelledby={ariaLabelledby}
+      {...omitUndefined({
+        id,
+        'aria-label': ariaLabel,
+        'aria-labelledby': ariaLabelledby,
+      })}
+      isDisabled={disabled ?? false}
       selectedKey={selectedKey}
       onSelectionChange={handleSelectionChange}
     >

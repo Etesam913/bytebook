@@ -7,7 +7,7 @@ export const NOTE_URL = '/notes/Economics%20Notes/Supply%20and%20Demand.md';
 export const SAVE_NOTE_BINDING = {
   file: SERVICE_FILES.NOTE_SERVICE,
   method: 'SetNoteMarkdown',
-};
+} as const;
 
 export function getEditor(page: Page) {
   return page.locator('#content-editable-editor');

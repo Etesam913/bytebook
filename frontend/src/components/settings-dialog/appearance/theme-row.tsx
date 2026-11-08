@@ -34,6 +34,7 @@ export function ThemeRow({ isFirst = false }: { isFirst?: boolean }) {
     >
       <SettingImageGroup
         aria-label="Theme"
+        values={THEMES.map((theme) => theme.value)}
         value={projectSettings.appearance.theme}
         onChange={(theme) => {
           updateProjectSettings({
@@ -41,7 +42,7 @@ export function ThemeRow({ isFirst = false }: { isFirst?: boolean }) {
               ...projectSettings,
               appearance: {
                 ...projectSettings.appearance,
-                theme: theme as typeof projectSettings.appearance.theme,
+                theme,
               },
             },
           });

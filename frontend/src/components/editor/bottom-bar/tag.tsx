@@ -25,11 +25,12 @@ export function TagChips({
   return (
     <TagGroup
       {...props}
-      onRemove={
-        onRemove
-          ? (keys) => keys.forEach((key) => onRemove(String(key)))
-          : undefined
-      }
+      {...(onRemove
+        ? {
+            onRemove: (keys: Set<import('react-aria-components').Key>) =>
+              keys.forEach((key) => onRemove(String(key))),
+          }
+        : {})}
     >
       <TagList
         items={tags.map((id) => ({ id }))}

@@ -1,4 +1,4 @@
 export type FileDimensions = {
   width: number;
-  height?: number;
+  height?: number | undefined;
 };

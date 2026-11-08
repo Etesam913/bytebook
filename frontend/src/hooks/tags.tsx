@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useWailsEvent } from './events';
 import { SEARCH_INDEX_UPDATE } from '@bindings/util/event-names';
 import { logger } from '@utils/logging';
@@ -10,6 +15,7 @@ import {
 } from '@bindings/services/tagsservice';
 import { getBackendResponseData } from '@utils/query';
 import { queryKeys } from '@utils/query-keys';
+import { readStringArrayField } from '@utils/validation';
 
 // Refresh tag queries after the search index changes.
 export function useTagEvents() {
@@ -46,14 +52,17 @@ export function useTagsQuery() {
 /*
  * Returns a map of note path to its tags
  */
+export const tagQueries = {
+  forNotes: (paths: string[]) =>
+    queryOptions({
+      queryKey: queryKeys.notesTags(paths),
+      queryFn: async () =>
+        (await getBackendResponseData(GetTagsForNotes(paths))) ?? {},
+    }),
+};
+
 export function useTagsForNotesQuery(paths: string[]) {
-  return useQuery({
-    queryKey: queryKeys.notesTags(paths),
-    queryFn: async (): Promise<Record<string, string[]>> => {
-      const data = await getBackendResponseData(GetTagsForNotes(paths));
-      return (data ?? {}) as Record<string, string[]>;
-    },
-  });
+  return useQuery(tagQueries.forNotes(paths));
 }
 
 type EditTagsFormMutationVariables = {
@@ -72,12 +81,11 @@ export function useEditTagsFormMutation() {
       formData,
       filePaths,
     }: EditTagsFormMutationVariables) => {
-      const tagNamesToAdd = JSON.parse(
-        (formData.get('tag-names-to-add') as string) ?? '[]'
-      ) as string[];
-      const tagNamesToRemove = JSON.parse(
-        (formData.get('tag-names-to-remove') as string) ?? '[]'
-      ) as string[];
+      const tagNamesToAdd = readStringArrayField(formData, 'tag-names-to-add');
+      const tagNamesToRemove = readStringArrayField(
+        formData,
+        'tag-names-to-remove'
+      );
 
       await getBackendResponseData(
         SetTagsOnNotes(filePaths, tagNamesToAdd, tagNamesToRemove)

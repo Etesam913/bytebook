@@ -34,7 +34,12 @@ import { Paperclip } from '@/icons/paperclip-2';
 import { Table } from '@/icons/table';
 import { Text } from '@/icons/text';
 import { UnorderedList } from '@/icons/unordered-list';
-import type { DropdownItem, EditorBlockTypes, FloatingDataType } from '@/types';
+import type {
+  DropdownItem,
+  EditorBlockTypes,
+  EditorBlockAction,
+  FloatingDataType,
+} from '@/types';
 
 import { LinkNode, $isAutoLinkNode } from '@lexical/link';
 import type { FilePayload } from '../nodes/file';
@@ -124,7 +129,7 @@ export function handleToolbarBlockElementClick({
   setCurrentBlockType,
 }: {
   editor: LexicalEditor;
-  block: string;
+  block: 'ul' | 'ol' | 'check';
   currentBlockType: EditorBlockTypes;
   setCurrentBlockType: Dispatch<SetStateAction<EditorBlockTypes>>;
 }) {
@@ -187,7 +192,7 @@ export function changeSelectedBlocksType({
   openCreateTableDialog,
 }: {
   editor: LexicalEditor;
-  newBlockType: EditorBlockTypes;
+  newBlockType: EditorBlockAction;
   insertAttachmentsMutation: UseMutationResult<void, Error, void, unknown>;
   openCreateTableDialog?:
     | ((editor: LexicalEditor, editorSelection: RangeSelection | null) => void)
@@ -235,9 +240,6 @@ export function changeSelectedBlocksType({
           insertAttachmentsMutation.mutate();
           break;
         }
-        case undefined:
-        default:
-          break;
       }
     }
   });
@@ -365,7 +367,15 @@ export function updateToolbar({
     }
     // Consists of blocks like paragraph, quote, code, etc.
     else {
-      setCurrentBlockType(element.getType());
+      const type = element.getType();
+      setCurrentBlockType(
+        type === 'paragraph' ||
+          type === 'quote' ||
+          type === 'table' ||
+          type === 'code-block'
+          ? type
+          : undefined
+      );
     }
   } else if ($isNodeSelection(selection)) {
     setFloatingData((prev) => ({
@@ -420,7 +430,7 @@ function BlockTypeDropdownItemLabel({
 }
 
 /** Used in dropdown for block types */
-export const blockTypesDropdownItems: DropdownItem[] = [
+export const blockTypesDropdownItems = [
   ...headingOptions.map(({ tag, Icon }) => ({
     label: (
       <BlockTypeDropdownItemLabel
@@ -493,7 +503,7 @@ export const blockTypesDropdownItems: DropdownItem[] = [
     ),
     value: 'table',
   },
-];
+] satisfies readonly DropdownItem<EditorBlockAction>[];
 
 export const listCommandData = [
   {
@@ -538,7 +548,7 @@ export const listCommandData = [
     keywords: ['check', 'checkbox', 'todo', 'task', 'list'],
     customDisabled: undefined,
   },
-];
+] as const;
 
 export const attachmentCommandData = {
   block: 'attachment',

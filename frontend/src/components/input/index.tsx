@@ -1,3 +1,4 @@
+import { omitUndefined } from '@utils/optional';
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
 import { Button } from 'react-aria-components/Button';
 import { FieldError } from 'react-aria-components/FieldError';
@@ -47,6 +48,8 @@ type ExtraInputAttrs = Omit<
 >;
 
 type SharedExtras = {
+  className?: string | undefined;
+  maxLength?: number | undefined;
   label?: string;
   placeholder?: string;
   inputClassName?: string;
@@ -79,20 +82,21 @@ export function AppTextField({
   autoCapitalize,
   spellCheck,
   ...props
-}: Omit<TextFieldProps, 'spellCheck'> & SharedExtras) {
+}: Omit<TextFieldProps, 'spellCheck' | 'className' | 'maxLength'> &
+  SharedExtras) {
   return (
     <TextField
-      {...props}
-      spellCheck={spellCheckToString(spellCheck)}
-      maxLength={maxLength}
-      className={cn('flex flex-col', className as string | undefined)}
+      {...omitUndefined({
+        ...props,
+        spellCheck: spellCheckToString(spellCheck),
+      })}
+      {...omitUndefined({ maxLength })}
+      className={cn('flex flex-col', className)}
     >
       {label && <Label className={labelStyles}>{label}</Label>}
       <RACInput
-        {...inputAttrs}
-        ref={ref}
-        autoCapitalize={autoCapitalize}
-        placeholder={placeholder}
+        ref={ref ?? null}
+        {...omitUndefined({ ...inputAttrs, autoCapitalize, placeholder })}
         className={cn(inputStyles, inputClassName)}
       />
       {errorMessage && (
@@ -117,24 +121,21 @@ export function AppSearchField({
   spellCheck,
   suffix,
   ...props
-}: Omit<SearchFieldProps, 'spellCheck'> &
+}: Omit<SearchFieldProps, 'spellCheck' | 'className' | 'maxLength'> &
   SharedExtras & { suffix?: ReactNode }) {
   return (
     <SearchField
-      {...props}
-      spellCheck={spellCheckToString(spellCheck)}
-      maxLength={maxLength}
-      className={cn(
-        'flex flex-col relative group',
-        className as string | undefined
-      )}
+      {...omitUndefined({
+        ...props,
+        spellCheck: spellCheckToString(spellCheck),
+      })}
+      {...omitUndefined({ maxLength })}
+      className={cn('flex flex-col relative group', className)}
     >
       {label && <Label className={labelStyles}>{label}</Label>}
       <RACInput
-        {...inputAttrs}
-        ref={ref}
-        autoCapitalize={autoCapitalize}
-        placeholder={placeholder}
+        ref={ref ?? null}
+        {...omitUndefined({ ...inputAttrs, autoCapitalize, placeholder })}
         className={cn(inputStyles, inputClassName)}
       />
       <div
@@ -166,16 +167,14 @@ export function AppNumberField({
   errorMessage,
   className,
   ...props
-}: NumberFieldProps & {
+}: Omit<NumberFieldProps, 'className'> & {
+  className?: string | undefined;
   label?: string;
   inputClassName?: string;
   errorMessage?: ReactNode;
 }) {
   return (
-    <NumberField
-      {...props}
-      className={cn('flex flex-col', className as string | undefined)}
-    >
+    <NumberField {...props} className={cn('flex flex-col', className)}>
       {label && <Label className={labelStyles}>{label}</Label>}
       <RACInput className={cn(inputStyles, inputClassName)} />
       {errorMessage && (

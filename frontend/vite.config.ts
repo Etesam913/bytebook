@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       // E2E does not edit source. Avoid refresh wrappers running before the
       // preamble in shared bundled chunks; keep HMR for ordinary development.
-      hmr: mode === 'e2e' ? false : undefined,
+      ...(mode === 'e2e' ? { hmr: false } : {}),
     },
     optimizeDeps: {
       // The React Compiler injects this import after Vite's initial scan.
@@ -81,7 +81,7 @@ export default defineConfig(({ mode }) => {
             'theme-init.js',
             await readFile(file, 'utf8'),
             {
-              compress: { target: themeTarget },
+              compress: themeTarget ? { target: themeTarget } : true,
               mangle: true,
             }
           );

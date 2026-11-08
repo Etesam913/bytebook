@@ -1,3 +1,4 @@
+import { omitUndefined } from '@utils/optional';
 import { motion } from 'motion/react';
 import { LoadingSpinner } from '@components/loading-spinner';
 
@@ -17,7 +18,7 @@ export function RouteFallback({
       transition={{ delay: 0.5 }}
       className="grow flex flex-1 h-full items-center justify-center"
     >
-      <LoadingSpinner height={height} width={width} className={className} />
+      <LoadingSpinner {...omitUndefined({ height, width, className })} />
     </motion.div>
   );
 }

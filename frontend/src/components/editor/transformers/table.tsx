@@ -124,7 +124,7 @@ export const TABLE: ElementTransformer = {
     const columnWidths: number[] = [];
     for (const row of rows) {
       for (let i = 0; i < row.length; i++) {
-        const cellWidth = row[i].length;
+        const cellWidth = row[i]?.length ?? 0;
         columnWidths[i] = Math.max(columnWidths[i] || 0, cellWidth, 3);
       }
     }
@@ -133,6 +133,7 @@ export const TABLE: ElementTransformer = {
     const output: string[] = [];
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
+      if (!row) continue;
       const paddedCells = row.map((cell, colIndex) => {
         return cell.padEnd(columnWidths[colIndex] || 0, ' ');
       });
@@ -149,8 +150,10 @@ export const TABLE: ElementTransformer = {
   regExp: TABLE_ROW_REG_EXP,
   replace: (parentNode, _children, match) => {
     void _children;
+    const matchedRow = match[0];
+    if (matchedRow === undefined) return;
     // Header row
-    if (isTableRowDivider(match[0])) {
+    if (isTableRowDivider(matchedRow)) {
       const table = parentNode.getPreviousSibling();
       if (!table || !$isTableNode(table)) {
         return;
@@ -175,7 +178,7 @@ export const TABLE: ElementTransformer = {
       return;
     }
 
-    const matchCells = mapToTableCells(match[0]);
+    const matchCells = mapToTableCells(matchedRow);
 
     if (matchCells == null) {
       return;
@@ -220,7 +223,7 @@ export const TABLE: ElementTransformer = {
       table.append(tableRow);
 
       for (let i = 0; i < maxCells; i++) {
-        tableRow.append(i < cells.length ? cells[i] : createTableCell(''));
+        tableRow.append(cells[i] ?? createTableCell(''));
       }
     }
 

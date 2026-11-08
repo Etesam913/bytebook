@@ -19,7 +19,7 @@ import { previousMarkdownAtom } from '../atoms';
 import { FilePath } from '@utils/path';
 import { Frontmatter } from '@/types';
 import { $convertToMarkdownString } from '@lexical/markdown';
-import { queryKeys } from '@utils/query-keys';
+import { tagQueries } from '@hooks/tags';
 
 type SaveMarkdownContentPayload =
   | undefined
@@ -75,8 +75,8 @@ export function SavePlugin({
               ...existingFrontmatter,
             };
           }
-          const notesTags = queryClient.getQueryData<Record<string, string[]>>(
-            queryKeys.notesTags([filePath.fullPath])
+          const notesTags = queryClient.getQueryData(
+            tagQueries.forNotes([filePath.fullPath]).queryKey
           );
           const tags = notesTags?.[filePath.fullPath];
           const timeOfChange = new Date().toISOString();

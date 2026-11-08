@@ -141,7 +141,7 @@ describe('createFilePath', () => {
 
   it('normalizes repeated and leading slashes', () => {
     const fp = createFilePath('//foo//bar//note.md');
-    expect(fp?.fullPath).toBe('foo/bar/note.md');
+    expect(String(fp?.fullPath)).toBe('foo/bar/note.md');
     expect(fp?.folder).toBe('foo/bar');
   });
 
@@ -167,10 +167,10 @@ describe('createFilePath', () => {
 
   it('URL-encodes each path segment', () => {
     const fp = createFilePath('my folder/some note.md');
-    expect(fp?.encodedPath).toBe('my%20folder/some%20note.md');
+    expect(String(fp?.encodedPath)).toBe('my%20folder/some%20note.md');
     expect(fp?.encodedFileUrl).toBe('/notes/my%20folder/some%20note.md');
     // fullPath stays unencoded.
-    expect(fp?.fullPath).toBe('my folder/some note.md');
+    expect(String(fp?.fullPath)).toBe('my folder/some note.md');
   });
 
   it('treats a last segment with no dot as a file with an empty extension', () => {
@@ -215,22 +215,22 @@ describe('createFolderPath', () => {
   });
 
   it('normalizes to exactly one trailing slash', () => {
-    expect(createFolderPath('foo/bar')?.fullPath).toBe('foo/bar/');
-    expect(createFolderPath('foo/bar/')?.fullPath).toBe('foo/bar/');
-    expect(createFolderPath('foo/bar///')?.fullPath).toBe('foo/bar/');
+    expect(String(createFolderPath('foo/bar')?.fullPath)).toBe('foo/bar/');
+    expect(String(createFolderPath('foo/bar/')?.fullPath)).toBe('foo/bar/');
+    expect(String(createFolderPath('foo/bar///')?.fullPath)).toBe('foo/bar/');
   });
 
   it('parses a top-level folder', () => {
     const fp = createFolderPath('bar');
     expect(fp?.folder).toBe('bar');
-    expect(fp?.fullPath).toBe('bar/');
+    expect(String(fp?.fullPath)).toBe('bar/');
   });
 
   it('URL-encodes each segment', () => {
     const fp = createFolderPath('my folder/sub folder');
-    expect(fp?.encodedPath).toBe('my%20folder/sub%20folder/');
+    expect(String(fp?.encodedPath)).toBe('my%20folder/sub%20folder/');
     expect(fp?.encodedFolderUrl).toBe('/notes/my%20folder/sub%20folder');
-    expect(fp?.fullPath).toBe('my folder/sub folder/');
+    expect(String(fp?.fullPath)).toBe('my folder/sub folder/');
   });
 
   it('returns null for empty or slash-only input', () => {
@@ -244,7 +244,7 @@ describe('createFolderPath', () => {
     (name) => {
       const path = createFolderPath(`releases/${name}`);
 
-      expect(path?.fullPath).toBe(`releases/${name}/`);
+      expect(String(path?.fullPath)).toBe(`releases/${name}/`);
       expect(path?.encodedFolderUrl).toBe(`/notes/releases/${name}`);
     }
   );

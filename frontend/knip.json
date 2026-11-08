@@ -3,7 +3,6 @@
   "entry": ["src/index.css", "bunfig.toml", "public/theme-init.js"],
   "ignoreFiles": [
     "tests/e2e/wait-for-app.ts",
-    "src/components/editor/transformers/test-utils.ts",
     "tests/e2e/utils/editor.ts",
     "tests/e2e/utils/fixtures.ts",
     "tests/e2e/utils/watcher.ts",
@@ -11,7 +10,9 @@
     "tests/e2e/utils/mock-responses.ts",
     "tests/e2e/utils/service-files.ts",
     "tests/e2e/utils/wails-events.ts",
-    "src/test/setup.ts"
+    "src/test/setup.ts",
+    "src/components/editor/transformers/test-utils.ts",
+    "tests/typecheck/**"
   ],
   "ignoreExportsUsedInFile": true
 }

@@ -18,7 +18,7 @@ export function usePaletteResults(query: string, enabled: boolean) {
     limit: 100,
     includeFolders: true,
   });
-  const files: { path: FileOrFolderPath; excerpt?: string }[] =
+  const files: { path: FileOrFolderPath; excerpt?: string | undefined }[] =
     query.trim() && (search.data || !search.isSearching)
       ? (search.data?.results ?? []).map((result) => ({
           path: result.type === 'folder' ? result.folderPath : result.filePath,

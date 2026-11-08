@@ -1,3 +1,4 @@
+import { omitUndefined } from '@utils/optional';
 import { Loader } from '@/icons/loader';
 
 export function LoadingSpinner({
@@ -11,7 +12,7 @@ export function LoadingSpinner({
 }) {
   return (
     <div className="animate-pulse text-gray-500 dark:text-zinc-400">
-      <Loader height={height} width={width} className={className} />
+      <Loader {...omitUndefined({ height, width, className })} />
     </div>
   );
 }

@@ -9,7 +9,11 @@ export class QueryError extends Error {
 }
 
 /** Shape shared by the generated BackendResponseWith/WithoutData classes. */
-type BackendResponse<T> = { success: boolean; message: string; data?: T };
+type BackendResponse<T> = {
+  success: boolean;
+  message: string;
+  data?: T | undefined;
+};
 
 /**
  * Awaits a backend call and throws a QueryError carrying the backend message

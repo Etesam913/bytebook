@@ -21,11 +21,11 @@ import { BINDINGS, SERVICE_FILES } from '../utils/service-files';
 const getSettings = {
   file: SERVICE_FILES.SETTINGS_SERVICE,
   method: 'GetProjectSettings',
-};
+} as const;
 const updateSettings = {
   file: SERVICE_FILES.SETTINGS_SERVICE,
   method: 'UpdateProjectSettings',
-};
+} as const;
 
 test('changes editor settings, writes a note, and restores both after reopening', async ({
   page,

@@ -10,7 +10,7 @@ import { editorConfig } from '../editor-config';
 /** Creates a headless editor with the app's nodes and imports markdown into it. */
 export function importMarkdown(markdown: string): LexicalEditor {
   const editor = createEditor({
-    nodes: editorConfig.nodes,
+    ...(editorConfig.nodes ? { nodes: editorConfig.nodes } : {}),
     onError: (error) => {
       throw error;
     },

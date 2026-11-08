@@ -57,7 +57,7 @@ function TableOfContentsElement({
                 key={key}
                 textValue={title}
                 className={cn(
-                  getPadding(level),
+                  getPadding(level ?? 'h1'),
                   'toc-list-item group flex text-left text-(--accent-color) outline-none rounded-sm data-[focus-visible]:ring-2 data-[focus-visible]:ring-(--accent-color) cursor-pointer'
                 )}
               >

@@ -38,9 +38,10 @@ export function SavedSearchAccordionButton({
   };
   const { mutateAsync: deleteSavedSearch } = useDeleteSavedSearchMutation();
 
+  const savedSearch = savedSearches?.at(i);
   const isSelected =
-    savedSearches?.at(i) &&
-    selectionRange.has(`saved-search:${savedSearches[i].name}`);
+    savedSearch !== undefined &&
+    selectionRange.has(`saved-search:${savedSearch.name}`);
   const setContextMenuData = useSetAtom(contextMenuDataAtom);
   const setDialogData = useSetAtom(dialogDataAtom);
   const treeFilterQuery = useAtomValue(treeFilterQueryAtom);

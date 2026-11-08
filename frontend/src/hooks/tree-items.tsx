@@ -1,3 +1,4 @@
+import { allPathsQueries } from '@hooks/all-paths';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AddFolder } from '@bindings/services/folderservice';
@@ -9,7 +10,6 @@ import {
   stripTrailingSlash,
 } from '@utils/path';
 import { getBackendResponseData } from '@utils/query';
-import { queryKeys } from '@utils/query-keys';
 import { navigateToPath } from '@utils/routes';
 import { NAME_CHARS } from '@utils/string-formatting';
 import { importFilesToFolder } from '@utils/import-files';
@@ -60,7 +60,7 @@ export function useAddTreeItemMutation() {
             )
       );
 
-      queryClient.setQueryData<string[]>(queryKeys.allPaths(), (paths) => {
+      queryClient.setQueryData(allPathsQueries.all().queryKey, (paths) => {
         if (!paths || paths.includes(newItemPath.fullPath)) return paths;
         return [...paths, newItemPath.fullPath];
       });

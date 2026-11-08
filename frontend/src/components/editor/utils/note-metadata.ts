@@ -1,4 +1,4 @@
-import type { Frontmatter } from '@/types';
+import type { Frontmatter, RawFrontmatter } from '@/types';
 
 const frontMatterRegex = /^---[\s\S]+?---/;
 
@@ -15,9 +15,9 @@ function hasFrontMatter(markdown: string): boolean {
   return frontMatterRegex.test(markdown);
 }
 
-function parseYaml(yamlString: string): Frontmatter {
+function parseYaml(yamlString: string): RawFrontmatter {
   const lines = yamlString.split('\n');
-  const frontMatter: Frontmatter = {};
+  const frontMatter: RawFrontmatter = {};
   let currentKey: string | null = null;
   let currentArray: string[] = [];
 
@@ -70,6 +70,29 @@ function parseYaml(yamlString: string): Frontmatter {
   return frontMatter;
 }
 
+export function normalizeFrontmatter(raw: RawFrontmatter): Frontmatter {
+  const {
+    folder,
+    note,
+    lastUpdated,
+    createdDate,
+    tags,
+    showTableOfContents,
+    pinnedNote,
+    ...extra
+  } = raw;
+  const result: Frontmatter = { ...extra };
+  if (typeof folder === 'string') result.folder = folder;
+  if (typeof note === 'string') result.note = note;
+  if (typeof lastUpdated === 'string') result.lastUpdated = lastUpdated;
+  if (typeof createdDate === 'string') result.createdDate = createdDate;
+  if (Array.isArray(tags)) result.tags = tags;
+  if (typeof showTableOfContents === 'string')
+    result.showTableOfContents = showTableOfContents;
+  if (typeof pinnedNote === 'string') result.pinnedNote = pinnedNote;
+  return result;
+}
+
 export function parseFrontMatter(markdown: string): {
   frontMatter: Frontmatter;
   content: string;
@@ -81,7 +104,7 @@ export function parseFrontMatter(markdown: string): {
 
   if (match) {
     const frontMatterString = match[0];
-    frontMatter = parseYaml(frontMatterString);
+    frontMatter = normalizeFrontmatter(parseYaml(frontMatterString));
     // We do +1 as there is a newline from the --- that we want to get rid of
     content = markdown.slice(match[0].length + 1);
   }
@@ -102,6 +125,7 @@ function createFrontMatter(data: Frontmatter): string {
 
   // Iterate over each key-value pair in the input object
   for (const [key, value] of Object.entries(data)) {
+    if (value === undefined) continue;
     if (Array.isArray(value)) {
       // Handle array values as YAML lists with dashes
       frontMatter += `${key}:\n`;

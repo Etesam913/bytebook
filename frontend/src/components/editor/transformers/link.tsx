@@ -62,7 +62,11 @@ export const LINK: TextMatchTransformer = {
     // Internal links: percent-encode each /notes/ path segment (CommonMark form)
     // External links: URL-encode as before
     const encodedLinkUrl = isInternalLink(linkUrl)
-      ? encodeInternalPath(linkUrl.split(WAILS_URL)[1])
+      ? encodeInternalPath(
+          linkUrl.startsWith(WAILS_URL)
+            ? linkUrl.slice(WAILS_URL.length)
+            : linkUrl
+        )
       : encodeLinkUrl(linkUrl);
 
     // Escape special markdown characters in the URL

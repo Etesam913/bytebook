@@ -1,6 +1,6 @@
 import type { MultilineElementTransformer } from '@lexical/markdown';
 import { type LexicalNode } from 'lexical';
-import { LANGUAGES, Languages, allLanguagesSet } from '@/types';
+import { LANGUAGES, Languages, isLanguage } from '@/types';
 import { getDefaultCodeForLanguage } from '@utils/code';
 import { $createCodeNode, $isCodeNode, CodeNode } from '../nodes/code';
 import {
@@ -29,16 +29,14 @@ function parseLanguageAndProperties(startMatch: RegExpMatchArray | string[]): {
 } {
   // If no language specified or not a valid language, default to 'text'
   const language =
-    startMatch[1] && allLanguagesSet.has(startMatch[1] as Languages)
-      ? startMatch[1]
-      : LANGUAGES.TEXT;
+    startMatch[1] && isLanguage(startMatch[1]) ? startMatch[1] : LANGUAGES.TEXT;
 
   // Parse properties from the header (everything after the language)
   const codeBlockId = startMatch[2] ? parseOutCodeBlockId(startMatch[2]) : null;
   const id = codeBlockId ?? crypto.randomUUID();
 
   return {
-    language: language as Languages,
+    language,
     id,
   };
 }
@@ -53,16 +51,17 @@ export function extractCodeContent(
     return '';
   }
 
+  const firstLine = linesInBetween[0];
+  if (firstLine === undefined) return '';
+
   if (linesInBetween.length === 1) {
     // Single-line code blocks
     if (endMatch) {
       // End match on same line. Example: ```markdown hello```. markdown should not be considered the language here.
-      return (startMatch[1] ?? '') + linesInBetween[0];
+      return (startMatch[1] ?? '') + firstLine;
     } else {
       // No end match. We should assume the language is next to the backticks and that code will be typed on the next line in the future
-      return linesInBetween[0].startsWith(' ')
-        ? linesInBetween[0].slice(1)
-        : linesInBetween[0];
+      return firstLine.startsWith(' ') ? firstLine.slice(1) : firstLine;
     }
   }
 
@@ -70,10 +69,10 @@ export function extractCodeContent(
   // and the text before the closing fence as the last; drop them when empty.
   const processedLines = [...linesInBetween];
 
-  if (processedLines[0].trim().length === 0) {
+  if (firstLine.trim().length === 0) {
     processedLines.shift();
-  } else if (processedLines[0].startsWith(' ')) {
-    processedLines[0] = processedLines[0].slice(1);
+  } else if (firstLine.startsWith(' ')) {
+    processedLines[0] = firstLine.slice(1);
   }
 
   if (endMatch && processedLines.at(-1)?.trim().length === 0) {

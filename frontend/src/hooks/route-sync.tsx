@@ -1,3 +1,4 @@
+import { noteQueries } from '@hooks/notes';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAtomValue, useSetAtom } from 'jotai';
@@ -93,11 +94,14 @@ export function useSyncRouteWithRenames(): void {
     // Hand the active note's known existence result to its new query key so
     // route replacement does not briefly swap the editor for a loading state.
     if (filePath) {
-      const exists = queryClient.getQueryData<boolean>(
-        queryKeys.doesNoteExist(currentPath)
+      const exists = queryClient.getQueryData(
+        noteQueries.doesNoteExist(filePath).queryKey
       );
       if (exists !== undefined) {
-        queryClient.setQueryData(queryKeys.doesNoteExist(remapped), exists);
+        queryClient.setQueryData(
+          noteQueries.doesNoteExist(createFilePath(remapped)).queryKey,
+          exists
+        );
       }
     }
     navigateToPath(target, { replace: true });

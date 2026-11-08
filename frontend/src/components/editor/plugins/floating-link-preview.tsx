@@ -1,3 +1,4 @@
+import { omitUndefined } from '@utils/optional';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { SelectionAlwaysOnDisplay } from '@lexical/react/LexicalSelectionAlwaysOnDisplay';
 import { AnimatePresence, motion } from 'motion/react';
@@ -229,7 +230,7 @@ export function FloatingLinkPreview({
             initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 1 }}
-            style={floatingStyles}
+            style={omitUndefined(floatingStyles)}
             transition={{ ease: easingFunctions['ease-out-circ'] }}
             className={cn(
               'bg-zinc-50/92.5 dark:bg-zinc-700/92.5 p-1 rounded-md shadow-lg flex items-center gap-1 z-50 border border-zinc-300 dark:border-zinc-600',
