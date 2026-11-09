@@ -112,7 +112,6 @@ export const MOCK_FULL_TEXT_SEARCH_RESPONSE = {
             highlightedTerm: 'search',
           },
         ],
-        codeContent: [],
       },
       {
         type: 'note',
@@ -122,7 +121,6 @@ export const MOCK_FULL_TEXT_SEARCH_RESPONSE = {
         lastUpdated: '2024-01-14T15:00:00Z',
         created: '2024-01-11T10:00:00Z',
         highlights: [],
-        codeContent: [],
       },
       {
         type: 'note',
@@ -132,7 +130,6 @@ export const MOCK_FULL_TEXT_SEARCH_RESPONSE = {
         lastUpdated: '2024-01-13T12:00:00Z',
         created: '2024-01-12T08:00:00Z',
         highlights: [],
-        codeContent: [],
       },
     ],
     nextSearchAfter: [],

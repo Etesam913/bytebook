@@ -108,7 +108,6 @@ test('recovers from a failed search and opens an indexed folder', async ({
           lastUpdated: '',
           created: '',
           highlights: [],
-          codeContent: [],
         },
         ...MOCK_FULL_TEXT_SEARCH_RESPONSE.data.results,
       ],

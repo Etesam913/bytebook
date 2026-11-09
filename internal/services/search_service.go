@@ -83,10 +83,28 @@ func (s *SearchService) FullTextSearch(searchQuery string, searchAfter []string,
 	totalQuery, sortOption := search.BuildBooleanQueryFromUserInput(searchQuery)
 	request := search.CreateSearchRequest(search.ScopeSearchQuery(totalQuery, includeFolders), effectivePageSize+1, sortOption, searchAfter)
 
+	// Small picker pages already bound highlight work; avoid a second search.
+	if effectivePageSize <= search.FULL_TEXT_HIGHLIGHT_LIMIT {
+		request.Highlight = bleve.NewHighlightWithStyle("html")
+		request.Highlight.Fields = search.HIGHLIGHT_FIELDS
+	}
+
 	res, err := func() (*bleve.SearchResult, error) {
 		idx := s.Index.RLock()
 		defer s.Index.RUnlock()
-		return idx.Search(request)
+		res, err := idx.Search(request)
+		if err != nil {
+			return nil, err
+		}
+		if request.Highlight == nil {
+			// The extra hit is only a pagination sentinel and never needs a snippet.
+			page := *res
+			page.Hits = res.Hits[:min(len(res.Hits), effectivePageSize)]
+			if err := search.HighlightSearchResults(idx, request.Query, &page); err != nil {
+				return nil, err
+			}
+		}
+		return res, nil
 	}()
 	if err != nil {
 		log.Println("full text search failed:", err)

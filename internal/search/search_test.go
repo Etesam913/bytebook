@@ -58,7 +58,6 @@ func TestProcessDocumentSearchResults(t *testing.T) {
 
 		// Verify first result
 		expectedFirst := SearchResult{
-			CodeContent: []string{},
 			Type:        NOTE_TYPE,
 			Folder:      "folder1",
 			Name:        "doc1",
@@ -69,7 +68,6 @@ func TestProcessDocumentSearchResults(t *testing.T) {
 
 		// Verify second result
 		expectedSecond := SearchResult{
-			CodeContent: []string{},
 			Type:        NOTE_TYPE,
 			Folder:      "folder2",
 			Name:        "doc2",

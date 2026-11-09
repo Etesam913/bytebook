@@ -48,8 +48,6 @@ export type NoteSearchResult = {
   created: string;
   /** Array of highlight results for this note */
   highlights: HighlightResult[];
-  /** Array of code content results for this note */
-  codeContent: string[];
 };
 
 export type AttachmentSearchResult = {
@@ -119,7 +117,6 @@ function mapFullTextSearchResults(
         lastUpdated: result.lastUpdated ?? '',
         created: result.created ?? '',
         highlights: result.highlights ?? [],
-        codeContent: result.codeContent ?? [],
       });
     } else if (result.type === 'attachment') {
       results.push({

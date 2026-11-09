@@ -1,6 +1,7 @@
 package search
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -13,7 +14,7 @@ import (
 const FULL_TEXT_SEARCH_PAGE_SIZE = 100
 
 // CreateSearchRequest creates a search request with common options
-// used by the application (fields, size, and highlighting for text_content and code_content).
+// used by the application without loading highlight locations or fragments.
 func CreateSearchRequest(q query.Query, limit int, sortOption *SearchSortOption, searchAfter []string) *bleve.SearchRequest {
 	req := bleve.NewSearchRequest(q)
 	req.Fields = []string{FieldType, FieldFolder, FieldFileName, FieldLastUpdated, FieldCreatedDate, FieldSize, FieldTags}
@@ -28,12 +29,39 @@ func CreateSearchRequest(q query.Query, limit int, sortOption *SearchSortOption,
 	if len(searchAfter) > 0 {
 		req.SetSearchAfter(searchAfter)
 	}
-	req.IncludeLocations = true
-	req.Highlight = bleve.NewHighlightWithStyle("html")
-	if req.Highlight != nil {
-		req.Highlight.Fields = HIGHLIGHT_FIELDS
-	}
 	return req
+}
+
+// FULL_TEXT_HIGHLIGHT_LIMIT bounds snippet work independently of the page size.
+const FULL_TEXT_HIGHLIGHT_LIMIT = 15
+
+// HighlightSearchResults attaches Bleve snippets to the first hits without changing
+// the page's ranking, scores, sort values, or total. The caller holds the index lock.
+func HighlightSearchResults(idx bleve.Index, q query.Query, page *bleve.SearchResult) error {
+	count := min(len(page.Hits), FULL_TEXT_HIGHLIGHT_LIMIT)
+	if count == 0 {
+		return nil
+	}
+	ids := make([]string, count)
+	for i, hit := range page.Hits[:count] {
+		ids[i] = hit.ID
+	}
+	request := bleve.NewSearchRequest(bleve.NewConjunctionQuery(q, bleve.NewDocIDQuery(ids)))
+	request.Size = count
+	request.Highlight = bleve.NewHighlightWithStyle("html")
+	request.Highlight.Fields = HIGHLIGHT_FIELDS
+	highlights, err := idx.Search(request)
+	if err != nil {
+		return fmt.Errorf("highlight search results: %w", err)
+	}
+	fragments := make(map[string]blevesearch.FieldFragmentMap, count)
+	for _, hit := range highlights.Hits {
+		fragments[hit.ID] = hit.Fragments
+	}
+	for _, hit := range page.Hits[:count] {
+		hit.Fragments = fragments[hit.ID]
+	}
+	return nil
 }
 
 // HighlightResult represents a single highlight with its type
@@ -48,7 +76,6 @@ type NoteFields struct {
 	Tags        []string
 	LastUpdated string
 	Created     string
-	CodeContent []string
 }
 
 // SearchResult represents one search hit returned to the frontend
@@ -60,7 +87,6 @@ type SearchResult struct {
 	Created     string            `json:"created"`
 	Tags        []string          `json:"tags"`
 	Highlights  []HighlightResult `json:"highlights"`
-	CodeContent []string          `json:"codeContent"`
 }
 
 type FullTextSearchPage struct {
@@ -110,7 +136,7 @@ func extractTags(hit *blevesearch.DocumentMatch) []string {
 	return tags
 }
 
-// extractNoteFields extracts note-specific fields (tags, lastUpdated, created, codeContent) from a search hit
+// extractNoteFields extracts note-specific fields (tags, lastUpdated, created) from a search hit
 func extractNoteFields(hit *blevesearch.DocumentMatch) NoteFields {
 	tags := extractTags(hit)
 
@@ -136,28 +162,10 @@ func extractNoteFields(hit *blevesearch.DocumentMatch) NoteFields {
 		}
 	}
 
-	// code_content is stored as []string; retrieve if present
-	codeContent := []string{}
-	if cc, ok := hit.Fields[FieldCodeContent]; ok {
-		switch t := cc.(type) {
-		case []any:
-			for _, code := range t {
-				if codeStr, ok := code.(string); ok {
-					codeContent = append(codeContent, codeStr)
-				}
-			}
-		case []string:
-			codeContent = t
-		case string:
-			codeContent = []string{t}
-		}
-	}
-
 	return NoteFields{
 		Tags:        tags,
 		LastUpdated: lastUpdated,
 		Created:     created,
-		CodeContent: codeContent,
 	}
 }
 
@@ -212,7 +220,6 @@ func processNoteResult(hit *blevesearch.DocumentMatch) *SearchResult {
 		Created:     fields.Created,
 		Tags:        fields.Tags,
 		Highlights:  highlights,
-		CodeContent: fields.CodeContent,
 	}
 }
 
