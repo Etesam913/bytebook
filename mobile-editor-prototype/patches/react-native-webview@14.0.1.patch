@@ -1,0 +1,76 @@
+diff --git a/apple/RNCWebViewImpl.m b/apple/RNCWebViewImpl.m
+index 38904266dc37b006274104f4680778ffbfece369..e07d28d54d1becf74a48c3095921a8436eda066a 100644
+--- a/apple/RNCWebViewImpl.m
++++ b/apple/RNCWebViewImpl.m
+@@ -48,6 +48,12 @@ -(id)inputAccessoryView
+ @end
+ #endif // TARGET_OS_IOS
+ 
++#if !TARGET_OS_OSX
++@interface RNCWebViewImpl (BytebookEditMenu)
++- (void)tappedMenuItem:(NSString *)eventType;
++@end
++#endif
++
+ @interface RNCWKWebView : WKWebView
+ #if !TARGET_OS_OSX
+ @property (nonatomic, copy) NSArray<NSDictionary *> * _Nullable menuItems;
+@@ -87,19 +93,29 @@ - (BOOL)canPerformAction:(SEL)action
+       }
+   }
+ 
+-  if (!self.menuItems) {
+-      return [super canPerformAction:action withSender:sender];
+-  }
+-
+-  return NO;
++  return [super canPerformAction:action withSender:sender];
+ }
+ - (void)buildMenuWithBuilder:(id<UIMenuBuilder>)builder API_AVAILABLE(ios(13.0))  {
+-    if (@available(iOS 16.0, *)) {
+-      if(self.menuItems){
+-        [builder removeMenuForIdentifier:UIMenuLookup];
+-      }
+-    }
+     [super buildMenuWithBuilder:builder];
++    if (builder.system != UIMenuSystem.contextSystem || !self.menuItems.count) return;
++
++    __weak RNCWKWebView *weakWebView = self;
++    NSMutableArray<UIMenuElement *> *actions = [NSMutableArray new];
++    for (NSDictionary *item in self.menuItems) {
++      NSString *key = [RCTConvert NSString:item[@"key"]];
++      NSString *label = [RCTConvert NSString:item[@"label"]];
++      if (!key || !label) continue;
++      [actions addObject:[UIAction actionWithTitle:label image:nil identifier:nil handler:^(__kindof UIAction *action) {
++        RNCWebViewImpl *view = (RNCWebViewImpl *)weakWebView.superview;
++        if ([view isKindOfClass:[RNCWebViewImpl class]]) [view tappedMenuItem:key];
++      }]];
++    }
++    UIMenu *menu = [UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:actions];
++    if ([builder menuForIdentifier:UIMenuStandardEdit]) {
++      [builder insertSiblingMenu:menu afterMenuForIdentifier:UIMenuStandardEdit];
++    } else {
++      [builder insertChildMenu:menu atEndOfMenuForIdentifier:UIMenuRoot];
++    }
+ }
+ #else // TARGET_OS_OSX
+ - (void)scrollWheel:(NSEvent *)theEvent {
+@@ -591,18 +607,6 @@ - (void)didMoveToWindow
+     [self visitSource];
+   }
+ 
+-#if !TARGET_OS_OSX
+-  // Allow this object to recognize gestures
+-  if (self.menuItems != nil) {
+-    UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(startLongPress:)];
+-    longPress.delegate = self;
+-
+-    longPress.minimumPressDuration = 0.4f;
+-    longPress.numberOfTouchesRequired = 1;
+-    longPress.cancelsTouchesInView = YES;
+-    [self addGestureRecognizer:longPress];
+-  }
+-#endif // !TARGET_OS_OSX
+ }
+ 
+ // Update webview property when the component prop changes.

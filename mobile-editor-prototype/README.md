@@ -8,6 +8,13 @@ bun install
 bun start
 ```
 
-Scan the QR code with Expo Go, or press `i` for an installed iOS simulator or `a` for an Android emulator. Your phone and development computer need to be able to connect to the Expo development server. Use `bun run web` for a browser preview; the browser does not test the mobile WebView or keyboard.
+The iOS selection menu uses a local patch to `react-native-webview` that adds formatting actions to the system menu. Expo Go does not contain this patch: build a development client to try it on an iPhone. With a compatible Xcode, CocoaPods, and iOS signing configured, run:
+
+```sh
+bunx expo run:ios --device
+bunx expo start --dev-client
+```
+
+Choose the device when prompted. Rebuild the development client after changing the WebView patch or other native dependencies. Your phone and development computer need to be able to connect to the Expo development server. Use `bun run web` for a browser preview; the browser does not test the mobile WebView or keyboard.
 
 Tailwind classes work on native React Native components through Uniwind and in the DOM editor through `editor.css`. Run `bun run lint` to check the playground.

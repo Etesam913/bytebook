@@ -13,23 +13,9 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { $createHeadingNode, $createQuoteNode, $isHeadingNode, $isQuoteNode, HeadingNode, QuoteNode } from '@lexical/rich-text';
 import { $setBlocksType } from '@lexical/selection';
 import { $getNearestNodeOfType } from '@lexical/utils';
-import { $createParagraphNode, $getRoot, $getSelection, $isRangeSelection, $setSelection, FORMAT_TEXT_COMMAND, REDO_COMMAND, UNDO_COMMAND, type RangeSelection, type TextFormatType } from 'lexical';
+import { $createParagraphNode, $getNodeByKey, $getRoot, $getSelection, $isRangeSelection, $setSelection, FORMAT_TEXT_COMMAND, REDO_COMMAND, UNDO_COMMAND, type RangeSelection, type TextFormatType } from 'lexical';
 import { useEffect, useRef, useState } from 'react';
-
-const blockOptions = [
-  ['paragraph', 'Paragraph'],
-  ['h1', 'Heading 1'],
-  ['h2', 'Heading 2'],
-  ['h3', 'Heading 3'],
-  ['h4', 'Heading 4'],
-  ['h5', 'Heading 5'],
-  ['h6', 'Heading 6'],
-  ['quote', 'Quote'],
-  ['bullet', 'Bulleted list'],
-  ['number', 'Numbered list'],
-  ['check', 'Checklist'],
-] as const;
-type BlockType = (typeof blockOptions)[number][0];
+import type { BlockType, EditorCommand } from './block-types';
 
 const formats: { type: TextFormatType; label: string; text: string; className: string }[] = [
   { type: 'bold', label: 'Bold', text: 'B', className: 'font-bold' },
@@ -38,13 +24,22 @@ const formats: { type: TextFormatType; label: string; text: string; className: s
   { type: 'strikethrough', label: 'Strikethrough', text: 'S', className: 'line-through' },
 ];
 
-function EditorControls() {
+function EditorControls({ command, onBlockChange, nativeSelectionMenu }: { command: EditorCommand | null; onBlockChange: (block: BlockType) => Promise<void>; nativeSelectionMenu: boolean }) {
   const [editor] = useLexicalComposerContext();
-  const [block, setBlock] = useState<BlockType>('paragraph');
-  const [open, setOpen] = useState(false);
   const [floating, setFloating] = useState<{ left: number; top: number; formats: TextFormatType[] } | null>(null);
   const lastSelection = useRef<RangeSelection | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const lastBlock = useRef<BlockType>('paragraph');
+  const lastCommand = useRef<number | null>(null);
+
+  useEffect(() => {
+    function onFocus(event: FocusEvent) {
+      if (event.target instanceof Node && !editor.getRootElement()?.contains(event.target)) {
+        lastSelection.current = null;
+      }
+    }
+    document.addEventListener('focusin', onFocus);
+    return () => document.removeEventListener('focusin', onFocus);
+  }, [editor]);
 
   useEffect(() => editor.registerUpdateListener(({ editorState }) => {
     editorState.read(() => {
@@ -55,14 +50,16 @@ function EditorControls() {
       const node = selection.anchor.getNode();
       const list = $getNearestNodeOfType(node, ListNode);
       const element = node.getTopLevelElementOrThrow();
-      if ($isListNode(list)) setBlock(list.getListType());
-      else if ($isHeadingNode(element)) setBlock(element.getTag());
-      else if ($isQuoteNode(element)) setBlock('quote');
-      else setBlock('paragraph');
+      const block: BlockType = $isListNode(list) ? list.getListType() : $isHeadingNode(element) ? element.getTag() : $isQuoteNode(element) ? 'quote' : 'paragraph';
+      if (block !== lastBlock.current) {
+        lastBlock.current = block;
+        void onBlockChange(block);
+      }
     });
-  }), [editor]);
+  }), [editor, onBlockChange]);
 
   useEffect(() => {
+    if (nativeSelectionMenu) return;
     function updateSelection() {
       const domSelection = window.getSelection();
       const root = editor.getRootElement();
@@ -91,17 +88,28 @@ function EditorControls() {
       window.removeEventListener('scroll', updateSelection, true);
       window.removeEventListener('resize', updateSelection);
     };
-  }, [editor]);
+  }, [editor, nativeSelectionMenu]);
 
   useEffect(() => {
-    function dismiss(event: PointerEvent) {
-      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
+    if (!command || command.id === lastCommand.current) return;
+    lastCommand.current = command.id;
+    if (command.action === 'undo' || command.action === 'redo') {
+      editor.dispatchCommand(command.action === 'undo' ? UNDO_COMMAND : REDO_COMMAND, undefined);
+      return;
     }
-    document.addEventListener('pointerdown', dismiss);
-    return () => document.removeEventListener('pointerdown', dismiss);
-  }, []);
-
-  function changeBlock(type: BlockType) {
+    if (command.action === 'format') {
+      editor.update(() => {
+        const current = $getSelection();
+        const selection = $isRangeSelection(current) && !current.isCollapsed() && current.getTextContent() === command.selectedText
+          ? current
+          : lastSelection.current;
+        if (!selection || selection.isCollapsed() || !$getNodeByKey(selection.anchor.key) || !$getNodeByKey(selection.focus.key) || selection.getTextContent() !== command.selectedText) return;
+        $setSelection(selection.clone());
+        editor.dispatchCommand(FORMAT_TEXT_COMMAND, command.format);
+      });
+      return;
+    }
+    const type = command.action;
     editor.update(() => {
       let selection = $getSelection();
       if (!$isRangeSelection(selection) && lastSelection.current) {
@@ -117,26 +125,10 @@ function EditorControls() {
       else if (type === 'quote') $setBlocksType(selection, () => $createQuoteNode());
       else $setBlocksType(selection, () => $createHeadingNode(type));
     });
-    setOpen(false);
-    editor.focus();
-  }
+  }, [command, editor]);
 
   return (
     <>
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-[#f8f7f4] px-4 py-2">
-        <div className="relative" ref={menuRef}>
-          <button type="button" aria-haspopup="menu" aria-expanded={open} onPointerDown={(event) => event.preventDefault()} onClick={() => setOpen(!open)} className="flex min-h-11 min-w-36 items-center justify-between gap-4 rounded-lg px-3 text-sm font-medium active:bg-stone-200">
-            {blockOptions.find(([value]) => value === block)?.[1]} <span aria-hidden="true">⌄</span>
-          </button>
-          {open && <div role="menu" className="absolute top-full left-0 z-30 max-h-[60vh] w-48 overflow-y-auto rounded-xl border border-stone-200 bg-white p-1 shadow-lg">
-            {blockOptions.map(([value, label]) => <button key={value} role="menuitem" type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => changeBlock(value)} className={`block min-h-11 w-full rounded-lg px-3 text-left text-sm active:bg-stone-100 ${value === block ? 'bg-stone-100 font-semibold' : ''}`}>{label}</button>)}
-          </div>}
-        </div>
-        <div className="flex gap-1">
-          <button type="button" aria-label="Undo" onPointerDown={(event) => event.preventDefault()} onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)} className="min-h-11 min-w-11 rounded-lg text-xl active:bg-stone-200">↶</button>
-          <button type="button" aria-label="Redo" onPointerDown={(event) => event.preventDefault()} onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)} className="min-h-11 min-w-11 rounded-lg text-xl active:bg-stone-200">↷</button>
-        </div>
-      </div>
       {floating && <div role="toolbar" aria-label="Text formatting" style={{ left: floating.left, top: floating.top }} className="fixed z-40 flex w-[216px] items-center justify-center gap-1 rounded-xl border border-stone-200 bg-white p-1 shadow-lg">
         {formats.map(({ type, label, text, className }) => <button key={type} type="button" aria-label={label} aria-pressed={floating.formats.includes(type)} onPointerDown={(event) => event.preventDefault()} onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, type)} className={`h-10 w-11 rounded-lg text-base active:bg-stone-200 ${className} ${floating.formats.includes(type) ? 'bg-stone-200' : ''}`}>{text}</button>)}
       </div>}
@@ -144,7 +136,7 @@ function EditorControls() {
   );
 }
 
-export default function Editor(_props: { dom?: import('expo/dom').DOMProps }) {
+export default function Editor({ command, onBlockChange, nativeSelectionMenu }: { dom?: import('expo/dom').DOMProps; command: EditorCommand | null; onBlockChange: (block: BlockType) => Promise<void>; nativeSelectionMenu: boolean }) {
   return (
     <LexicalComposer initialConfig={{
       namespace: 'BytebookMobilePrototype',
@@ -159,7 +151,7 @@ export default function Editor(_props: { dom?: import('expo/dom').DOMProps }) {
       },
     }}>
       <main className="min-h-screen bg-[#f8f7f4] font-sans text-[#20201e]">
-        <EditorControls />
+        <EditorControls command={command} onBlockChange={onBlockChange} nativeSelectionMenu={nativeSelectionMenu} />
         <div className="mx-auto max-w-[720px] px-5 pt-7 pb-24">
           <input aria-label="Note title" placeholder="Untitled" className="mb-6 w-full border-0 bg-transparent text-3xl font-bold tracking-tight outline-none placeholder:text-stone-400" />
           <div className="relative">
