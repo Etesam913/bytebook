@@ -1,0 +1,108 @@
+diff --git a/build/swift-ui/Toolbar/index.d.ts b/build/swift-ui/Toolbar/index.d.ts
+index aeb1191459d01444aadc4ccbc78d77592347a02b..bfefe0966bd8d082664284843c30567a35b92ea2 100644
+--- a/build/swift-ui/Toolbar/index.d.ts
++++ b/build/swift-ui/Toolbar/index.d.ts
+@@ -37,6 +37,7 @@ export interface ToolbarItemProps {
+      * @platform ios 27.0+
+      */
+     visibilityPriority?: ToolbarItemVisibilityPriority;
++    sharedBackgroundHidden?: boolean;
+     /**
+      * The content of the item.
+      */
+@@ -65,7 +66,7 @@ declare function ToolbarContent(props: ToolbarContentProps): import("react").JSX
+  * @platform ios
+  * @platform tvos
+  */
+-export declare function ToolbarItem({ placement, visibilityPriority, children, }: ToolbarItemProps): import("react").JSX.Element;
++export declare function ToolbarItem({ placement, visibilityPriority, sharedBackgroundHidden, children, }: ToolbarItemProps): import("react").JSX.Element;
+ /**
+  * Adds a toolbar to the view it wraps, matching SwiftUI's `toolbar(content:)`.
+  *
+diff --git a/build/swift-ui/Toolbar/index.js b/build/swift-ui/Toolbar/index.js
+index 6b1d39173397dae66068978459c640cb256908c5..05d1b4a2f79acf9a72e1391fa75420ce92bb8fa0 100644
+--- a/build/swift-ui/Toolbar/index.js
++++ b/build/swift-ui/Toolbar/index.js
+@@ -29,12 +29,13 @@ const ToolbarNativeView = requireNativeView('ExpoUI', 'ToolbarView');
+  *
+  * @platform ios
+  * @platform tvos
+- */ export function ToolbarItem({ placement = 'automatic', visibilityPriority = 'automatic', children }) {
++ */ export function ToolbarItem({ placement = 'automatic', visibilityPriority = 'automatic', sharedBackgroundHidden = false, children }) {
+     return /*#__PURE__*/ _jsx(Slot, {
+         name: "item",
+         extraProps: {
+             placement,
+-            visibilityPriority
++            visibilityPriority,
++            sharedBackgroundHidden
+         },
+         children: children
+     });
+diff --git a/ios/ToolbarView.swift b/ios/ToolbarView.swift
+index 7d5046d74247691b139f0ef570d3aa2ba409f8a8..9b7f6c1ffb6178194b78fe14971c6f04c654ffd7 100644
+--- a/ios/ToolbarView.swift
++++ b/ios/ToolbarView.swift
+@@ -38,7 +38,7 @@ private struct ToolbarItemLayer: View {
+   let content: AnyView
+ 
+   var body: some View {
+-    placed(content, on: base, placement: placement(from: props), visibilityPriority: visibilityPriority(from: props))
++    placed(content, on: base, placement: placement(from: props), visibilityPriority: visibilityPriority(from: props), sharedBackgroundHidden: props.extraProps?["sharedBackgroundHidden"] as? Bool ?? false)
+   }
+ }
+ 
+@@ -68,6 +68,28 @@ internal struct ToolbarView: ExpoSwiftUI.View {
+ 
+ @ViewBuilder
+ private func placed(
++  _ content: AnyView,
++  on base: AnyView,
++  placement: ToolbarItemPlacement,
++  visibilityPriority: ToolbarItemVisibilityPriorityOptions?,
++  sharedBackgroundHidden: Bool = false
++) -> some View {
++#if compiler(>=6.2)
++  if #available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *), sharedBackgroundHidden {
++    base.toolbar {
++      ToolbarItem(placement: placement) { content }
++        .sharedBackgroundVisibility(.hidden)
++    }
++  } else {
++    placedNormally(content, on: base, placement: placement, visibilityPriority: visibilityPriority)
++  }
++#else
++  placedNormally(content, on: base, placement: placement, visibilityPriority: visibilityPriority)
++#endif
++}
++
++@ViewBuilder
++private func placedNormally(
+   _ content: AnyView,
+   on base: AnyView,
+   placement: ToolbarItemPlacement,
+diff --git a/src/swift-ui/Toolbar/index.tsx b/src/swift-ui/Toolbar/index.tsx
+index 51956878d1d4f7f5fed879f8e3ffee2080a556c0..fe72865a72cc5872ed4afaef8b11d560e56be2fa 100644
+--- a/src/swift-ui/Toolbar/index.tsx
++++ b/src/swift-ui/Toolbar/index.tsx
+@@ -64,6 +64,7 @@ export interface ToolbarItemProps {
+   /**
+    * The content of the item.
+    */
++  sharedBackgroundHidden?: boolean;
+   children: React.ReactNode;
+ }
+ 
+@@ -101,10 +102,11 @@ function ToolbarContent(props: ToolbarContentProps) {
+ export function ToolbarItem({
+   placement = 'automatic',
+   visibilityPriority = 'automatic',
++  sharedBackgroundHidden = false,
+   children,
+ }: ToolbarItemProps) {
+   return (
+-    <Slot name="item" extraProps={{ placement, visibilityPriority }}>
++    <Slot name="item" extraProps={{ placement, visibilityPriority, sharedBackgroundHidden }}>
+       {children}
+     </Slot>
+   );

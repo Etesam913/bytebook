@@ -15,6 +15,7 @@
     "expo": "~58.0.23",
     "expo-dev-client": "~58.0.18",
     "expo-status-bar": "~58.0.4",
+    "expo-system-ui": "~58.0.7",
     "lexical": "0.53.0",
     "postcss": "^8.5.32",
     "react": "19.3.0",
@@ -41,6 +42,7 @@
   },
   "private": true,
   "patchedDependencies": {
-    "react-native-webview@14.0.1": "patches/react-native-webview@14.0.1.patch"
+    "react-native-webview@14.0.1": "patches/react-native-webview@14.0.1.patch",
+    "@expo/ui@58.0.27": "patches/@expo%2Fui@58.0.27.patch"
   }
 }

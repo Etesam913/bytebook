@@ -21,7 +21,7 @@ const formats: { type: TextFormatType; label: string; text: string; className: s
   { type: 'bold', label: 'Bold', text: 'B', className: 'font-bold' },
   { type: 'italic', label: 'Italic', text: 'I', className: 'italic' },
   { type: 'underline', label: 'Underline', text: 'U', className: 'underline' },
-  { type: 'strikethrough', label: 'Strikethrough', text: 'S', className: 'line-through' },
+  { type: 'strikethrough', label: 'Strikethrough', text: 'S', className: 'line-through decoration-2' },
 ];
 
 function EditorControls({ command, onBlockChange, nativeSelectionMenu }: { command: EditorCommand | null; onBlockChange: (block: BlockType) => Promise<void>; nativeSelectionMenu: boolean }) {
@@ -129,8 +129,8 @@ function EditorControls({ command, onBlockChange, nativeSelectionMenu }: { comma
 
   return (
     <>
-      {floating && <div role="toolbar" aria-label="Text formatting" style={{ left: floating.left, top: floating.top }} className="fixed z-40 flex w-[216px] items-center justify-center gap-1 rounded-xl border border-stone-200 bg-white p-1 shadow-lg">
-        {formats.map(({ type, label, text, className }) => <button key={type} type="button" aria-label={label} aria-pressed={floating.formats.includes(type)} onPointerDown={(event) => event.preventDefault()} onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, type)} className={`h-10 w-11 rounded-lg text-base active:bg-stone-200 ${className} ${floating.formats.includes(type) ? 'bg-stone-200' : ''}`}>{text}</button>)}
+      {floating && <div role="toolbar" aria-label="Text formatting" style={{ left: floating.left, top: floating.top }} className="fixed z-40 flex w-[216px] items-center justify-center gap-1 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-black p-1 shadow-lg">
+        {formats.map(({ type, label, text, className }) => <button key={type} type="button" aria-label={label} aria-pressed={floating.formats.includes(type)} onPointerDown={(event) => event.preventDefault()} onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, type)} className={`h-10 w-11 rounded-lg text-base active:bg-stone-200 dark:active:bg-stone-700 ${className} ${floating.formats.includes(type) ? 'bg-stone-200 dark:bg-stone-700' : ''}`}>{text}</button>)}
       </div>}
     </>
   );
@@ -145,17 +145,16 @@ export default function Editor({ command, onBlockChange, nativeSelectionMenu }: 
       theme: {
         paragraph: 'mb-[0.7em]',
         heading: { h1: 'mb-3 text-3xl font-bold', h2: 'mb-3 text-2xl font-bold', h3: 'mb-3 text-xl font-bold', h4: 'mb-3 text-lg font-bold', h5: 'mb-3 text-base font-bold', h6: 'mb-3 text-sm font-bold' },
-        quote: 'my-3 border-l-4 border-stone-300 pl-4 text-stone-600',
+        quote: 'my-3 border-l-4 border-stone-300 dark:border-stone-600 pl-4 text-stone-600 dark:text-stone-400',
         list: { ul: 'my-3 list-disc pl-6', ol: 'my-3 list-decimal pl-6', listitem: 'my-1', checklist: 'my-3 list-none pl-1', listitemChecked: 'relative my-1 pl-7 line-through before:absolute before:left-0 before:content-["☑"]', listitemUnchecked: 'relative my-1 pl-7 before:absolute before:left-0 before:content-["☐"]' },
-        text: { bold: 'font-bold', italic: 'italic', underline: 'underline', strikethrough: 'line-through', underlineStrikethrough: 'underline line-through' },
+        text: { bold: 'font-bold', italic: 'italic', underline: 'underline', strikethrough: 'line-through decoration-2', underlineStrikethrough: '[text-decoration-line:underline_line-through] decoration-2' },
       },
     }}>
-      <main className="min-h-screen bg-[#f8f7f4] font-sans text-[#20201e]">
+      <main className="w-full min-w-0 flex-1 min-h-screen bg-white dark:bg-black font-sans text-[#20201e] dark:text-stone-100">
         <EditorControls command={command} onBlockChange={onBlockChange} nativeSelectionMenu={nativeSelectionMenu} />
-        <div className="mx-auto max-w-[720px] px-5 pt-7 pb-24">
-          <input aria-label="Note title" placeholder="Untitled" className="mb-6 w-full border-0 bg-transparent text-3xl font-bold tracking-tight outline-none placeholder:text-stone-400" />
+        <div className="w-full px-5 pt-7 pb-24">
           <div className="relative">
-            <RichTextPlugin contentEditable={<ContentEditable className="min-h-[65vh] text-base leading-[1.6] [overflow-wrap:anywhere] outline-none" aria-label="Note editor" aria-placeholder="Start writing…" placeholder={<div className="pointer-events-none absolute top-0 left-0 text-base text-stone-400">Start writing…</div>} />} ErrorBoundary={LexicalErrorBoundary} />
+            <RichTextPlugin contentEditable={<ContentEditable className="min-h-[65vh] text-base leading-[1.6] [overflow-wrap:anywhere] outline-none" aria-label="Note editor" aria-placeholder="Start writing…" placeholder={<div className="pointer-events-none absolute top-0 left-0 text-base text-stone-400 dark:text-stone-500">Start writing…</div>} />} ErrorBoundary={LexicalErrorBoundary} />
             <HistoryPlugin />
             <ListPlugin />
             <CheckListPlugin />
