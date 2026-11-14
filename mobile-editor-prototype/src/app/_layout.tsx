@@ -44,11 +44,7 @@ export default function RootLayout() {
               />
               <Stack.Screen
                 name="tags/[id]"
-                options={{
-                  presentation: 'formSheet',
-                  sheetAllowedDetents: [0.6, 1],
-                  sheetGrabberVisible: true,
-                }}
+                options={{ presentation: 'modal' }}
               />
             </Stack>
           </EditorHostProvider>

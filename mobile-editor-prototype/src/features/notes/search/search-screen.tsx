@@ -1,8 +1,8 @@
 import { FlashList } from '@shopify/flash-list';
 import { Link, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useDeferredValue, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { ListShell, useRailInset } from '../list-shell';
 import { useNotes } from '../session';
 import { buildSearch, type SearchRow } from './query';
@@ -12,16 +12,27 @@ const column = 'mx-auto w-full max-w-2xl px-5';
 
 export function SearchScreen() {
   const db = useSQLiteContext();
-  const { folders } = useNotes();
+  const { notes, folders } = useNotes();
   const router = useRouter();
   const railInset = useRailInset();
   const [query, setQuery] = useState('');
-  // Keeps typing responsive while the list catches up.
-  const deferredQuery = useDeferredValue(query);
-  const search = buildSearch(deferredQuery);
-  const results = search
-    ? db.getAllSync<SearchRow>(search.sql, search.params)
-    : [];
+  const [results, setResults] = useState<SearchRow[]>([]);
+  const hasSearch = buildSearch(query) !== null;
+
+  // Runs off the JS thread, and again when notes change so results stay current.
+  useEffect(() => {
+    const search = buildSearch(query);
+    if (!search) return;
+    let stale = false;
+    db.getAllAsync<SearchRow>(search.sql, search.params)
+      .then((rows) => {
+        if (!stale) setResults(rows);
+      })
+      .catch(console.warn);
+    return () => {
+      stale = true;
+    };
+  }, [db, query, notes]);
 
   return (
     <ListShell
@@ -29,56 +40,38 @@ export function SearchScreen() {
         if (router.canGoBack()) router.back();
         else router.replace('/');
       }}
+      search={{ prompt: 'Search notes', value: query, onChange: setQuery }}
     >
-      <View className="flex-1">
-        <View style={{ paddingRight: railInset }}>
-          <View className={`${column} mb-2 mt-2`}>
-            <TextInput
-              autoFocus
-              autoCapitalize="none"
-              autoCorrect={false}
-              clearButtonMode="while-editing"
-              returnKeyType="search"
-              accessibilityLabel="Search notes"
-              placeholder="Search notes"
-              placeholderTextColorClassName="accent-zinc-400 dark:accent-zinc-500"
-              value={query}
-              onChangeText={setQuery}
-              className="min-h-11 rounded-xl bg-zinc-200 px-3 text-base text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-            />
-          </View>
-        </View>
-        <FlashList
-          data={results}
-          extraData={railInset}
-          keyExtractor={(row) => row.id}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          // Keeps the scrollbar at the screen edge instead of beside the rail.
-          automaticallyAdjustsScrollIndicatorInsets={false}
-          ListEmptyComponent={
-            <Text
-              className={`${column} py-8 text-center text-zinc-600 dark:text-zinc-400`}
-            >
-              {deferredQuery.trim()
-                ? 'No results'
-                : 'Try a word, a "quoted phrase", -exclude, #tag, f:title or s:updated'}
-            </Text>
-          }
-          renderItem={({ item: row }) => (
-            <View style={{ paddingRight: railInset }}>
-              <View className={column}>
-                <SearchResult
-                  row={row}
-                  folderName={
-                    folders.find((folder) => folder.id === row.folderId)?.name
-                  }
-                />
-              </View>
+      <FlashList
+        data={hasSearch ? results : []}
+        extraData={railInset}
+        keyExtractor={(row) => row.id}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        // Keeps the scrollbar at the screen edge instead of beside the rail.
+        automaticallyAdjustsScrollIndicatorInsets={false}
+        ListEmptyComponent={
+          <Text
+            className={`${column} py-8 text-center text-zinc-600 dark:text-zinc-400`}
+          >
+            {hasSearch
+              ? 'No results'
+              : 'Try a word, a "quoted phrase", -exclude, #tag, f:title or s:updated'}
+          </Text>
+        }
+        renderItem={({ item: row }) => (
+          <View style={{ paddingRight: railInset }}>
+            <View className={column}>
+              <SearchResult
+                row={row}
+                folderName={
+                  folders.find((folder) => folder.id === row.folderId)?.name
+                }
+              />
             </View>
-          )}
-        />
-      </View>
+          </View>
+        )}
+      />
     </ListShell>
   );
 }

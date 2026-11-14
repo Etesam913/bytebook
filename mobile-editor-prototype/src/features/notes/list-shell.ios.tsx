@@ -7,6 +7,7 @@ import { ToolbarButton, ToolbarScreen } from './toolbar-screen';
 export function ListShell({
   onBack,
   onSearch,
+  search,
   onNewNote,
   onNewFolder,
   children,
@@ -14,6 +15,7 @@ export function ListShell({
   return (
     <ToolbarScreen
       extendUnderRail
+      search={search}
       items={
         <>
           {onBack && (

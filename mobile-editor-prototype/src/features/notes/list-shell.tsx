@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 const StyledSafeAreaView = withUniwind(SafeAreaView);
 
@@ -15,12 +15,19 @@ type AddMenuProps = {
 export type ListShellProps = Partial<AddMenuProps> & {
   onBack?: () => void;
   onSearch?: () => void;
+  // Shows a search field; the screen owns the query.
+  search?: {
+    prompt: string;
+    value: string;
+    onChange: (text: string) => void;
+  };
   children: ReactNode;
 };
 
 export function ListShell({
   onBack,
   onSearch,
+  search,
   onNewNote,
   onNewFolder,
   children,
@@ -47,6 +54,20 @@ export function ListShell({
           )}
         </View>
       </View>
+      {search && (
+        <TextInput
+          autoFocus
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          accessibilityLabel={search.prompt}
+          placeholder={search.prompt}
+          placeholderTextColorClassName="accent-zinc-400 dark:accent-zinc-500"
+          value={search.value}
+          onChangeText={search.onChange}
+          className="mx-5 my-2 min-h-11 rounded-xl bg-zinc-200 px-3 text-base text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+        />
+      )}
       {children}
     </StyledSafeAreaView>
   );

@@ -167,22 +167,25 @@ export function buildSearch(input: string, limit = 100) {
   const columns =
     'n.id, n.title, n.folder_id AS folderId, n.edited_at AS editedAt';
   const params: (string | number)[] = [];
+  let ranked = '';
   let from = 'notes n';
   let snippet = 'NULL';
   let relevance = '';
   if (matches.length > 0) {
-    from += `
-      LEFT JOIN (
+    // Materialized so the index is read once, not once per note.
+    ranked = `WITH r AS MATERIALIZED (
         SELECT rowid, bm25(notes_fts, 4.0, 1.0) AS rank,
           snippet(notes_fts, 1, '<mark>', '</mark>', '…', 12) AS snippet
         FROM notes_fts WHERE notes_fts MATCH ?
-      ) r ON r.rowid = n.pk`;
+      )`;
+    from += ' LEFT JOIN r ON r.rowid = n.pk';
     snippet = 'r.snippet';
     relevance = 'r.rank IS NULL, r.rank, ';
     params.push(matches.join(' OR '));
   }
   return {
-    sql: `SELECT ${columns}, ${snippet} AS snippet
+    sql: `${ranked}
+      SELECT ${columns}, ${snippet} AS snippet
       FROM ${from}
       WHERE ${where.sql}
       ORDER BY ${sort ?? `${relevance}n.edited_at DESC, n.id`}
