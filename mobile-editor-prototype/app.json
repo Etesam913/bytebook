@@ -26,7 +26,8 @@
     },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      ["expo-sqlite", { "enableFTS": true }]
     ]
   }
 }

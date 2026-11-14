@@ -22,6 +22,7 @@
     "expo-dev-client": "~58.0.20",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.31",
+    "expo-sqlite": "~58.0.17",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "lexical": "0.53.0",

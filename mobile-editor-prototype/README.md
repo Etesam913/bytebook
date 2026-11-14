@@ -1,6 +1,6 @@
 # Mobile editor prototype
 
-A minimal Expo app for trying Lexical inside an Expo DOM component. The app opens to All Notes, with sample notes and folders. Edits and new notes survive navigation within the current session. Reloading restores the sample library.
+A minimal Expo app for trying Lexical inside an Expo DOM component. The app opens to All Notes, with sample notes and folders. Notes, folders, and edits are stored in an on-device SQLite database (`expo-sqlite`) and survive reloads and relaunches. Delete the app to restore the sample library.
 
 ## Run on an iPhone
 
@@ -42,13 +42,13 @@ bunx expo start --dev-client
 
 Open the installed app on your iPhone and connect to the development server. Keep the server running, ensure the phone and Mac can reach each other on the local network, and allow local network access if prompted. Stop the server with `Ctrl+C`.
 
-JavaScript and styling changes, including changes to React props that use an installed native patch, can be loaded through the development server. Shake the iPhone and choose **Reload** from the development menu if Fast Refresh does not apply them. Reloading resets the prototype’s notes.
+JavaScript and styling changes, including changes to React props that use an installed native patch, can be loaded through the development server. Shake the iPhone and choose **Reload** from the development menu if Fast Refresh does not apply them.
 
 The development build must be rebuilt and reinstalled when native code in a patch changes, a native dependency changes, or native configuration changes. Run `bun install` and `bunx expo prebuild --platform ios` again, then build and run the app with Xcode. A free Personal Team's provisioning profile expires after seven days, so the app may need to be rebuilt and reinstalled.
 
 ## Browser preview and lint
 
-Run `bun run web` for a browser preview; it does not test the mobile WebView or keyboard. Run `bun run lint` to check the prototype. Tailwind classes work on native React Native components through Uniwind and in the DOM editor through `editor.css`.
+The browser preview (`bun run web`) is not supported: the web build of `expo-sqlite` has no full-text search, which the note store needs. Run `bun run lint` to check the prototype. Tailwind classes work on native React Native components through Uniwind and in the DOM editor through `editor.css`.
 
 ### Device Hub keyboard
 

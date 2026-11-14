@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { setBackgroundColorAsync } from 'expo-system-ui';
 import { useEffect } from 'react';
@@ -6,6 +7,8 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useResolveClassNames } from 'uniwind';
 import '../global.css';
+import { migrate } from '../features/notes/db/migrate';
+import { DATABASE_NAME } from '../features/notes/db/schema';
 import {
   EditorHostProvider,
   FADE_MS,
@@ -25,22 +28,24 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider style={{ backgroundColor }}>
       <StatusBar style="auto" />
-      <NotesProvider>
-        <EditorHostProvider>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor },
-            }}
-          >
-            {/* The shared editor fades in place, so the note screen fades too. */}
-            <Stack.Screen
-              name="notes/[id]"
-              options={{ animation: 'fade', animationDuration: FADE_MS }}
-            />
-          </Stack>
-        </EditorHostProvider>
-      </NotesProvider>
+      <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate}>
+        <NotesProvider>
+          <EditorHostProvider>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor },
+              }}
+            >
+              {/* The shared editor fades in place, so the note screen fades too. */}
+              <Stack.Screen
+                name="notes/[id]"
+                options={{ animation: 'fade', animationDuration: FADE_MS }}
+              />
+            </Stack>
+          </EditorHostProvider>
+        </NotesProvider>
+      </SQLiteProvider>
     </SafeAreaProvider>
   );
 }

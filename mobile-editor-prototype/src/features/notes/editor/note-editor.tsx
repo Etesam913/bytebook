@@ -1,7 +1,7 @@
 import { usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
-import type { Note } from '../session';
+import type { NoteDocument } from '../session';
 import { EditorSlot, useEditorHost } from './host/editor-host';
 import { EditorShell } from './host/editor-shell';
 
@@ -9,7 +9,7 @@ export function NoteEditor({
   note,
   onSave,
 }: {
-  note: Note;
+  note: NoteDocument;
   onSave: (title: string, body: string | undefined) => void;
 }) {
   const router = useRouter();

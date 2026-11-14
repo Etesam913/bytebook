@@ -9,8 +9,8 @@ export default function NoteScreen() {
 }
 
 function NoteRoute({ id }: { id: string }) {
-  const { notes, saveNote } = useNotes();
-  const [note] = useState(() => notes.find((item) => item.id === id));
+  const { loadNote, saveNote } = useNotes();
+  const [note] = useState(() => loadNote(id));
   if (!note) return <Redirect href="/" />;
 
   return (
