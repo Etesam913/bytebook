@@ -1,4 +1,4 @@
-import { Link, type Href } from 'expo-router';
+import { Link, useRouter, type Href } from 'expo-router';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Folder } from '../../icons/folder';
 import { Note } from '../../icons/page';
@@ -29,10 +29,13 @@ function Glyph({ kind }: { kind: EntryKind }) {
 export function EntryRow({
   entry,
   onRename,
+  onDelete,
 }: {
   entry: Entry;
   onRename: () => void;
+  onDelete: () => void;
 }) {
+  const router = useRouter();
   const { kind, id, title, folderName } = entry;
   const href: Href =
     kind === 'folder'
@@ -64,6 +67,20 @@ export function EntryRow({
       <Link.Menu>
         <Link.MenuAction icon="pencil" onPress={onRename}>
           Rename
+        </Link.MenuAction>
+        {/* Folders have no tags. */}
+        {kind === 'note' && (
+          <Link.MenuAction
+            icon="tag"
+            onPress={() =>
+              router.push({ pathname: '/tags/[id]', params: { id } })
+            }
+          >
+            Edit Tags
+          </Link.MenuAction>
+        )}
+        <Link.MenuAction icon="trash" destructive onPress={onDelete}>
+          Delete
         </Link.MenuAction>
       </Link.Menu>
     </Link>

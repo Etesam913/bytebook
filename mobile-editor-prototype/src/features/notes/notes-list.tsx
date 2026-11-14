@@ -1,7 +1,7 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
-import { Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { EntryRow, EntryTitleInput, type Entry } from './entry-row';
 import { ListShell, useRailInset } from './list-shell';
 import { useNotes, type EntryKind } from './session';
@@ -56,6 +56,27 @@ export function NotesList({ folderId }: { folderId: string | null }) {
     // A blank name cancels: new entries are dropped, renames keep the old name.
     if (title.trim()) renameEntry({ kind, id, title: title.trim() });
     else if (isNew) removeEntry({ kind, id });
+  }
+
+  function confirmDelete(entry: Entry) {
+    const count =
+      entry.kind === 'folder'
+        ? notes.filter((note) => note.folderId === entry.id).length
+        : 0;
+    Alert.alert(
+      `Delete “${entry.title.trim() || 'Untitled'}”?`,
+      count > 0
+        ? `This also deletes the ${count === 1 ? 'note' : `${count.toLocaleString()} notes`} in this folder.`
+        : undefined,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => removeEntry({ kind: entry.kind, id: entry.id }),
+        },
+      ]
+    );
   }
 
   return (
@@ -113,6 +134,7 @@ export function NotesList({ folderId }: { folderId: string | null }) {
                 ) : (
                   <EntryRow
                     entry={entry}
+                    onDelete={() => confirmDelete(entry)}
                     onRename={() =>
                       setEditing({
                         kind: entry.kind,
