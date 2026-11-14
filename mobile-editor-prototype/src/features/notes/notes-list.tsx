@@ -68,6 +68,7 @@ export function NotesList({ folderId }: { folderId: string | null }) {
             }
           : undefined
       }
+      onSearch={() => router.push('/search')}
       onNewNote={() => startNew('note')}
       onNewFolder={folderId === null ? () => startNew('folder') : undefined}
     >

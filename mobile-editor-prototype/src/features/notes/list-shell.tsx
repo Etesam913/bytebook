@@ -11,13 +11,16 @@ type AddMenuProps = {
   onNewFolder?: () => void;
 };
 
-export type ListShellProps = AddMenuProps & {
+// The search screen passes neither add action.
+export type ListShellProps = Partial<AddMenuProps> & {
   onBack?: () => void;
+  onSearch?: () => void;
   children: ReactNode;
 };
 
 export function ListShell({
   onBack,
+  onSearch,
   onNewNote,
   onNewFolder,
   children,
@@ -26,7 +29,23 @@ export function ListShell({
     <StyledSafeAreaView className="flex-1 bg-zinc-50 dark:bg-zinc-900">
       <View className="z-10 min-h-11 flex-row items-center justify-between px-3">
         {onBack ? <BackButton onPress={onBack} /> : <View />}
-        <AddMenu onNewNote={onNewNote} onNewFolder={onNewFolder} />
+        <View className="flex-row items-center gap-2">
+          {onSearch && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Search"
+              onPress={onSearch}
+              className="size-11 items-center justify-center rounded-full bg-zinc-200 active:opacity-75 dark:bg-zinc-800"
+            >
+              <Text className="text-xl text-zinc-900 dark:text-zinc-100">
+                ⌕
+              </Text>
+            </Pressable>
+          )}
+          {onNewNote && (
+            <AddMenu onNewNote={onNewNote} onNewFolder={onNewFolder} />
+          )}
+        </View>
       </View>
       {children}
     </StyledSafeAreaView>

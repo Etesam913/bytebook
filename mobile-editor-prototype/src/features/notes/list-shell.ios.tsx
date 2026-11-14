@@ -6,6 +6,7 @@ import { ToolbarButton, ToolbarScreen } from './toolbar-screen';
 
 export function ListShell({
   onBack,
+  onSearch,
   onNewNote,
   onNewFolder,
   children,
@@ -23,26 +24,36 @@ export function ListShell({
               onPress={onBack}
             />
           )}
-          <ToolbarItem placement="primaryAction">
-            <Menu
-              label="Add"
-              systemImage="plus"
-              modifiers={[labelStyle('iconOnly')]}
-            >
-              <Button
-                label="New Note"
-                systemImage="square.and.pencil"
-                onPress={onNewNote}
-              />
-              {onNewFolder && (
+          {onSearch && (
+            <ToolbarButton
+              placement="primaryAction"
+              label="Search"
+              systemImage="magnifyingglass"
+              onPress={onSearch}
+            />
+          )}
+          {onNewNote && (
+            <ToolbarItem placement="primaryAction">
+              <Menu
+                label="Add"
+                systemImage="plus"
+                modifiers={[labelStyle('iconOnly')]}
+              >
                 <Button
-                  label="New Folder"
-                  systemImage="folder.badge.plus"
-                  onPress={onNewFolder}
+                  label="New Note"
+                  systemImage="square.and.pencil"
+                  onPress={onNewNote}
                 />
-              )}
-            </Menu>
-          </ToolbarItem>
+                {onNewFolder && (
+                  <Button
+                    label="New Folder"
+                    systemImage="folder.badge.plus"
+                    onPress={onNewFolder}
+                  />
+                )}
+              </Menu>
+            </ToolbarItem>
+          )}
         </>
       }
     >
