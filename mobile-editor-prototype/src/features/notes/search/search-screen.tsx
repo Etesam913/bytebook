@@ -50,14 +50,18 @@ export function SearchScreen() {
         keyboardDismissMode="on-drag"
         // Keeps the scrollbar at the screen edge instead of beside the rail.
         automaticallyAdjustsScrollIndicatorInsets={false}
+        // Leaves room for the search field that floats over the list's end.
+        contentContainerStyle={{ paddingBottom: 72 }}
         ListEmptyComponent={
-          <Text
-            className={`${column} py-8 text-center text-zinc-600 dark:text-zinc-400`}
-          >
-            {hasSearch
-              ? 'No results'
-              : 'Try a word, a "quoted phrase", -exclude, #tag, f:title or s:updated'}
-          </Text>
+          <View style={{ paddingRight: railInset }}>
+            <Text
+              className={`${column} py-8 text-center text-zinc-600 dark:text-zinc-400`}
+            >
+              {hasSearch
+                ? 'No results'
+                : 'Try a word, a "quoted phrase", -exclude, #tag, f:title or s:updated'}
+            </Text>
+          </View>
         }
         renderItem={({ item: row }) => (
           <View style={{ paddingRight: railInset }}>
