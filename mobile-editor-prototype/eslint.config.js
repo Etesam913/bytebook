@@ -5,6 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    // Tests run under Bun and import its built-in modules.
+    ignores: ['dist/*', '**/*.test.ts'],
   },
 ]);
