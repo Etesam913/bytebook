@@ -17,6 +17,7 @@ type Predicate = {
   match?: string;
 };
 
+const ALL: Predicate = { sql: '1', params: [] };
 const NONE: Predicate = { sql: '0', params: [] };
 const FTS = 'n.pk IN (SELECT rowid FROM notes_fts WHERE notes_fts MATCH ?)';
 const TITLE = "n.title LIKE ? ESCAPE '\\'";
@@ -98,9 +99,7 @@ function tokenQuery(token: SearchToken): Predicate | undefined {
   const type = extractPrefix(token.text, ['type:', 't:']);
   if (type !== undefined) {
     // Only notes are stored, so the other desktop types never match.
-    return type.trim().toLowerCase() === 'note'
-      ? { sql: '1', params: [] }
-      : NONE;
+    return type.trim().toLowerCase() === 'note' ? ALL : NONE;
   }
   if (token.text.startsWith('#')) {
     return { sql: TAG, params: [`${escapeLike(token.text.slice(1).trim())}%`] };
@@ -112,84 +111,91 @@ function tokenQuery(token: SearchToken): Predicate | undefined {
   return contentQuery(token);
 }
 
+// `s:updated` or `sort:size_asc`; descending unless the field ends in `_asc`.
 function sortClause(text: string) {
   const value = extractPrefix(text.trim().toLowerCase(), ['sort:', 's:']);
-  if (!value?.trim()) return undefined;
-  let field = value.trim();
-  let direction = 'DESC';
-  const underscore = field.lastIndexOf('_');
-  const suffix = field.slice(underscore + 1);
-  if (underscore > 0 && (suffix === 'asc' || suffix === 'desc')) {
-    direction = suffix.toUpperCase();
-    field = field.slice(0, underscore);
-  }
+  const parts = value?.trim().match(/^(.+?)(?:_(asc|desc))?$/);
+  if (!parts) return undefined;
+  const [, field, direction = 'desc'] = parts;
   const column = SORT_COLUMNS[field];
-  return column && `${column} ${direction}, n.id`;
+  return column && `${column} ${direction.toUpperCase()}, n.id`;
 }
+
+type Term = { predicate: Predicate; operator: SearchToken['operator'] };
+
+// Sorts are pulled out, since they order results instead of filtering them.
+function readTokens(input: string) {
+  let sort: string | undefined;
+  const terms: Term[] = [];
+  for (const token of parseTokens(normalizeQuotes(input))) {
+    const tokenSort = sortClause(token.text);
+    const predicate = tokenSort ? undefined : tokenQuery(token);
+    // The last sort wins.
+    if (tokenSort) sort = tokenSort;
+    if (!predicate) continue;
+    terms.push({
+      predicate: token.isNegated ? negate(predicate) : predicate,
+      operator: token.operator,
+    });
+  }
+  return { sort, terms };
+}
+
+// A negated term drops its `match`, so it can't rank or highlight results.
+function negate({ sql, params }: Predicate): Predicate {
+  return { sql: `NOT ${sql}`, params };
+}
+
+// Strictly left to right, with no operator precedence.
+function joinTerms(terms: Term[]) {
+  return terms
+    .map((term) => term.predicate)
+    .reduce((joined, predicate, index) => ({
+      sql: `(${joined.sql} ${terms[index - 1].operator} ${predicate.sql})`,
+      params: [...joined.params, ...predicate.params],
+    }));
+}
+
+const COLUMNS =
+  'n.id, n.title, n.folder_id AS folderId, n.edited_at AS editedAt';
 
 // Returns null when the input can't match anything.
 export function buildSearch(input: string, limit = 100) {
-  let sort: string | undefined;
-  const terms: { predicate: Predicate; operator: SearchToken['operator'] }[] =
-    [];
-  const matches: string[] = [];
-
-  for (const token of parseTokens(normalizeQuotes(input))) {
-    // The last sort token wins, and none of them filter.
-    const tokenSort = sortClause(token.text);
-    if (tokenSort) {
-      sort = tokenSort;
-      continue;
-    }
-    let predicate = tokenQuery(token);
-    if (!predicate) continue;
-    if (token.isNegated) {
-      predicate = { sql: `NOT ${predicate.sql}`, params: predicate.params };
-    } else if (predicate.match) matches.push(predicate.match);
-    terms.push({ predicate, operator: token.operator });
+  const { sort, terms } = readTokens(input);
+  if (terms.length === 0) {
+    // A sort on its own lists every note.
+    if (!sort) return null;
+    return {
+      sql: `SELECT ${COLUMNS}, NULL AS snippet FROM notes n
+        ORDER BY ${sort} LIMIT ?`,
+      params: [limit],
+    };
   }
 
-  // A sort on its own lists every note.
-  if (terms.length === 0 && !sort) return null;
+  const where = joinTerms(terms);
+  const matches = terms.flatMap(({ predicate }) => predicate.match ?? []);
+  if (matches.length === 0) {
+    return {
+      sql: `SELECT ${COLUMNS}, NULL AS snippet FROM notes n
+        WHERE ${where.sql}
+        ORDER BY ${sort ?? 'n.edited_at DESC, n.id'} LIMIT ?`,
+      params: [...where.params, limit],
+    };
+  }
 
-  // Strictly left to right, with no operator precedence.
-  let where: Predicate = { sql: '1', params: [] };
-  terms.forEach(({ predicate }, index) => {
-    where =
-      index === 0
-        ? predicate
-        : {
-            sql: `(${where.sql} ${terms[index - 1].operator} ${predicate.sql})`,
-            params: [...where.params, ...predicate.params],
-          };
-  });
-
-  const columns =
-    'n.id, n.title, n.folder_id AS folderId, n.edited_at AS editedAt';
-  const params: (string | number)[] = [];
-  let ranked = '';
-  let from = 'notes n';
-  let snippet = 'NULL';
-  let relevance = '';
-  if (matches.length > 0) {
+  // Content terms rank the results and supply the highlighted snippet.
+  return {
     // Materialized so the index is read once, not once per note.
-    ranked = `WITH r AS MATERIALIZED (
+    sql: `WITH r AS MATERIALIZED (
         SELECT rowid, bm25(notes_fts, 4.0, 1.0) AS rank,
           snippet(notes_fts, 1, '<mark>', '</mark>', '…', 12) AS snippet
         FROM notes_fts WHERE notes_fts MATCH ?
-      )`;
-    from += ' LEFT JOIN r ON r.rowid = n.pk';
-    snippet = 'r.snippet';
-    relevance = 'r.rank IS NULL, r.rank, ';
-    params.push(matches.join(' OR '));
-  }
-  return {
-    sql: `${ranked}
-      SELECT ${columns}, ${snippet} AS snippet
-      FROM ${from}
+      )
+      SELECT ${COLUMNS}, r.snippet AS snippet
+      FROM notes n LEFT JOIN r ON r.rowid = n.pk
       WHERE ${where.sql}
-      ORDER BY ${sort ?? `${relevance}n.edited_at DESC, n.id`}
+      ORDER BY ${sort ?? 'r.rank IS NULL, r.rank, n.edited_at DESC, n.id'}
       LIMIT ?`,
-    params: [...params, ...where.params, limit],
+    params: [matches.join(' OR '), ...where.params, limit],
   };
 }

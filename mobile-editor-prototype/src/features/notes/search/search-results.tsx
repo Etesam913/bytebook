@@ -3,18 +3,15 @@ import { Link } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useRailInset } from '../list-shell';
+import { rowClassName, titleClassName } from '../entry-row';
+import { ListColumn, ListMessage, listEndPadding } from '../list-column';
 import { useNotes } from '../session';
 import { buildSearch, type SearchRow } from './query';
-
-// Centres content in a readable column inside the full-width list.
-const column = 'mx-auto w-full max-w-2xl px-5';
 
 // Replaces a note list while its search field has text.
 export function SearchResults({ query }: { query: string }) {
   const db = useSQLiteContext();
   const { notes, folders } = useNotes();
-  const railInset = useRailInset();
   const [results, setResults] = useState<SearchRow[]>([]);
   const hasSearch = buildSearch(query) !== null;
 
@@ -36,34 +33,22 @@ export function SearchResults({ query }: { query: string }) {
   return (
     <FlashList
       data={hasSearch ? results : []}
-      extraData={railInset}
       keyExtractor={(row) => row.id}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       // Keeps the scrollbar at the screen edge instead of beside the rail.
       automaticallyAdjustsScrollIndicatorInsets={false}
-      // Leaves room for the search field that floats over the list's end.
-      contentContainerStyle={{ paddingBottom: 72 }}
-      ListEmptyComponent={
-        <View style={{ paddingRight: railInset }}>
-          <Text
-            className={`${column} py-8 text-center text-zinc-600 dark:text-zinc-400`}
-          >
-            No results
-          </Text>
-        </View>
-      }
+      contentContainerStyle={listEndPadding}
+      ListEmptyComponent={<ListMessage>No results</ListMessage>}
       renderItem={({ item: row }) => (
-        <View style={{ paddingRight: railInset }}>
-          <View className={column}>
-            <SearchResult
-              row={row}
-              folderName={
-                folders.find((folder) => folder.id === row.folderId)?.name
-              }
-            />
-          </View>
-        </View>
+        <ListColumn>
+          <SearchResult
+            row={row}
+            folderName={
+              folders.find((folder) => folder.id === row.folderId)?.name
+            }
+          />
+        </ListColumn>
       )}
     />
   );
@@ -80,13 +65,10 @@ function SearchResult({
     <Link href={{ pathname: '/notes/[id]', params: { id: row.id } }} asChild>
       <Pressable
         accessibilityRole="button"
-        className="min-h-14 justify-center gap-1 border-b border-zinc-200 px-1 py-3 active:bg-zinc-100 dark:border-zinc-800 dark:active:bg-zinc-800"
+        className={`${rowClassName} gap-1 active:bg-zinc-100 dark:active:bg-zinc-800`}
       >
         <View className="flex-row items-center gap-2">
-          <Text
-            numberOfLines={1}
-            className="flex-1 text-base font-semibold text-zinc-900 dark:text-zinc-100"
-          >
+          <Text numberOfLines={1} className={titleClassName}>
             {row.title.trim() || 'Untitled'}
           </Text>
           {folderName && (

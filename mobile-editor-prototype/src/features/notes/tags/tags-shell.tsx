@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
+import { SearchField } from '../search-field';
 
 const StyledSafeAreaView = withUniwind(SafeAreaView);
 
@@ -38,21 +39,12 @@ export function TagsShell({
         </Text>
         <HeaderButton label="Save" onPress={onSave} />
       </View>
-      <TextInput
+      <SearchField
         autoFocus
-        autoCapitalize="none"
-        autoCorrect={false}
-        spellCheck={false}
-        returnKeyType="done"
-        // Return adds the tag and keeps the keyboard up for the next one.
-        submitBehavior="submit"
-        onSubmitEditing={onSubmitTerm}
-        accessibilityLabel={TAG_SEARCH_PROMPT}
-        placeholder={TAG_SEARCH_PROMPT}
-        placeholderTextColorClassName="accent-zinc-400 dark:accent-zinc-500"
+        prompt={TAG_SEARCH_PROMPT}
         value={term}
-        onChangeText={onTermChange}
-        className="mx-5 my-2 min-h-11 rounded-xl bg-zinc-200 px-3 text-base text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+        onChange={onTermChange}
+        onSubmit={onSubmitTerm}
       />
       {children}
     </StyledSafeAreaView>

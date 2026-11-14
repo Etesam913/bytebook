@@ -1,12 +1,9 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { useNotes } from '../session';
 import { uniqueTrimmed } from './tags';
 import { TagsShell } from './tags-shell';
-
-const rowClassName =
-  'min-h-12 flex-row items-center gap-3 border-b border-zinc-200 px-1 dark:border-zinc-800';
 
 // Mirrors the desktop Edit Tags dialog: changes are staged until Save.
 export function EditTagsSheet({ noteId }: { noteId: string }) {
@@ -19,9 +16,7 @@ export function EditTagsSheet({ noteId }: { noteId: string }) {
 
   const trimmed = term.trim();
   // Newly created tags are only in `selected` until saved.
-  const allTags = uniqueTrimmed([...knownTags, ...selected]).sort((a, b) =>
-    a.localeCompare(b)
-  );
+  const allTags = uniqueTrimmed([...knownTags, ...selected]).sort(byName);
   const shown = allTags.filter((tag) =>
     tag.toLowerCase().includes(trimmed.toLowerCase())
   );
@@ -42,6 +37,11 @@ export function EditTagsSheet({ noteId }: { noteId: string }) {
     setTermResetKey((key) => key + 1);
   }
 
+  function save() {
+    setNoteTags(noteId, selected);
+    router.back();
+  }
+
   return (
     <TagsShell
       term={term}
@@ -49,10 +49,7 @@ export function EditTagsSheet({ noteId }: { noteId: string }) {
       termResetKey={termResetKey}
       onSubmitTerm={create}
       onCancel={() => router.back()}
-      onSave={() => {
-        setNoteTags(noteId, selected);
-        router.back();
-      }}
+      onSave={save}
     >
       <FlatList
         className="flex-1"
@@ -62,45 +59,14 @@ export function EditTagsSheet({ noteId }: { noteId: string }) {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <>
-            {selected.length > 0 && (
-              <View className="flex-row flex-wrap items-center gap-2 py-3">
-                <Text className="text-sm text-zinc-600 dark:text-zinc-400">
-                  Selected tags:
-                </Text>
-                {[...selected]
-                  .sort((a, b) => a.localeCompare(b))
-                  .map((tag) => (
-                    <Pressable
-                      key={tag}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Remove tag ${tag}`}
-                      hitSlop={6}
-                      onPress={() => toggle(tag)}
-                      className="flex-row items-center gap-1 rounded-full bg-zinc-200 px-3 py-1 active:opacity-75 dark:bg-zinc-800"
-                    >
-                      <Text className="text-sm text-zinc-900 dark:text-zinc-100">
-                        {tag}
-                      </Text>
-                      <Text className="text-sm text-zinc-500 dark:text-zinc-400">
-                        ✕
-                      </Text>
-                    </Pressable>
-                  ))}
-              </View>
-            )}
+            <SelectedTags tags={selected} onRemove={toggle} />
             {canCreate && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={create}
-                className={`${rowClassName} active:bg-zinc-100 dark:active:bg-zinc-800`}
-              >
+              <TagRow accessibilityRole="button" onPress={create}>
                 <Text className="w-6 text-center text-lg text-zinc-900 dark:text-zinc-100">
                   +
                 </Text>
-                <Text className="flex-1 text-base text-zinc-900 dark:text-zinc-100">
-                  Create tag “{trimmed}”
-                </Text>
-              </Pressable>
+                <TagRowLabel>Create tag “{trimmed}”</TagRowLabel>
+              </TagRow>
             )}
           </>
         }
@@ -114,36 +80,90 @@ export function EditTagsSheet({ noteId }: { noteId: string }) {
         renderItem={({ item: tag }) => {
           const checked = selected.includes(tag);
           return (
-            <Pressable
+            <TagRow
               accessibilityRole="checkbox"
               accessibilityState={{ checked }}
               accessibilityLabel={tag}
               onPress={() => toggle(tag)}
-              className={`${rowClassName} active:bg-zinc-100 dark:active:bg-zinc-800`}
             >
-              <View
-                className={`size-6 items-center justify-center rounded-md border ${
-                  checked
-                    ? 'border-zinc-900 bg-zinc-900 dark:border-zinc-100 dark:bg-zinc-100'
-                    : 'border-zinc-400 dark:border-zinc-500'
-                }`}
-              >
-                {checked && (
-                  <Text className="text-sm font-bold text-zinc-50 dark:text-zinc-900">
-                    ✓
-                  </Text>
-                )}
-              </View>
-              <Text
-                numberOfLines={1}
-                className="flex-1 text-base text-zinc-900 dark:text-zinc-100"
-              >
-                {tag}
-              </Text>
-            </Pressable>
+              <Checkbox checked={checked} />
+              <TagRowLabel>{tag}</TagRowLabel>
+            </TagRow>
           );
         }}
       />
     </TagsShell>
+  );
+}
+
+const byName = (a: string, b: string) => a.localeCompare(b);
+
+// The note's tags as chips; tapping one removes it.
+function SelectedTags({
+  tags,
+  onRemove,
+}: {
+  tags: string[];
+  onRemove: (tag: string) => void;
+}) {
+  if (tags.length === 0) return null;
+  return (
+    <View className="flex-row flex-wrap items-center gap-2 py-3">
+      <Text className="text-sm text-zinc-600 dark:text-zinc-400">
+        Selected tags:
+      </Text>
+      {[...tags].sort(byName).map((tag) => (
+        <Pressable
+          key={tag}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove tag ${tag}`}
+          hitSlop={6}
+          onPress={() => onRemove(tag)}
+          className="flex-row items-center gap-1 rounded-full bg-zinc-200 px-3 py-1 active:opacity-75 dark:bg-zinc-800"
+        >
+          <Text className="text-sm text-zinc-900 dark:text-zinc-100">
+            {tag}
+          </Text>
+          <Text className="text-sm text-zinc-500 dark:text-zinc-400">✕</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function TagRow(props: Omit<ComponentProps<typeof Pressable>, 'className'>) {
+  return (
+    <Pressable
+      {...props}
+      className="min-h-12 flex-row items-center gap-3 border-b border-zinc-200 px-1 active:bg-zinc-100 dark:border-zinc-800 dark:active:bg-zinc-800"
+    />
+  );
+}
+
+function TagRowLabel({ children }: { children: ReactNode }) {
+  return (
+    <Text
+      numberOfLines={1}
+      className="flex-1 text-base text-zinc-900 dark:text-zinc-100"
+    >
+      {children}
+    </Text>
+  );
+}
+
+function Checkbox({ checked }: { checked: boolean }) {
+  const boxClassName = checked
+    ? 'border-zinc-900 bg-zinc-900 dark:border-zinc-100 dark:bg-zinc-100'
+    : 'border-zinc-400 dark:border-zinc-500';
+  return (
+    <View
+      className={`size-6 items-center justify-center rounded-md border ${boxClassName}`}
+    >
+      {checked && (
+        <Text className="text-sm font-bold text-zinc-50 dark:text-zinc-900">
+          ✓
+        </Text>
+      )}
+    </View>
   );
 }

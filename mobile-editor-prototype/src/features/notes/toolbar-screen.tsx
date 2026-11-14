@@ -54,27 +54,21 @@ export function ToolbarScreen({
     if (resetKey !== undefined) query.set('');
   }, [query, resetKey]);
 
+  const modifiers = [navigationBarTitleDisplayMode('inline')];
+  if (title) modifiers.push(navigationTitle(title));
+  if (search) {
+    const { prompt, onChange } = search;
+    modifiers.push(searchable(query, { prompt, onChange }));
+  }
+  // Colours the whole stack, including areas the keyboard and safe areas uncover.
+  if (backgroundColor) {
+    modifiers.push(containerBackground(backgroundColor, 'navigation'));
+  }
+
   return (
     <StyledHost className="flex-1 bg-zinc-50 dark:bg-zinc-900">
       <NavigationStack>
-        <Toolbar
-          modifiers={[
-            navigationBarTitleDisplayMode('inline'),
-            ...(title ? [navigationTitle(title)] : []),
-            ...(search
-              ? [
-                  searchable(query, {
-                    prompt: search.prompt,
-                    onChange: search.onChange,
-                  }),
-                ]
-              : []),
-            // Colours the whole stack, including areas the keyboard and safe areas uncover.
-            ...(backgroundColor
-              ? [containerBackground(backgroundColor, 'navigation')]
-              : []),
-          ]}
-        >
+        <Toolbar modifiers={modifiers}>
           {/* RNHostView takes no modifiers, so a wrapper carries the safe-area one. */}
           <ZStack
             modifiers={

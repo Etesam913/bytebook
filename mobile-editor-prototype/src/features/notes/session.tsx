@@ -52,6 +52,19 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     return `${prefix}-${row!.id}`;
   }
 
+  // Mirrors a saved title and edit time into the list state.
+  function showNoteEdit({ id, title, editedAt }: Omit<Note, 'folderId'>) {
+    setNotes((current) =>
+      current.map((note) =>
+        note.id === id ? { ...note, title, editedAt } : note
+      )
+    );
+  }
+
+  function selectTags(source: string, params: string[] = []) {
+    return db.getAllSync<{ tag: string }>(source, params).map((row) => row.tag);
+  }
+
   function loadNote(id: string) {
     const row = db.getFirstSync<Note & { body: string | null }>(
       `SELECT id, folder_id AS folderId, title, body, edited_at AS editedAt
@@ -96,11 +109,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       [title, editedAt, id, title]
     );
     if (!changes) return;
-    setNotes((current) =>
-      current.map((note) =>
-        note.id === id ? { ...note, title, editedAt } : note
-      )
-    );
+    showNoteEdit({ id, title, editedAt });
   }
 
   function removeEntry({ kind, id }: EntryRef) {
@@ -128,28 +137,21 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       [title, stored, extractText(body), editedAt, id, title, stored]
     );
     if (!changes) return;
-    setNotes((current) =>
-      current.map((note) =>
-        note.id === id ? { ...note, title, editedAt } : note
-      )
-    );
+    showNoteEdit({ id, title, editedAt });
   }
 
   function getNoteTags(id: string) {
-    return db
-      .getAllSync<{
-        tag: string;
-      }>('SELECT tag FROM note_tags WHERE note_id = ? ORDER BY tag', [id])
-      .map((row) => row.tag);
+    return selectTags(
+      'SELECT tag FROM note_tags WHERE note_id = ? ORDER BY tag',
+      [id]
+    );
   }
 
   // Same cap as the desktop's TAGS_SEARCH_LIMIT.
   function getAllTags() {
-    return db
-      .getAllSync<{
-        tag: string;
-      }>('SELECT DISTINCT tag FROM note_tags ORDER BY tag LIMIT 1000')
-      .map((row) => row.tag);
+    return selectTags(
+      'SELECT DISTINCT tag FROM note_tags ORDER BY tag LIMIT 1000'
+    );
   }
 
   function setNoteTags(id: string, tags: string[]) {

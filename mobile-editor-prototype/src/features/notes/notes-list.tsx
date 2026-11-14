@@ -1,49 +1,48 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Alert, Text, View } from 'react-native';
 import { EntryRow, EntryTitleInput, type Entry } from './entry-row';
-import { ListShell, useRailInset } from './list-shell';
+import { ListColumn, ListMessage, listEndPadding } from './list-column';
+import { ListShell } from './list-shell';
 import { SearchResults } from './search/search-results';
 import { useNotes, type EntryKind } from './session';
-
-// Centres content in a readable column inside the full-width list.
-const column = 'mx-auto w-full max-w-2xl px-5';
+import { useGoBack } from './use-go-back';
 
 type Editing = { kind: EntryKind; id: string; isNew: boolean };
 
 export function NotesList({ folderId }: { folderId: string | null }) {
   const { notes, folders, createNote, createFolder, renameEntry, removeEntry } =
     useNotes();
-  const router = useRouter();
-  const railInset = useRailInset();
+  const goBack = useGoBack();
   const list = useRef<FlashListRef<Entry>>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [query, setQuery] = useState('');
+  const isAllNotes = folderId === null;
   const currentFolder = folders.find((folder) => folder.id === folderId);
-  if (folderId !== null && !currentFolder) return <Redirect href="/" />;
+  if (!isAllNotes && !currentFolder) return <Redirect href="/" />;
 
-  const entries: Entry[] = [
-    ...(folderId === null
-      ? folders.map((folder) => ({
-          kind: 'folder' as const,
-          id: folder.id,
-          title: folder.name,
-        }))
-      : []),
-    ...notes
-      .filter((note) => folderId === null || note.folderId === folderId)
-      .sort((a, b) => b.editedAt - a.editedAt || a.id.localeCompare(b.id))
-      .map((note) => ({
-        kind: 'note' as const,
-        id: note.id,
-        title: note.title,
-        folderName:
-          folderId === null
-            ? folders.find((folder) => folder.id === note.folderId)?.name
-            : undefined,
-      })),
-  ];
+  const folderEntries: Entry[] = folders.map((folder) => ({
+    kind: 'folder',
+    id: folder.id,
+    title: folder.name,
+  }));
+  const noteEntries: Entry[] = notes
+    .filter((note) => isAllNotes || note.folderId === folderId)
+    .sort((a, b) => b.editedAt - a.editedAt || a.id.localeCompare(b.id))
+    .map((note) => ({
+      kind: 'note',
+      id: note.id,
+      title: note.title,
+      // All Notes mixes folders, so each note says where it lives.
+      folderName: isAllNotes
+        ? folders.find((folder) => folder.id === note.folderId)?.name
+        : undefined,
+    }));
+  const entries = isAllNotes ? [...folderEntries, ...noteEntries] : noteEntries;
+
+  const isEditing = (entry: Entry) =>
+    editing?.kind === entry.kind && editing.id === entry.id;
 
   function startNew(kind: EntryKind) {
     const id = kind === 'note' ? createNote(folderId) : createFolder();
@@ -60,22 +59,20 @@ export function NotesList({ folderId }: { folderId: string | null }) {
     else if (isNew) removeEntry({ kind, id });
   }
 
-  function confirmDelete(entry: Entry) {
-    const count =
-      entry.kind === 'folder'
-        ? notes.filter((note) => note.folderId === entry.id).length
+  function confirmDelete({ kind, id, title }: Entry) {
+    const noteCount =
+      kind === 'folder'
+        ? notes.filter((note) => note.folderId === id).length
         : 0;
     Alert.alert(
-      `Delete “${entry.title.trim() || 'Untitled'}”?`,
-      count > 0
-        ? `This also deletes the ${count === 1 ? 'note' : `${count.toLocaleString()} notes`} in this folder.`
-        : undefined,
+      `Delete “${title.trim() || 'Untitled'}”?`,
+      folderContentsWarning(noteCount),
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => removeEntry({ kind: entry.kind, id: entry.id }),
+          onPress: () => removeEntry({ kind, id }),
         },
       ]
     );
@@ -83,80 +80,72 @@ export function NotesList({ folderId }: { folderId: string | null }) {
 
   return (
     <ListShell
-      onBack={
-        currentFolder
-          ? () => {
-              if (router.canGoBack()) router.back();
-              else router.replace('/');
-            }
-          : undefined
-      }
+      onBack={currentFolder ? goBack : undefined}
       search={{ prompt: 'Search notes', value: query, onChange: setQuery }}
       onNewNote={() => startNew('note')}
-      onNewFolder={folderId === null ? () => startNew('folder') : undefined}
+      onNewFolder={isAllNotes ? () => startNew('folder') : undefined}
     >
       {query.trim() ? (
         <SearchResults query={query} />
       ) : (
         // The list spans the screen so its scrollbar sits at the edge.
         <View className="flex-1">
-          <View style={{ paddingRight: railInset }}>
+          <ListColumn>
             <Text
               accessibilityRole="header"
               numberOfLines={1}
-              className={`${column} mb-3 mt-2 text-4xl font-bold text-zinc-900 dark:text-zinc-50`}
+              className="mb-3 mt-2 text-4xl font-bold text-zinc-900 dark:text-zinc-50"
             >
               {currentFolder ? currentFolder.name : 'All Notes'}
             </Text>
-          </View>
+          </ListColumn>
           <FlashList
             ref={list}
             data={entries}
             // Rows are recycled, so they must re-render when the edited row changes.
-            extraData={[editing, railInset]}
+            extraData={editing}
             keyboardShouldPersistTaps="handled"
-            // Leaves room for the search button that floats over the list's end.
-            contentContainerStyle={{ paddingBottom: 72 }}
+            contentContainerStyle={listEndPadding}
             keyExtractor={(entry) => `${entry.kind}:${entry.id}`}
             // Keeps the focused title input from being recycled into a plain row.
-            getItemType={(entry) =>
-              editing?.kind === entry.kind && editing.id === entry.id
-                ? 'editing'
-                : entry.kind
-            }
+            getItemType={(entry) => (isEditing(entry) ? 'editing' : entry.kind)}
             ListEmptyComponent={
-              <Text
-                className={`${column} py-8 text-center text-zinc-600 dark:text-zinc-400`}
-              >
-                {folderId === null ? 'No notes yet' : 'No notes in this folder'}
-              </Text>
+              <ListMessage>
+                {isAllNotes ? 'No notes yet' : 'No notes in this folder'}
+              </ListMessage>
             }
             // Keeps the scrollbar at the screen edge instead of beside the rail.
             automaticallyAdjustsScrollIndicatorInsets={false}
             renderItem={({ item: entry }) => (
-              <View style={{ paddingRight: railInset }}>
-                <View className={column}>
-                  {editing?.kind === entry.kind && editing.id === entry.id ? (
-                    <EntryTitleInput entry={entry} onFinish={finishEditing} />
-                  ) : (
-                    <EntryRow
-                      entry={entry}
-                      onDelete={() => confirmDelete(entry)}
-                      onRename={() =>
-                        setEditing({
-                          kind: entry.kind,
-                          id: entry.id,
-                          isNew: false,
-                        })
-                      }
-                    />
-                  )}
-                </View>
-              </View>
+              <ListColumn>
+                {isEditing(entry) ? (
+                  <EntryTitleInput entry={entry} onFinish={finishEditing} />
+                ) : (
+                  <EntryRow
+                    entry={entry}
+                    onDelete={() => confirmDelete(entry)}
+                    onRename={() =>
+                      setEditing({
+                        kind: entry.kind,
+                        id: entry.id,
+                        isNew: false,
+                      })
+                    }
+                  />
+                )}
+              </ListColumn>
             )}
           />
         </View>
       )}
     </ListShell>
   );
+}
+
+// Deleting a folder takes its notes with it, so the alert says how many.
+function folderContentsWarning(noteCount: number) {
+  if (noteCount === 0) return undefined;
+  const contents =
+    noteCount === 1 ? 'the note' : `the ${noteCount.toLocaleString()} notes`;
+  return `This also deletes ${contents} in this folder.`;
 }

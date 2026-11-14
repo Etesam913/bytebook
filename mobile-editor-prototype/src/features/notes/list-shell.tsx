@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { SearchField } from './search-field';
 
 const StyledSafeAreaView = withUniwind(SafeAreaView);
 
@@ -35,17 +36,10 @@ export function ListShell({
         {onBack ? <BackButton onPress={onBack} /> : <View />}
         <AddMenu onNewNote={onNewNote} onNewFolder={onNewFolder} />
       </View>
-      <TextInput
-        autoCapitalize="none"
-        autoCorrect={false}
-        clearButtonMode="while-editing"
-        returnKeyType="search"
-        accessibilityLabel={search.prompt}
-        placeholder={search.prompt}
-        placeholderTextColorClassName="accent-zinc-400 dark:accent-zinc-500"
+      <SearchField
+        prompt={search.prompt}
         value={search.value}
-        onChangeText={search.onChange}
-        className="mx-5 my-2 min-h-11 rounded-xl bg-zinc-200 px-3 text-base text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+        onChange={search.onChange}
       />
       {children}
     </StyledSafeAreaView>

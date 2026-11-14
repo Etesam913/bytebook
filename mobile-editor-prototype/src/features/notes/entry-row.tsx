@@ -12,9 +12,9 @@ export type Entry = {
   folderName?: string;
 };
 
-const rowClassName =
+export const rowClassName =
   'min-h-14 justify-center border-b border-zinc-200 px-1 py-3 dark:border-zinc-800';
-const titleClassName =
+export const titleClassName =
   'flex-1 text-base font-semibold text-zinc-900 dark:text-zinc-100';
 
 function Glyph({ kind }: { kind: EntryKind }) {

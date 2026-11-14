@@ -2,6 +2,7 @@ import { usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
 import type { NoteDocument } from '../session';
+import { useGoBack } from '../use-go-back';
 import { EditorSlot, useEditorHost } from './host/editor-host';
 import { EditorShell } from './host/editor-shell';
 
@@ -13,6 +14,7 @@ export function NoteEditor({
   onSave: (title: string, body: string | undefined) => void;
 }) {
   const router = useRouter();
+  const goBack = useGoBack();
   const { api, readySession, selection } = useEditorHost();
   const [session] = useState(api.reserveSession);
   const ready = readySession === session;
@@ -60,10 +62,7 @@ export function NoteEditor({
         latestTitle.current = value;
         setTitle(value);
       }}
-      onBack={() => {
-        if (router.canGoBack()) router.back();
-        else router.replace('/');
-      }}
+      onBack={goBack}
       onEditTags={() =>
         router.push({ pathname: '/tags/[id]', params: { id: note.id } })
       }

@@ -8,6 +8,13 @@ export type SearchToken = {
   operator: 'AND' | 'OR';
 };
 
+const OPERATORS: Record<string, SearchToken['operator'] | undefined> = {
+  AND: 'AND',
+  '&&': 'AND',
+  OR: 'OR',
+  '||': 'OR',
+};
+
 export function appendToken({
   tokens,
   text,
@@ -21,14 +28,12 @@ export function appendToken({
 }) {
   // Only a quoted token may be empty, e.g. "".
   if (text === '' && !isExact) return;
-  if (!isExact) {
-    const upper = text.toUpperCase();
-    const isOr = upper === 'OR' || upper === '||';
-    if (isOr || upper === 'AND' || upper === '&&') {
-      const previous = tokens.at(-1);
-      if (previous) previous.operator = isOr ? 'OR' : 'AND';
-      return;
-    }
+  // An unquoted operator sets how the previous token joins the next one.
+  const operator = isExact ? undefined : OPERATORS[text.toUpperCase()];
+  if (operator) {
+    const previous = tokens.at(-1);
+    if (previous) previous.operator = operator;
+    return;
   }
   tokens.push({ text, isExact, isNegated, operator: 'AND' });
 }
