@@ -2,15 +2,15 @@ import { $createLinkNode, $toggleLink, LinkNode } from '@lexical/link';
 import { $getNearestNodeOfType } from '@lexical/utils';
 import {
   $createTextNode,
-  $getNodeByKey,
   $getSelection,
   $isRangeSelection,
   $setSelection,
   type LexicalEditor,
   type RangeSelection,
 } from 'lexical';
+import { $isAttached } from './selection';
 
-const linkAttributes = { target: '_blank', rel: 'noopener noreferrer' };
+export const linkAttributes = { target: '_blank', rel: 'noopener noreferrer' };
 
 function normalizeLink(value: string) {
   if (!value || /\s/.test(value)) return null;
@@ -33,13 +33,7 @@ export function editLink(
   const target = editor.getEditorState().read(() => {
     const current = $getSelection();
     const selection = $isRangeSelection(current) ? current : lastSelection;
-    if (
-      !selection ||
-      !$getNodeByKey(selection.anchor.key) ||
-      !$getNodeByKey(selection.focus.key)
-    ) {
-      return null;
-    }
+    if (!selection || !$isAttached(selection)) return null;
     const link = $getNearestNodeOfType(selection.anchor.getNode(), LinkNode);
     return { selection: selection.clone(), url: link?.getURL() ?? '' };
   });
@@ -52,11 +46,7 @@ export function editLink(
     if (url) {
       editor.update(() => {
         const { selection } = target;
-        if (
-          !$getNodeByKey(selection.anchor.key) ||
-          !$getNodeByKey(selection.focus.key)
-        )
-          return;
+        if (!$isAttached(selection)) return;
         $setSelection(selection);
         if (
           selection.isCollapsed() &&

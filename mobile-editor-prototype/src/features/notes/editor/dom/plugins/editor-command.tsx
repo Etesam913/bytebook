@@ -1,6 +1,5 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import {
-  $getNodeByKey,
   $getRoot,
   $getSelection,
   $isRangeSelection,
@@ -8,16 +7,76 @@ import {
   FORMAT_TEXT_COMMAND,
   REDO_COMMAND,
   UNDO_COMMAND,
+  type LexicalEditor,
   type RangeSelection,
 } from 'lexical';
 import { useEffect, useRef } from 'react';
-import {
-  textFormatOptions,
-  type EditorCommand,
-  type EditorSelectionState,
+import type {
+  BlockType,
+  EditorCommand,
+  EditorSelectionState,
 } from '../../editor-bridge';
 import { $getBlockType, $setBlockType } from '../blocks';
 import { editLink } from '../link-command';
+import { $getActiveFormats, $isAttached } from '../selection';
+
+function formatText({
+  editor,
+  command,
+  last,
+}: {
+  editor: LexicalEditor;
+  command: Extract<EditorCommand, { action: 'format' }>;
+  last: RangeSelection | null;
+}) {
+  editor.update(() => {
+    const current = $getSelection();
+    if (command.selectedText === undefined) {
+      // Keyboard-bar formats apply to the caret too, so typing picks them up.
+      if (!$isRangeSelection(current)) {
+        if (!last || !$isAttached(last)) return;
+        $setSelection(last.clone());
+      }
+    } else {
+      const selection =
+        $isRangeSelection(current) &&
+        !current.isCollapsed() &&
+        current.getTextContent() === command.selectedText
+          ? current
+          : last;
+      if (
+        !selection ||
+        selection.isCollapsed() ||
+        !$isAttached(selection) ||
+        selection.getTextContent() !== command.selectedText
+      )
+        return;
+      $setSelection(selection.clone());
+    }
+    editor.dispatchCommand(FORMAT_TEXT_COMMAND, command.format);
+  });
+}
+
+function setBlock({
+  editor,
+  block,
+  last,
+}: {
+  editor: LexicalEditor;
+  block: BlockType;
+  last: RangeSelection | null;
+}) {
+  editor.update(() => {
+    let selection = $getSelection();
+    if (!$isRangeSelection(selection) && last) {
+      $setSelection(last.clone());
+      selection = $getSelection();
+    }
+    if (!$isRangeSelection(selection)) selection = $getRoot().selectEnd();
+    if ($isRangeSelection(selection))
+      $setBlockType({ editor, selection, block });
+  });
+}
 
 export function EditorCommandPlugin({
   command,
@@ -53,9 +112,7 @@ export function EditorCommandPlugin({
           lastSelection.current = selection.clone();
 
           const block = $getBlockType(selection);
-          const formats = textFormatOptions
-            .map(([format]) => format)
-            .filter((format) => selection.hasFormat(format));
+          const formats = $getActiveFormats(selection);
           const state = `${block}:${formats.join()}`;
           if (state !== lastState.current) {
             lastState.current = state;
@@ -82,56 +139,9 @@ export function EditorCommandPlugin({
       editLink(editor, lastSelection.current);
       return;
     }
-    if (action === 'format') {
-      editor.update(() => {
-        const current = $getSelection();
-        if (command.selectedText === undefined) {
-          // Keyboard-bar formats apply to the caret too, so typing picks them up.
-          if (!$isRangeSelection(current)) {
-            const last = lastSelection.current;
-            if (
-              !last ||
-              !$getNodeByKey(last.anchor.key) ||
-              !$getNodeByKey(last.focus.key)
-            )
-              return;
-            $setSelection(last.clone());
-          }
-          editor.dispatchCommand(FORMAT_TEXT_COMMAND, command.format);
-          return;
-        }
-        const selection =
-          $isRangeSelection(current) &&
-          !current.isCollapsed() &&
-          current.getTextContent() === command.selectedText
-            ? current
-            : lastSelection.current;
-
-        if (
-          !selection ||
-          selection.isCollapsed() ||
-          !$getNodeByKey(selection.anchor.key) ||
-          !$getNodeByKey(selection.focus.key) ||
-          selection.getTextContent() !== command.selectedText
-        )
-          return;
-
-        $setSelection(selection.clone());
-        editor.dispatchCommand(FORMAT_TEXT_COMMAND, command.format);
-      });
-      return;
-    }
-
-    editor.update(() => {
-      let selection = $getSelection();
-      if (!$isRangeSelection(selection) && lastSelection.current) {
-        $setSelection(lastSelection.current.clone());
-        selection = $getSelection();
-      }
-      if (!$isRangeSelection(selection)) selection = $getRoot().selectEnd();
-      if ($isRangeSelection(selection))
-        $setBlockType({ editor, selection, block: action });
-    });
+    const last = lastSelection.current;
+    if (action === 'format') formatText({ editor, command, last });
+    else setBlock({ editor, block: action, last });
   }, [command, editor]);
 
   return null;

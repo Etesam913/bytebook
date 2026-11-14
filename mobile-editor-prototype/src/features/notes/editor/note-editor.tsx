@@ -1,38 +1,80 @@
-import { useState } from 'react';
-import type {
-  EditorAction,
-  EditorCommand,
-  EditorSelectionState,
-} from './editor-bridge';
+import { usePreventRemove, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Text } from 'react-native';
+import type { Note } from '../session';
+import { EditorSlot, useEditorHost } from './host/editor-host';
 import { EditorShell } from './host/editor-shell';
-import { EditorWebView } from './host/editor-webview';
 
-export function NoteEditor() {
-  const [selection, setSelection] = useState<EditorSelectionState>({
-    block: 'paragraph',
-    formats: [],
+export function NoteEditor({
+  note,
+  onSave,
+}: {
+  note: Note;
+  onSave: (title: string, body: string | undefined) => void;
+}) {
+  const router = useRouter();
+  const { api, readySession, selection } = useEditorHost();
+  const [session] = useState(api.reserveSession);
+  const ready = readySession === session;
+  const saving = useRef(false);
+  const [title, setTitle] = useState(note.title);
+  const latestTitle = useRef(title);
+  const [canLeave, setCanLeave] = useState(false);
+  const [snapshotFailed, setSnapshotFailed] = useState(false);
+
+  useEffect(() => {
+    api.open(session, note.body);
+    return () => api.close(session);
+  }, [api, session, note.body]);
+
+  function finishEditing(body: string | undefined, repeat: () => void) {
+    onSave(latestTitle.current, body);
+    api.close(session);
+    setCanLeave(true);
+    repeat();
+  }
+
+  usePreventRemove(!canLeave, ({ repeat }) => {
+    if (saving.current) return;
+    setSnapshotFailed(false);
+
+    if (!ready) {
+      // Until this note renders, the shared editor still holds the last one.
+      finishEditing(note.body, repeat);
+      return;
+    }
+
+    saving.current = true;
+    void api.requestSnapshot().then((snapshot) => {
+      saving.current = false;
+      if (snapshot) finishEditing(snapshot.body, repeat);
+      else setSnapshotFailed(true);
+    });
   });
-  const [command, setCommand] = useState<EditorCommand | null>(null);
-
-  function sendCommand(action: EditorAction) {
-    setCommand((previous) => ({ ...action, id: (previous?.id ?? 0) + 1 }));
-  }
-
-  async function onSelectionChange(value: EditorSelectionState) {
-    setSelection(value);
-  }
 
   return (
     <EditorShell
       block={selection.block}
-      sendCommand={(action) => sendCommand({ action })}
+      title={title}
+      onTitleChange={(value) => {
+        latestTitle.current = value;
+        setTitle(value);
+      }}
+      onBack={() => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/');
+      }}
+      sendCommand={(action) => api.sendCommand({ action })}
     >
-      <EditorWebView
-        selection={selection}
-        command={command}
-        onSelectionChange={onSelectionChange}
-        sendCommand={sendCommand}
-      />
+      {snapshotFailed && (
+        <Text
+          accessibilityRole="alert"
+          className="px-5 py-2 text-sm text-red-700 dark:text-red-300"
+        >
+          Couldn’t save the note. Tap Back to try again.
+        </Text>
+      )}
+      <EditorSlot ready={ready} />
     </EditorShell>
   );
 }

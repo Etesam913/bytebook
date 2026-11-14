@@ -1,0 +1,46 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { setBackgroundColorAsync } from 'expo-system-ui';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useResolveClassNames } from 'uniwind';
+import '../global.css';
+import {
+  EditorHostProvider,
+  FADE_MS,
+} from '../features/notes/editor/host/editor-host';
+import { NotesProvider } from '../features/notes/session';
+
+export default function RootLayout() {
+  const { backgroundColor } = useResolveClassNames(
+    'bg-zinc-50 dark:bg-zinc-900'
+  );
+  useEffect(() => {
+    if (Platform.OS === 'ios' && backgroundColor) {
+      void setBackgroundColorAsync(backgroundColor).catch(console.warn);
+    }
+  }, [backgroundColor]);
+
+  return (
+    <SafeAreaProvider style={{ backgroundColor }}>
+      <StatusBar style="auto" />
+      <NotesProvider>
+        <EditorHostProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor },
+            }}
+          >
+            {/* The shared editor fades in place, so the note screen fades too. */}
+            <Stack.Screen
+              name="notes/[id]"
+              options={{ animation: 'fade', animationDuration: FADE_MS }}
+            />
+          </Stack>
+        </EditorHostProvider>
+      </NotesProvider>
+    </SafeAreaProvider>
+  );
+}

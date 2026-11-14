@@ -1,12 +1,8 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import {
-  $getSelection,
-  $isRangeSelection,
-  FORMAT_TEXT_COMMAND,
-  type RangeSelection,
-} from 'lexical';
+import { $getSelection, $isRangeSelection, FORMAT_TEXT_COMMAND } from 'lexical';
 import { useEffect, useState } from 'react';
 import { textFormatOptions, type TextFormat } from '../editor-bridge';
+import { $getActiveFormats } from './selection';
 
 const formatStyles = {
   bold: { text: 'B', className: 'font-bold' },
@@ -14,12 +10,6 @@ const formatStyles = {
   underline: { text: 'U', className: 'underline' },
   strikethrough: { text: 'S', className: 'line-through decoration-2' },
 };
-
-function getActiveFormats(selection: RangeSelection) {
-  return textFormatOptions
-    .map(([format]) => format)
-    .filter((format) => selection.hasFormat(format));
-}
 
 export function SelectionFormatToolbar() {
   const [editor] = useLexicalComposerContext();
@@ -63,7 +53,7 @@ export function SelectionFormatToolbar() {
         setFloating({
           left,
           top: Math.max(8, top),
-          formats: getActiveFormats(selection),
+          formats: $getActiveFormats(selection),
         });
       });
     }
@@ -77,7 +67,7 @@ export function SelectionFormatToolbar() {
         editorState.read(() => {
           const selection = $getSelection();
           if (!$isRangeSelection(selection) || selection.isCollapsed()) return;
-          const formats = getActiveFormats(selection);
+          const formats = $getActiveFormats(selection);
           setFloating((current) => current && { ...current, formats });
         });
       }

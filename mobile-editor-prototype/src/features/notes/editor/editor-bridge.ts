@@ -1,3 +1,5 @@
+import type { DOMImperativeFactory } from 'expo/dom';
+
 export const blockOptions = [
   ['paragraph', 'Paragraph'],
   ['h1', 'Heading 1'],
@@ -36,3 +38,9 @@ export function isBlockType(value: string): value is BlockType {
 export function isTextFormat(value: string): value is TextFormat {
   return textFormatOptions.some(([format]) => format === value);
 }
+
+export interface EditorRef extends DOMImperativeFactory {
+  requestSnapshot: (requestId: unknown) => void;
+}
+
+export type EditorSnapshot = { body: string };

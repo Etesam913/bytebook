@@ -1,7 +1,13 @@
 diff --git a/node_modules/react-native-webview/.bun-tag-31743752e62a6992 b/.bun-tag-31743752e62a6992
 new file mode 100644
 index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/node_modules/react-native-webview/.bun-tag-55149b6c3fb9eb5e b/.bun-tag-55149b6c3fb9eb5e
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/node_modules/react-native-webview/.bun-tag-59b74a60d6ebf05d b/.bun-tag-59b74a60d6ebf05d
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/node_modules/react-native-webview/.bun-tag-8709a4ebaf4f5bb0 b/.bun-tag-8709a4ebaf4f5bb0
 new file mode 100644
 index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/node_modules/react-native-webview/.bun-tag-cb1dc44c796b7229 b/.bun-tag-cb1dc44c796b7229
@@ -32,7 +38,7 @@ index 1f637c1d761c867ac5b63c1e16de866798944fc8..4df09e40470aea16fc2175c137b5b7e2
  @property (nonatomic, assign) BOOL allowsBackForwardNavigationGestures;
  @property (nonatomic, assign) BOOL incognito;
 diff --git a/apple/RNCWebViewImpl.m b/apple/RNCWebViewImpl.m
-index 38904266dc37b006274104f4680778ffbfece369..f815fd9ac7132993b9f5d89c503cecfc414a7627 100644
+index 38904266dc37b006274104f4680778ffbfece369..dec1c4ef0ccf8ec70d69af53761e20834394aa8e 100644
 --- a/apple/RNCWebViewImpl.m
 +++ b/apple/RNCWebViewImpl.m
 @@ -7,6 +7,7 @@
@@ -43,7 +49,7 @@ index 38904266dc37b006274104f4680778ffbfece369..f815fd9ac7132993b9f5d89c503cecfc
  #import <React/RCTAutoInsetsProtocol.h>
  #import "RNCWKProcessPoolManager.h"
  #if !TARGET_OS_OSX
-@@ -48,13 +49,174 @@ -(id)inputAccessoryView
+@@ -48,13 +49,184 @@ -(id)inputAccessoryView
  @end
  #endif // TARGET_OS_IOS
  
@@ -136,7 +142,7 @@ index 38904266dc37b006274104f4680778ffbfece369..f815fd9ac7132993b9f5d89c503cecfc
 +    }
 +    group.translatesAutoresizingMaskIntoConstraints = NO;
 +
-+    UIAction *done = [UIAction actionWithTitle:@"Done" image:nil identifier:nil handler:^(__unused UIAction *action) {
++    UIAction *done = [UIAction actionWithTitle:@"" image:nil identifier:nil handler:^(__unused UIAction *action) {
 +      [weakWebView endEditing:YES];
 +    }];
 +    UIButtonConfiguration *doneStyle;
@@ -145,18 +151,23 @@ index 38904266dc37b006274104f4680778ffbfece369..f815fd9ac7132993b9f5d89c503cecfc
 +    } else {
 +      doneStyle = [UIButtonConfiguration grayButtonConfiguration];
 +    }
-+    doneStyle.title = @"Done";
++    doneStyle.image = [UIImage systemImageNamed:@"checkmark"];
++    doneStyle.preferredSymbolConfigurationForImage = [UIImageSymbolConfiguration configurationWithPointSize:17 weight:UIImageSymbolWeightMedium];
 +    doneStyle.baseForegroundColor = UIColor.labelColor;
 +    doneStyle.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
-+    doneStyle.contentInsets = NSDirectionalEdgeInsetsMake(0, 16, 0, 16);
 +    UIButton *doneButton = [UIButton buttonWithConfiguration:doneStyle primaryAction:done];
 +    doneButton.translatesAutoresizingMaskIntoConstraints = NO;
++    doneButton.accessibilityLabel = @"Done";
++    // Spans the trailing safe-area inset, e.g. a side rail, so Done can sit in it.
++    UILayoutGuide *rail = [UILayoutGuide new];
++    [accessory addLayoutGuide:rail];
++    NSLayoutConstraint *doneInRail = [doneButton.centerXAnchor constraintEqualToAnchor:rail.centerXAnchor];
++    doneInRail.priority = UILayoutPriorityDefaultHigh;
 +
 +    [accessory addSubview:group];
-+    // Shrinks below six 44pt slots only when the row is too narrow.
-+    NSLayoutConstraint *groupWidth = [group.widthAnchor constraintEqualToConstant:272];
++    // Shrinks below seven 44pt slots only when the row is too narrow.
++    NSLayoutConstraint *groupWidth = [group.widthAnchor constraintEqualToConstant:316];
 +    groupWidth.priority = UILayoutPriorityDefaultHigh;
-+    [doneButton setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
 +    [accessory addSubview:doneButton];
 +    [NSLayoutConstraint activateConstraints:@[
 +      [group.leadingAnchor constraintEqualToAnchor:accessory.safeAreaLayoutGuide.leadingAnchor constant:12],
@@ -167,7 +178,11 @@ index 38904266dc37b006274104f4680778ffbfece369..f815fd9ac7132993b9f5d89c503cecfc
 +      [buttons.trailingAnchor constraintEqualToAnchor:group.trailingAnchor],
 +      [buttons.topAnchor constraintEqualToAnchor:group.topAnchor],
 +      [buttons.bottomAnchor constraintEqualToAnchor:group.bottomAnchor],
-+      [doneButton.trailingAnchor constraintEqualToAnchor:accessory.safeAreaLayoutGuide.trailingAnchor constant:-12],
++      [rail.leadingAnchor constraintEqualToAnchor:accessory.safeAreaLayoutGuide.trailingAnchor],
++      [rail.trailingAnchor constraintEqualToAnchor:accessory.trailingAnchor],
++      doneInRail,
++      [doneButton.trailingAnchor constraintLessThanOrEqualToAnchor:accessory.trailingAnchor constant:-12],
++      [doneButton.widthAnchor constraintEqualToConstant:44],
 +      [doneButton.centerYAnchor constraintEqualToAnchor:accessory.centerYAnchor],
 +      [doneButton.heightAnchor constraintEqualToConstant:44],
 +      [doneButton.leadingAnchor constraintGreaterThanOrEqualToAnchor:group.trailingAnchor constant:12],
@@ -195,6 +210,7 @@ index 38904266dc37b006274104f4680778ffbfece369..f815fd9ac7132993b9f5d89c503cecfc
 +  NSArray<NSArray<NSString *> *> *items = @[
 +    @[@"bold", @"Bold", @"bold"],
 +    @[@"italic", @"Italic", @"italic"],
++    @[@"underline", @"Underline", @"underline"],
 +    @[@"check", @"Checklist", @"checklist"],
 +    @[@"bullet", @"Bulleted list", @"list.bullet"],
 +    @[@"link", @"Link", @"link"],
@@ -218,7 +234,7 @@ index 38904266dc37b006274104f4680778ffbfece369..f815fd9ac7132993b9f5d89c503cecfc
  #if !TARGET_OS_OSX
  - (NSString *)stringFromAction:(SEL) action {
    NSString *sel = NSStringFromSelector(action);
-@@ -87,19 +249,29 @@ - (BOOL)canPerformAction:(SEL)action
+@@ -87,19 +259,29 @@ - (BOOL)canPerformAction:(SEL)action
        }
    }
  
@@ -258,7 +274,7 @@ index 38904266dc37b006274104f4680778ffbfece369..f815fd9ac7132993b9f5d89c503cecfc
  }
  #else // TARGET_OS_OSX
  - (void)scrollWheel:(NSEvent *)theEvent {
-@@ -586,23 +758,14 @@ - (void)didMoveToWindow
+@@ -586,23 +768,14 @@ - (void)didMoveToWindow
  #endif
  
      [self addSubview:_webView];
@@ -285,7 +301,7 @@ index 38904266dc37b006274104f4680778ffbfece369..f815fd9ac7132993b9f5d89c503cecfc
  }
  
  // Update webview property when the component prop changes.
-@@ -910,6 +1073,21 @@ -(void)setSuppressMenuItems:(NSArray<NSString *> *)suppressMenuItems {
+@@ -910,6 +1083,21 @@ -(void)setSuppressMenuItems:(NSArray<NSString *> *)suppressMenuItems {
  }
  
  #if TARGET_OS_IOS

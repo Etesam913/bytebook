@@ -15,27 +15,29 @@ const StyledSafeAreaView = withUniwind(SafeAreaView);
 
 export function EditorShell({
   block,
+  title,
+  onTitleChange,
+  onBack,
   sendCommand,
   children,
 }: {
   block: BlockType;
+  title: string;
+  onTitleChange: (value: string) => void;
+  onBack: () => void;
   sendCommand: (action: Exclude<EditorAction['action'], 'format'>) => void;
   children: ReactNode;
 }) {
   return (
     <StyledSafeAreaView className="flex-1 bg-zinc-50 dark:bg-zinc-900">
       <View className="flex-row items-center px-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={() => {}}
-          className="h-11 w-11 items-center justify-center"
-        >
-          <Text className="text-[32px] text-[#20201e] dark:text-stone-100">
-            ‹
-          </Text>
-        </Pressable>
-        <NoteTitle />
+        <IconButton
+          label="Back"
+          glyph="‹"
+          className="text-[32px]"
+          onPress={onBack}
+        />
+        <NoteTitle title={title} onTitleChange={onTitleChange} />
       </View>
       <View className="flex-row items-center justify-between border-b border-[#d6d3d1] dark:border-stone-700 px-4 py-2">
         {Platform.OS === 'web' ? (
@@ -80,29 +82,44 @@ export function EditorShell({
           </MenuView>
         )}
         <View className="flex-row gap-1">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Undo"
+          <IconButton
+            label="Undo"
+            glyph="↶"
             onPress={() => sendCommand('undo')}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <Text className="text-[22px] text-[#20201e] dark:text-stone-100">
-              ↶
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Redo"
+          />
+          <IconButton
+            label="Redo"
+            glyph="↷"
             onPress={() => sendCommand('redo')}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <Text className="text-[22px] text-[#20201e] dark:text-stone-100">
-              ↷
-            </Text>
-          </Pressable>
+          />
         </View>
       </View>
       <View className="flex-1">{children}</View>
     </StyledSafeAreaView>
+  );
+}
+
+function IconButton({
+  label,
+  glyph,
+  className = 'text-[22px]',
+  onPress,
+}: {
+  label: string;
+  glyph: string;
+  className?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="h-11 w-11 items-center justify-center"
+    >
+      <Text className={`${className} text-[#20201e] dark:text-stone-100`}>
+        {glyph}
+      </Text>
+    </Pressable>
   );
 }
