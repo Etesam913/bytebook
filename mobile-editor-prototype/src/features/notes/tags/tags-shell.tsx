@@ -6,7 +6,7 @@ import { SearchField } from '../search-field';
 
 const StyledSafeAreaView = withUniwind(SafeAreaView);
 
-export const TAG_SEARCH_PROMPT = 'Search tags or create new tag...';
+export const TAG_SEARCH_PROMPT = 'Search or create a tag';
 
 export type TagsShellProps = {
   term: string;
