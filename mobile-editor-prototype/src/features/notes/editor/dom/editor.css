@@ -9,7 +9,7 @@ body {
 }
 
 .checklist-item {
-  @apply relative my-1 min-h-11 list-none ps-12 pt-2.25 outline-none;
+  @apply relative my-1 min-h-11 list-none ps-6 pt-2.25 outline-none;
   --checkbox-color: var(--color-zinc-400);
   --checkbox-fill: transparent;
   --checkbox-focus: transparent;
@@ -17,8 +17,16 @@ body {
 
 .checklist-item::before {
   /* Lexical uses the width of this pseudo-element to find checkbox taps. */
-  @apply absolute start-0 top-0 size-11 cursor-pointer content-[''];
-  background: radial-gradient(circle, var(--checkbox-fill) 8px, var(--checkbox-color) 9px 10px, transparent 11px 12px, var(--checkbox-focus) 13px 14px, transparent 15px);
+  @apply absolute -start-1 top-0 size-11 cursor-pointer content-[''];
+  /* Circle sits in the marker gutter so text lines up with other lists. */
+  background: radial-gradient(
+    circle at 13px 50%,
+    var(--checkbox-fill) 7px,
+    var(--checkbox-color) 8px 9px,
+    transparent 10px 11px,
+    var(--checkbox-focus) 12px 13px,
+    transparent 14px
+  );
 }
 
 @media (prefers-color-scheme: dark) {
@@ -34,7 +42,7 @@ body {
 }
 
 .checklist-item[aria-checked='true']::after {
-  @apply pointer-events-none absolute start-5 top-4.5 h-2 w-1 rotate-45 border-r-2 border-b-2 border-white content-[''];
+  @apply pointer-events-none absolute start-1.75 top-4.5 h-2 w-1 rotate-45 border-r-2 border-b-2 border-white content-[''];
 }
 
 .checklist-item:focus-visible::before {
