@@ -3,10 +3,9 @@ import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 import { SearchField } from '../search-field';
+import { TAG_SEARCH_PROMPT } from './tags';
 
 const StyledSafeAreaView = withUniwind(SafeAreaView);
-
-export const TAG_SEARCH_PROMPT = 'Search or create a tag';
 
 export type TagsShellProps = {
   term: string;

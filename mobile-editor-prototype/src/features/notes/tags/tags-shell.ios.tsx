@@ -1,5 +1,7 @@
 import { ToolbarButton, ToolbarScreen } from '../toolbar-screen';
-import { TAG_SEARCH_PROMPT, type TagsShellProps } from './tags-shell';
+import { TAG_SEARCH_PROMPT } from './tags';
+// A value imported from here would resolve back to this file on iOS.
+import type { TagsShellProps } from './tags-shell';
 
 // Native title, buttons and search field, so they match the system style.
 export function TagsShell({
