@@ -64,6 +64,9 @@ export function NoteEditor({
         if (router.canGoBack()) router.back();
         else router.replace('/');
       }}
+      onEditTags={() =>
+        router.push({ pathname: '/tags/[id]', params: { id: note.id } })
+      }
       sendCommand={(action) => api.sendCommand({ action })}
     >
       {snapshotFailed && (

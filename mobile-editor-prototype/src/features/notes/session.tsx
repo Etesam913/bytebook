@@ -1,6 +1,7 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { extractText } from './db/lexical-text';
+import { uniqueTrimmed } from './tags/tags';
 
 // List metadata only; bodies stay in SQLite until a note is opened.
 export type Note = {
@@ -24,6 +25,9 @@ type Session = {
   renameEntry: (entry: EntryRef & { title: string }) => void;
   removeEntry: (entry: EntryRef) => void;
   saveNote: (note: Pick<NoteDocument, 'id' | 'title' | 'body'>) => void;
+  getNoteTags: (id: string) => string[];
+  getAllTags: () => string[];
+  setNoteTags: (id: string, tags: string[]) => void;
 };
 
 const NotesContext = createContext<Session | null>(null);
@@ -131,6 +135,35 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  function getNoteTags(id: string) {
+    return db
+      .getAllSync<{
+        tag: string;
+      }>('SELECT tag FROM note_tags WHERE note_id = ? ORDER BY tag', [id])
+      .map((row) => row.tag);
+  }
+
+  // Same cap as the desktop's TAGS_SEARCH_LIMIT.
+  function getAllTags() {
+    return db
+      .getAllSync<{
+        tag: string;
+      }>('SELECT DISTINCT tag FROM note_tags ORDER BY tag LIMIT 1000')
+      .map((row) => row.tag);
+  }
+
+  function setNoteTags(id: string, tags: string[]) {
+    db.withTransactionSync(() => {
+      db.runSync('DELETE FROM note_tags WHERE note_id = ?', [id]);
+      for (const tag of uniqueTrimmed(tags)) {
+        db.runSync('INSERT INTO note_tags (note_id, tag) VALUES (?, ?)', [
+          id,
+          tag,
+        ]);
+      }
+    });
+  }
+
   return (
     <NotesContext.Provider
       value={{
@@ -142,6 +175,9 @@ export function NotesProvider({ children }: { children: ReactNode }) {
         renameEntry,
         removeEntry,
         saveNote,
+        getNoteTags,
+        getAllTags,
+        setNoteTags,
       }}
     >
       {children}

@@ -8,6 +8,7 @@ export function EditorShell({
   title,
   onTitleChange,
   onBack,
+  onEditTags,
   sendCommand,
   children,
 }: {
@@ -15,6 +16,7 @@ export function EditorShell({
   title: string;
   onTitleChange: (value: string) => void;
   onBack: () => void;
+  onEditTags: () => void;
   sendCommand: (action: Exclude<EditorAction['action'], 'format'>) => void;
   children: ReactNode;
 }) {
@@ -42,6 +44,12 @@ export function EditorShell({
             label="Redo"
             systemImage="arrow.uturn.forward"
             onPress={() => sendCommand('redo')}
+          />
+          <ToolbarButton
+            placement="primaryAction"
+            label="Edit Tags"
+            systemImage="tag"
+            onPress={onEditTags}
           />
         </>
       }

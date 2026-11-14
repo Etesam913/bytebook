@@ -18,6 +18,7 @@ export function EditorShell({
   title,
   onTitleChange,
   onBack,
+  onEditTags,
   sendCommand,
   children,
 }: {
@@ -25,6 +26,7 @@ export function EditorShell({
   title: string;
   onTitleChange: (value: string) => void;
   onBack: () => void;
+  onEditTags: () => void;
   sendCommand: (action: Exclude<EditorAction['action'], 'format'>) => void;
   children: ReactNode;
 }) {
@@ -92,6 +94,7 @@ export function EditorShell({
             glyph="↷"
             onPress={() => sendCommand('redo')}
           />
+          <IconButton label="Edit Tags" glyph="#" onPress={onEditTags} />
         </View>
       </View>
       <View className="flex-1">{children}</View>

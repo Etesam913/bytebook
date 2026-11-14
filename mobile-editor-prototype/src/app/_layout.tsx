@@ -42,6 +42,14 @@ export default function RootLayout() {
                 name="notes/[id]"
                 options={{ animation: 'fade', animationDuration: FADE_MS }}
               />
+              <Stack.Screen
+                name="tags/[id]"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: [0.6, 1],
+                  sheetGrabberVisible: true,
+                }}
+              />
             </Stack>
           </EditorHostProvider>
         </NotesProvider>
