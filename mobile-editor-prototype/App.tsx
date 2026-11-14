@@ -1,18 +1,21 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { setBackgroundColorAsync } from 'expo-system-ui';
+import { useEffect, useState } from 'react';
+import { Linking, Platform, processColor, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useResolveClassNames } from 'uniwind';
 import './global.css';
-import { isTextFormat, type BlockType, type EditorCommand } from './block-types';
+import { blockOptions, isBlockType, isTextFormat, type BlockType, type EditorCommand } from './block-types';
 import Editor from './editor';
 import { EditorShell } from './editor-shell';
 
 function NoteEditor() {
+  const { backgroundColor } = useResolveClassNames('bg-zinc-50 dark:bg-zinc-900');
   const [editorSize, setEditorSize] = useState<{ width: number; height: number } | null>(null);
   const [block, setBlock] = useState<BlockType>('paragraph');
   const [command, setCommand] = useState<EditorCommand | null>(null);
 
-  function sendCommand(action: BlockType | 'undo' | 'redo') {
+  function sendCommand(action: BlockType | 'undo' | 'redo' | 'link') {
     setCommand((previous) => ({ id: (previous?.id ?? 0) + 1, action }));
   }
 
@@ -28,10 +31,23 @@ function NoteEditor() {
       }}>
         {editorSize && <Editor
           dom={{
-            style: editorSize,
+            style: { ...editorSize, backgroundColor },
             containerStyle: editorSize,
             useExpoDOMWebView: false,
             ...(Platform.OS === 'ios' ? {
+              keyboardAccessoryMenu: JSON.stringify({
+                backgroundColor: processColor(backgroundColor),
+                options: blockOptions.map(([key, label]) => ({ key, label, selected: key === block })),
+              }),
+              onMessage: ({ nativeEvent }) => {
+                const { type, data } = JSON.parse(nativeEvent.data);
+                if (type === 'bytebookKeyboardAccessory' && typeof data === 'string' && (data === 'link' || isBlockType(data))) {
+                  sendCommand(data);
+                }
+              },
+              onOpenWindow: ({ nativeEvent: { targetUrl } }) => {
+                if (/^https?:\/\//i.test(targetUrl)) void Linking.openURL(targetUrl).catch(console.warn);
+              },
               menuItems: [
                 { key: 'bold', label: 'Bold' },
                 { key: 'italic', label: 'Italic' },
@@ -56,8 +72,15 @@ function NoteEditor() {
 }
 
 export default function App() {
+  const { backgroundColor } = useResolveClassNames('bg-zinc-50 dark:bg-zinc-900');
+  useEffect(() => {
+    if (Platform.OS === 'ios' && backgroundColor) {
+      void setBackgroundColorAsync(backgroundColor).catch(console.warn);
+    }
+  }, [backgroundColor]);
+
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider style={{ backgroundColor }}>
       <StatusBar style="auto" />
       <NoteEditor />
     </SafeAreaProvider>

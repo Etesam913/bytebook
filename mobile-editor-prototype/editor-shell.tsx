@@ -10,7 +10,7 @@ const StyledSafeAreaView = withUniwind(SafeAreaView);
 
 export function EditorShell({ block, sendCommand, children }: { block: BlockType; sendCommand: (action: Exclude<EditorCommand['action'], 'format'>) => void; children: ReactNode }) {
   return (
-    <StyledSafeAreaView className="flex-1 bg-white dark:bg-black">
+    <StyledSafeAreaView className="flex-1 bg-zinc-50 dark:bg-zinc-900">
       <View className="flex-row items-center px-2">
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => {}} className="h-11 w-11 items-center justify-center"><Text className="text-[32px] text-[#20201e] dark:text-stone-100">‹</Text></Pressable>
         <NoteTitle />

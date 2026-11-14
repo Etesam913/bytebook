@@ -1,21 +1,156 @@
 diff --git a/apple/RNCWebViewImpl.m b/apple/RNCWebViewImpl.m
-index 38904266dc37b006274104f4680778ffbfece369..e07d28d54d1becf74a48c3095921a8436eda066a 100644
 --- a/apple/RNCWebViewImpl.m
 +++ b/apple/RNCWebViewImpl.m
-@@ -48,6 +48,12 @@ -(id)inputAccessoryView
+@@ -7,6 +7,7 @@
+ 
+ #import "RNCWebViewImpl.h"
+ #import <React/RCTConvert.h>
++#import <React/RCTUtils.h>
+ #import <React/RCTAutoInsetsProtocol.h>
+ #import "RNCWKProcessPoolManager.h"
+ #if !TARGET_OS_OSX
+@@ -48,13 +49,140 @@
  @end
  #endif // TARGET_OS_IOS
  
 +#if !TARGET_OS_OSX
 +@interface RNCWebViewImpl (BytebookEditMenu)
 +- (void)tappedMenuItem:(NSString *)eventType;
++#if TARGET_OS_IOS
++- (void)sendKeyboardAccessoryAction:(NSString *)action;
++#endif
 +@end
 +#endif
 +
  @interface RNCWKWebView : WKWebView
++#if TARGET_OS_IOS
++@property (nonatomic, strong, nullable) UIStackView *keyboardAccessoryButtons;
++@property (nonatomic, strong, nullable) UIInputView *keyboardAccessoryView;
++- (void)configureKeyboardAccessory:(NSString *)menuJSON;
++#endif
  #if !TARGET_OS_OSX
  @property (nonatomic, copy) NSArray<NSDictionary *> * _Nullable menuItems;
-@@ -87,19 +93,29 @@ - (BOOL)canPerformAction:(SEL)action
+ @property (nonatomic, copy) NSArray<NSString *> * _Nullable suppressMenuItems;
+ #endif // !TARGET_OS_OSX
+ @end
+ @implementation RNCWKWebView
++#if TARGET_OS_IOS
++- (UIView *)inputAccessoryView
++{
++  return self.keyboardAccessoryView ?: [super inputAccessoryView];
++}
++
++- (void)configureKeyboardAccessory:(NSString *)menuJSON
++{
++  NSDictionary *configuration = [RCTConvert NSDictionary:RCTJSONParse(menuJSON, NULL)];
++  NSArray *options = [RCTConvert NSArray:configuration[@"options"]];
++  if (!options.count) {
++    self.keyboardAccessoryButtons = nil;
++    self.keyboardAccessoryView = nil;
++    return;
++  }
++
++  __weak RNCWKWebView *weakWebView = self;
++  void (^sendAction)(NSString *) = ^(NSString *key) {
++    RNCWebViewImpl *view = (RNCWebViewImpl *)weakWebView.superview;
++    if ([view isKindOfClass:[RNCWebViewImpl class]]) [view sendKeyboardAccessoryAction:key];
++  };
++
++  NSMutableArray<UIMenuElement *> *styles = [NSMutableArray new];
++  for (NSDictionary *option in options) {
++    NSString *key = [RCTConvert NSString:option[@"key"]];
++    NSString *label = [RCTConvert NSString:option[@"label"]];
++    if (!key.length || !label.length) continue;
++    UIAction *style = [UIAction actionWithTitle:label image:nil identifier:nil handler:^(__unused UIAction *action) {
++      sendAction(key);
++    }];
++    style.state = [RCTConvert BOOL:option[@"selected"]] ? UIMenuElementStateOn : UIMenuElementStateOff;
++    [styles addObject:style];
++  }
++
++  UIInputView *accessory = self.keyboardAccessoryView;
++  UIStackView *buttons = self.keyboardAccessoryButtons;
++  if (!accessory) {
++    accessory = [[UIInputView alloc] initWithFrame:CGRectMake(0, 0, CGRectGetWidth(self.bounds), 60)
++                                   inputViewStyle:UIInputViewStyleKeyboard];
++    accessory.autoresizingMask = UIViewAutoresizingFlexibleWidth;
++    accessory.opaque = YES;
++
++    buttons = [UIStackView new];
++    buttons.translatesAutoresizingMaskIntoConstraints = NO;
++    buttons.distribution = UIStackViewDistributionFillEqually;
++    buttons.spacing = 4;
++    buttons.layoutMarginsRelativeArrangement = YES;
++    buttons.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 4, 0, 4);
++    buttons.backgroundColor = UIColor.secondarySystemFillColor;
++    buttons.layer.cornerRadius = 22;
++    buttons.layer.cornerCurve = kCACornerCurveContinuous;
++    buttons.tintColor = UIColor.labelColor;
++
++    UIAction *done = [UIAction actionWithTitle:@"Done" image:nil identifier:nil handler:^(__unused UIAction *action) {
++      [weakWebView endEditing:YES];
++    }];
++    UIButtonConfiguration *doneStyle;
++    if (@available(iOS 26.0, *)) {
++      doneStyle = [UIButtonConfiguration glassButtonConfiguration];
++    } else {
++      doneStyle = [UIButtonConfiguration grayButtonConfiguration];
++    }
++    doneStyle.title = @"Done";
++    doneStyle.baseForegroundColor = UIColor.labelColor;
++    doneStyle.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
++    doneStyle.contentInsets = NSDirectionalEdgeInsetsMake(0, 16, 0, 16);
++    UIButton *doneButton = [UIButton buttonWithConfiguration:doneStyle primaryAction:done];
++    doneButton.translatesAutoresizingMaskIntoConstraints = NO;
++
++    [accessory addSubview:buttons];
++    [accessory addSubview:doneButton];
++    [NSLayoutConstraint activateConstraints:@[
++      [buttons.leadingAnchor constraintEqualToAnchor:accessory.safeAreaLayoutGuide.leadingAnchor constant:12],
++      [buttons.centerYAnchor constraintEqualToAnchor:accessory.centerYAnchor],
++      [buttons.heightAnchor constraintEqualToConstant:44],
++      [buttons.widthAnchor constraintEqualToConstant:172],
++      [doneButton.trailingAnchor constraintEqualToAnchor:accessory.safeAreaLayoutGuide.trailingAnchor constant:-12],
++      [doneButton.centerYAnchor constraintEqualToAnchor:accessory.centerYAnchor],
++      [doneButton.heightAnchor constraintEqualToConstant:44],
++      [doneButton.leadingAnchor constraintGreaterThanOrEqualToAnchor:buttons.trailingAnchor constant:12],
++    ]];
++    self.keyboardAccessoryButtons = buttons;
++    self.keyboardAccessoryView = accessory;
++  }
++  UIColor *backgroundColor = [RCTConvert UIColor:configuration[@"backgroundColor"]];
++  accessory.backgroundColor = backgroundColor ?: UIColor.systemBackgroundColor;
++
++  for (UIView *button in buttons.arrangedSubviews) {
++    [button removeFromSuperview];
++  }
++
++  UIButton *blockStyle = [UIButton buttonWithType:UIButtonTypeSystem];
++  [blockStyle setTitle:@"Aa" forState:UIControlStateNormal];
++  blockStyle.titleLabel.font = [UIFont systemFontOfSize:20 weight:UIFontWeightSemibold];
++  blockStyle.accessibilityLabel = @"Block style";
++  blockStyle.showsMenuAsPrimaryAction = YES;
++  blockStyle.menu = [UIMenu menuWithTitle:@"Block style" children:styles];
++
++  UIAction *checklist = [UIAction actionWithTitle:@"Checklist" image:[UIImage systemImageNamed:@"checklist"] identifier:nil handler:^(__unused UIAction *action) {
++    sendAction(@"check");
++  }];
++  UIAction *link = [UIAction actionWithTitle:@"Link" image:[UIImage systemImageNamed:@"link"] identifier:nil handler:^(__unused UIAction *action) {
++    sendAction(@"link");
++  }];
++  [buttons addArrangedSubview:blockStyle];
++  for (UIAction *action in @[checklist, link]) {
++    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem primaryAction:action];
++    button.accessibilityLabel = action.title;
++    [button setTitle:nil forState:UIControlStateNormal];
++    [buttons addArrangedSubview:button];
++  }
++}
++#endif
+ #if !TARGET_OS_OSX
+ - (NSString *)stringFromAction:(SEL) action {
+   NSString *sel = NSStringFromSelector(action);
+@@ -87,19 +215,29 @@
        }
    }
  
@@ -55,16 +190,24 @@ index 38904266dc37b006274104f4680778ffbfece369..e07d28d54d1becf74a48c3095921a843
  }
  #else // TARGET_OS_OSX
  - (void)scrollWheel:(NSEvent *)theEvent {
-@@ -591,18 +607,6 @@ - (void)didMoveToWindow
+@@ -586,23 +724,14 @@
+ #endif
+ 
+     [self addSubview:_webView];
++#if TARGET_OS_IOS
++    [_webView configureKeyboardAccessory:_keyboardAccessoryMenu];
++#endif
+     [self setHideKeyboardAccessoryView: _savedHideKeyboardAccessoryView];
+     [self setKeyboardDisplayRequiresUserAction: _savedKeyboardDisplayRequiresUserAction];
      [self visitSource];
    }
- 
+-
 -#if !TARGET_OS_OSX
 -  // Allow this object to recognize gestures
 -  if (self.menuItems != nil) {
 -    UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(startLongPress:)];
 -    longPress.delegate = self;
--
+ 
 -    longPress.minimumPressDuration = 0.4f;
 -    longPress.numberOfTouchesRequired = 1;
 -    longPress.cancelsTouchesInView = YES;
@@ -74,3 +217,105 @@ index 38904266dc37b006274104f4680778ffbfece369..e07d28d54d1becf74a48c3095921a843
  }
  
  // Update webview property when the component prop changes.
+@@ -910,6 +1039,21 @@
+ }
+ 
+ #if TARGET_OS_IOS
++- (void)setKeyboardAccessoryMenu:(NSString *)keyboardAccessoryMenu
++{
++  _keyboardAccessoryMenu = [keyboardAccessoryMenu copy];
++  [_webView configureKeyboardAccessory:_keyboardAccessoryMenu];
++}
++
++- (void)sendKeyboardAccessoryAction:(NSString *)action
++{
++  if (!_onMessage) return;
++  NSString *data = RCTJSONStringify(@{@"type": @"bytebookKeyboardAccessory", @"data": action}, NULL);
++  NSMutableDictionary<NSString *, id> *event = [self baseEvent];
++  event[@"data"] = data;
++  _onMessage(event);
++}
++
+ -(void)setKeyboardDisplayRequiresUserAction:(BOOL)keyboardDisplayRequiresUserAction
+ {
+   _keyboardDisplayRequiresUserAction = keyboardDisplayRequiresUserAction;
+diff --git a/apple/RNCWebViewImpl.h b/apple/RNCWebViewImpl.h
+--- a/apple/RNCWebViewImpl.h
++++ b/apple/RNCWebViewImpl.h
+@@ -89,6 +89,7 @@
+ @property (nonatomic, assign) BOOL automaticallyAdjustContentInsets;
+ @property (nonatomic, assign) BOOL keyboardDisplayRequiresUserAction;
+ @property (nonatomic, assign) BOOL hideKeyboardAccessoryView;
++@property (nonatomic, copy) NSString * _Nullable keyboardAccessoryMenu;
+ @property (nonatomic, assign) BOOL removeIosKeyboardObserver;
+ @property (nonatomic, assign) BOOL allowsBackForwardNavigationGestures;
+ @property (nonatomic, assign) BOOL incognito;
+diff --git a/apple/RNCWebView.mm b/apple/RNCWebView.mm
+--- a/apple/RNCWebView.mm
++++ b/apple/RNCWebView.mm
+@@ -307,6 +307,7 @@
+     REMAP_WEBVIEW_PROP(automaticallyAdjustContentInsets)
+     REMAP_WEBVIEW_PROP(autoManageStatusBarEnabled)
+     REMAP_WEBVIEW_PROP(hideKeyboardAccessoryView)
++    REMAP_WEBVIEW_STRING_PROP(keyboardAccessoryMenu)
+     REMAP_WEBVIEW_PROP(allowsBackForwardNavigationGestures)
+     REMAP_WEBVIEW_PROP(incognito)
+     REMAP_WEBVIEW_PROP(pagingEnabled)
+diff --git a/apple/RNCWebViewManager.mm b/apple/RNCWebViewManager.mm
+--- a/apple/RNCWebViewManager.mm
++++ b/apple/RNCWebViewManager.mm
+@@ -71,6 +71,7 @@
+ RCT_EXPORT_VIEW_PROPERTY(automaticallyAdjustContentInsets, BOOL)
+ RCT_EXPORT_VIEW_PROPERTY(autoManageStatusBarEnabled, BOOL)
+ RCT_EXPORT_VIEW_PROPERTY(hideKeyboardAccessoryView, BOOL)
++RCT_EXPORT_VIEW_PROPERTY(keyboardAccessoryMenu, NSString)
+ RCT_EXPORT_VIEW_PROPERTY(removeIosKeyboardObserver, BOOL)
+ RCT_EXPORT_VIEW_PROPERTY(allowsBackForwardNavigationGestures, BOOL)
+ RCT_EXPORT_VIEW_PROPERTY(incognito, BOOL)
+diff --git a/src/RNCWebViewNativeComponent.ts b/src/RNCWebViewNativeComponent.ts
+--- a/src/RNCWebViewNativeComponent.ts
++++ b/src/RNCWebViewNativeComponent.ts
+@@ -202,6 +202,7 @@
+   directionalLockEnabled?: WithDefault<boolean, true>;
+   enableApplePay?: boolean;
+   hideKeyboardAccessoryView?: boolean;
++  keyboardAccessoryMenu?: string;
+   keyboardDisplayRequiresUserAction?: WithDefault<boolean, true>;
+   limitsNavigationsToAppBoundDomains?: boolean;
+   mediaCapturePermissionGrantType?: WithDefault<
+diff --git a/src/WebViewTypes.ts b/src/WebViewTypes.ts
+--- a/src/WebViewTypes.ts
++++ b/src/WebViewTypes.ts
+@@ -752,6 +752,9 @@
+    */
+   menuItems?: WebViewCustomMenuItems[];
+ 
++  /** JSON block menu configuration for the prototype’s iOS keyboard toolbar. */
++  keyboardAccessoryMenu?: string;
++
+   /**
+    * An array of strings which will be suppressed from the menu.
+    * @platform ios
+diff --git a/lib/RNCWebViewNativeComponent.d.ts b/lib/RNCWebViewNativeComponent.d.ts
+--- a/lib/RNCWebViewNativeComponent.d.ts
++++ b/lib/RNCWebViewNativeComponent.d.ts
+@@ -160,6 +160,7 @@
+     directionalLockEnabled?: WithDefault<boolean, true>;
+     enableApplePay?: boolean;
+     hideKeyboardAccessoryView?: boolean;
++    keyboardAccessoryMenu?: string;
+     keyboardDisplayRequiresUserAction?: WithDefault<boolean, true>;
+     limitsNavigationsToAppBoundDomains?: boolean;
+     mediaCapturePermissionGrantType?: WithDefault<'prompt' | 'grant' | 'deny' | 'grantIfSameHostElsePrompt' | 'grantIfSameHostElseDeny', 'prompt'>;
+diff --git a/lib/WebViewTypes.d.ts b/lib/WebViewTypes.d.ts
+--- a/lib/WebViewTypes.d.ts
++++ b/lib/WebViewTypes.d.ts
+@@ -602,6 +602,8 @@
+      * @platform ios, android
+      */
+     menuItems?: WebViewCustomMenuItems[];
++    /** JSON block menu configuration for the prototype’s iOS keyboard toolbar. */
++    keyboardAccessoryMenu?: string;
+     /**
+      * An array of strings which will be suppressed from the menu.
+      * @platform ios

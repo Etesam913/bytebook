@@ -1,6 +1,8 @@
 'use dom';
 
 import './editor.css';
+import { $createCodeNode, $isCodeNode, CodeNode } from '@lexical/code-core';
+import { $createLinkNode, $isLinkNode, $toggleLink, LinkNode } from '@lexical/link';
 import { $isListNode, INSERT_CHECK_LIST_COMMAND, INSERT_ORDERED_LIST_COMMAND, INSERT_UNORDERED_LIST_COMMAND, ListItemNode, ListNode } from '@lexical/list';
 import { CheckListPlugin } from '@lexical/react/LexicalCheckListPlugin';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
@@ -13,7 +15,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { $createHeadingNode, $createQuoteNode, $isHeadingNode, $isQuoteNode, HeadingNode, QuoteNode } from '@lexical/rich-text';
 import { $setBlocksType } from '@lexical/selection';
 import { $getNearestNodeOfType } from '@lexical/utils';
-import { $createParagraphNode, $getNodeByKey, $getRoot, $getSelection, $isRangeSelection, $setSelection, FORMAT_TEXT_COMMAND, REDO_COMMAND, UNDO_COMMAND, type RangeSelection, type TextFormatType } from 'lexical';
+import { $createParagraphNode, $createTextNode, $getNodeByKey, $getRoot, $getSelection, $isRangeSelection, $setSelection, FORMAT_TEXT_COMMAND, REDO_COMMAND, UNDO_COMMAND, type RangeSelection, type TextFormatType } from 'lexical';
 import { useEffect, useRef, useState } from 'react';
 import type { BlockType, EditorCommand } from './block-types';
 
@@ -23,6 +25,17 @@ const formats: { type: TextFormatType; label: string; text: string; className: s
   { type: 'underline', label: 'Underline', text: 'U', className: 'underline' },
   { type: 'strikethrough', label: 'Strikethrough', text: 'S', className: 'line-through decoration-2' },
 ];
+
+function normalizeLink(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
 function EditorControls({ command, onBlockChange, nativeSelectionMenu }: { command: EditorCommand | null; onBlockChange: (block: BlockType) => Promise<void>; nativeSelectionMenu: boolean }) {
   const [editor] = useLexicalComposerContext();
@@ -50,7 +63,11 @@ function EditorControls({ command, onBlockChange, nativeSelectionMenu }: { comma
       const node = selection.anchor.getNode();
       const list = $getNearestNodeOfType(node, ListNode);
       const element = node.getTopLevelElementOrThrow();
-      const block: BlockType = $isListNode(list) ? list.getListType() : $isHeadingNode(element) ? element.getTag() : $isQuoteNode(element) ? 'quote' : 'paragraph';
+      const block: BlockType = $isListNode(list) ? list.getListType()
+        : $isHeadingNode(element) ? element.getTag()
+        : $isQuoteNode(element) ? 'quote'
+        : $isCodeNode(element) ? 'code'
+        : 'paragraph';
       if (block !== lastBlock.current) {
         lastBlock.current = block;
         void onBlockChange(block);
@@ -109,6 +126,40 @@ function EditorControls({ command, onBlockChange, nativeSelectionMenu }: { comma
       });
       return;
     }
+    if (command.action === 'link') {
+      const target = editor.getEditorState().read(() => {
+        const current = $getSelection();
+        const selection = $isRangeSelection(current) ? current : lastSelection.current;
+        if (!selection || !$getNodeByKey(selection.anchor.key) || !$getNodeByKey(selection.focus.key)) return null;
+        const link = $getNearestNodeOfType(selection.anchor.getNode(), LinkNode);
+        return { selection: selection.clone(), url: link?.getURL() ?? '' };
+      });
+      if (!target) return;
+
+      let value = window.prompt('Enter a link URL', target.url);
+      while (value?.trim()) {
+        const label = value.trim();
+        const url = normalizeLink(label);
+        if (url) {
+          editor.update(() => {
+            const { selection } = target;
+            if (!$getNodeByKey(selection.anchor.key) || !$getNodeByKey(selection.focus.key)) return;
+            $setSelection(selection);
+            if (selection.isCollapsed() && !$isLinkNode($getNearestNodeOfType(selection.anchor.getNode(), LinkNode))) {
+              const link = $createLinkNode(url, { target: '_blank', rel: 'noopener noreferrer' });
+              link.append($createTextNode(label));
+              selection.insertNodes([link]);
+              link.selectNext();
+            } else {
+              $toggleLink(url, { target: '_blank', rel: 'noopener noreferrer' });
+            }
+          });
+          return;
+        }
+        value = window.prompt('Enter a valid HTTP or HTTPS URL', value);
+      }
+      return;
+    }
     const type = command.action;
     editor.update(() => {
       let selection = $getSelection();
@@ -123,13 +174,14 @@ function EditorControls({ command, onBlockChange, nativeSelectionMenu }: { comma
       else if (type === 'check') editor.dispatchCommand(INSERT_CHECK_LIST_COMMAND, undefined);
       else if (type === 'paragraph') $setBlocksType(selection, () => $createParagraphNode());
       else if (type === 'quote') $setBlocksType(selection, () => $createQuoteNode());
+      else if (type === 'code') $setBlocksType(selection, () => $createCodeNode());
       else $setBlocksType(selection, () => $createHeadingNode(type));
     });
   }, [command, editor]);
 
   return (
     <>
-      {floating && <div role="toolbar" aria-label="Text formatting" style={{ left: floating.left, top: floating.top }} className="fixed z-40 flex w-[216px] items-center justify-center gap-1 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-black p-1 shadow-lg">
+      {floating && <div role="toolbar" aria-label="Text formatting" style={{ left: floating.left, top: floating.top }} className="fixed z-40 flex w-[216px] items-center justify-center gap-1 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-1 shadow-lg">
         {formats.map(({ type, label, text, className }) => <button key={type} type="button" aria-label={label} aria-pressed={floating.formats.includes(type)} onPointerDown={(event) => event.preventDefault()} onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, type)} className={`h-10 w-11 rounded-lg text-base active:bg-stone-200 dark:active:bg-stone-700 ${className} ${floating.formats.includes(type) ? 'bg-stone-200 dark:bg-stone-700' : ''}`}>{text}</button>)}
       </div>}
     </>
@@ -140,17 +192,19 @@ export default function Editor({ command, onBlockChange, nativeSelectionMenu }: 
   return (
     <LexicalComposer initialConfig={{
       namespace: 'BytebookMobilePrototype',
-      nodes: [HeadingNode, QuoteNode, ListNode, ListItemNode],
+      nodes: [HeadingNode, QuoteNode, ListNode, ListItemNode, CodeNode, LinkNode],
       onError(error) { throw error; },
       theme: {
         paragraph: 'mb-[0.7em]',
         heading: { h1: 'mb-3 text-3xl font-bold', h2: 'mb-3 text-2xl font-bold', h3: 'mb-3 text-xl font-bold', h4: 'mb-3 text-lg font-bold', h5: 'mb-3 text-base font-bold', h6: 'mb-3 text-sm font-bold' },
         quote: 'my-3 border-l-4 border-stone-300 dark:border-stone-600 pl-4 text-stone-600 dark:text-stone-400',
-        list: { ul: 'my-3 list-disc pl-6', ol: 'my-3 list-decimal pl-6', listitem: 'my-1', checklist: 'my-3 list-none pl-1', listitemChecked: 'relative my-1 pl-7 line-through before:absolute before:left-0 before:content-["☑"]', listitemUnchecked: 'relative my-1 pl-7 before:absolute before:left-0 before:content-["☐"]' },
+        code: 'my-3 block whitespace-pre-wrap rounded-lg bg-zinc-100 p-3 font-mono text-sm dark:bg-zinc-800',
+        link: 'text-blue-700 underline dark:text-blue-400',
+        list: { ul: 'my-3 list-disc pl-6', ol: 'my-3 list-decimal pl-6', listitem: 'my-1', checklist: 'my-3 list-none ps-1', listitemChecked: 'checklist-item', listitemUnchecked: 'checklist-item' },
         text: { bold: 'font-bold', italic: 'italic', underline: 'underline', strikethrough: 'line-through decoration-2', underlineStrikethrough: '[text-decoration-line:underline_line-through] decoration-2' },
       },
     }}>
-      <main className="w-full min-w-0 flex-1 min-h-screen bg-white dark:bg-black font-sans text-[#20201e] dark:text-stone-100">
+      <main className="w-full min-w-0 flex-1 min-h-screen bg-zinc-50 dark:bg-zinc-900 font-sans text-[#20201e] dark:text-stone-100">
         <EditorControls command={command} onBlockChange={onBlockChange} nativeSelectionMenu={nativeSelectionMenu} />
         <div className="w-full px-5 pt-7 pb-24">
           <div className="relative">

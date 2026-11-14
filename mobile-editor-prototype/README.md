@@ -4,7 +4,7 @@ A minimal Expo app for trying Lexical inside an Expo DOM component. Text is kept
 
 ## Run on an iPhone
 
-The iOS selection menu uses a local patch to `react-native-webview`. Expo Go does not include that patch, so use the development build described below.
+The iOS selection menu and keyboard accessory bar use a local patch to `react-native-webview`. Expo Go does not include that patch, so use the development build described below.
 
 ### First-time setup
 
