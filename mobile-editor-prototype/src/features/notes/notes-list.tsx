@@ -4,6 +4,7 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Alert, Text, View } from 'react-native';
 import { EntryRow, EntryTitleInput, type Entry } from './entry-row';
 import { ListShell, useRailInset } from './list-shell';
+import { SearchResults } from './search/search-results';
 import { useNotes, type EntryKind } from './session';
 
 // Centres content in a readable column inside the full-width list.
@@ -18,6 +19,7 @@ export function NotesList({ folderId }: { folderId: string | null }) {
   const railInset = useRailInset();
   const list = useRef<FlashListRef<Entry>>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [query, setQuery] = useState('');
   const currentFolder = folders.find((folder) => folder.id === folderId);
   if (folderId !== null && !currentFolder) return <Redirect href="/" />;
 
@@ -89,66 +91,72 @@ export function NotesList({ folderId }: { folderId: string | null }) {
             }
           : undefined
       }
-      onSearch={() => router.push('/search')}
+      search={{ prompt: 'Search notes', value: query, onChange: setQuery }}
       onNewNote={() => startNew('note')}
       onNewFolder={folderId === null ? () => startNew('folder') : undefined}
     >
-      {/* The list spans the screen so its scrollbar sits at the edge. */}
-      <View className="flex-1">
-        <View style={{ paddingRight: railInset }}>
-          <Text
-            accessibilityRole="header"
-            numberOfLines={1}
-            className={`${column} mb-3 mt-2 text-4xl font-bold text-zinc-900 dark:text-zinc-50`}
-          >
-            {currentFolder ? currentFolder.name : 'All Notes'}
-          </Text>
-        </View>
-        <FlashList
-          ref={list}
-          data={entries}
-          // Rows are recycled, so they must re-render when the edited row changes.
-          extraData={[editing, railInset]}
-          keyboardShouldPersistTaps="handled"
-          keyExtractor={(entry) => `${entry.kind}:${entry.id}`}
-          // Keeps the focused title input from being recycled into a plain row.
-          getItemType={(entry) =>
-            editing?.kind === entry.kind && editing.id === entry.id
-              ? 'editing'
-              : entry.kind
-          }
-          ListEmptyComponent={
+      {query.trim() ? (
+        <SearchResults query={query} />
+      ) : (
+        // The list spans the screen so its scrollbar sits at the edge.
+        <View className="flex-1">
+          <View style={{ paddingRight: railInset }}>
             <Text
-              className={`${column} py-8 text-center text-zinc-600 dark:text-zinc-400`}
+              accessibilityRole="header"
+              numberOfLines={1}
+              className={`${column} mb-3 mt-2 text-4xl font-bold text-zinc-900 dark:text-zinc-50`}
             >
-              {folderId === null ? 'No notes yet' : 'No notes in this folder'}
+              {currentFolder ? currentFolder.name : 'All Notes'}
             </Text>
-          }
-          // Keeps the scrollbar at the screen edge instead of beside the rail.
-          automaticallyAdjustsScrollIndicatorInsets={false}
-          renderItem={({ item: entry }) => (
-            <View style={{ paddingRight: railInset }}>
-              <View className={column}>
-                {editing?.kind === entry.kind && editing.id === entry.id ? (
-                  <EntryTitleInput entry={entry} onFinish={finishEditing} />
-                ) : (
-                  <EntryRow
-                    entry={entry}
-                    onDelete={() => confirmDelete(entry)}
-                    onRename={() =>
-                      setEditing({
-                        kind: entry.kind,
-                        id: entry.id,
-                        isNew: false,
-                      })
-                    }
-                  />
-                )}
+          </View>
+          <FlashList
+            ref={list}
+            data={entries}
+            // Rows are recycled, so they must re-render when the edited row changes.
+            extraData={[editing, railInset]}
+            keyboardShouldPersistTaps="handled"
+            // Leaves room for the search button that floats over the list's end.
+            contentContainerStyle={{ paddingBottom: 72 }}
+            keyExtractor={(entry) => `${entry.kind}:${entry.id}`}
+            // Keeps the focused title input from being recycled into a plain row.
+            getItemType={(entry) =>
+              editing?.kind === entry.kind && editing.id === entry.id
+                ? 'editing'
+                : entry.kind
+            }
+            ListEmptyComponent={
+              <Text
+                className={`${column} py-8 text-center text-zinc-600 dark:text-zinc-400`}
+              >
+                {folderId === null ? 'No notes yet' : 'No notes in this folder'}
+              </Text>
+            }
+            // Keeps the scrollbar at the screen edge instead of beside the rail.
+            automaticallyAdjustsScrollIndicatorInsets={false}
+            renderItem={({ item: entry }) => (
+              <View style={{ paddingRight: railInset }}>
+                <View className={column}>
+                  {editing?.kind === entry.kind && editing.id === entry.id ? (
+                    <EntryTitleInput entry={entry} onFinish={finishEditing} />
+                  ) : (
+                    <EntryRow
+                      entry={entry}
+                      onDelete={() => confirmDelete(entry)}
+                      onRename={() =>
+                        setEditing({
+                          kind: entry.kind,
+                          id: entry.id,
+                          isNew: false,
+                        })
+                      }
+                    />
+                  )}
+                </View>
               </View>
-            </View>
-          )}
-        />
-      </View>
+            )}
+          />
+        </View>
+      )}
     </ListShell>
   );
 }

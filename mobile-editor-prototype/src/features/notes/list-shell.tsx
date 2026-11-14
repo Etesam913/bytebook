@@ -11,12 +11,10 @@ type AddMenuProps = {
   onNewFolder?: () => void;
 };
 
-// The search screen passes neither add action.
-export type ListShellProps = Partial<AddMenuProps> & {
+export type ListShellProps = AddMenuProps & {
   onBack?: () => void;
-  onSearch?: () => void;
-  // Shows a search field; the screen owns the query.
-  search?: {
+  // The screen owns the query and swaps its list for results.
+  search: {
     prompt: string;
     value: string;
     onChange: (text: string) => void;
@@ -26,7 +24,6 @@ export type ListShellProps = Partial<AddMenuProps> & {
 
 export function ListShell({
   onBack,
-  onSearch,
   search,
   onNewNote,
   onNewFolder,
@@ -36,38 +33,20 @@ export function ListShell({
     <StyledSafeAreaView className="flex-1 bg-zinc-50 dark:bg-zinc-900">
       <View className="z-10 min-h-11 flex-row items-center justify-between px-3">
         {onBack ? <BackButton onPress={onBack} /> : <View />}
-        <View className="flex-row items-center gap-2">
-          {onSearch && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Search"
-              onPress={onSearch}
-              className="size-11 items-center justify-center rounded-full bg-zinc-200 active:opacity-75 dark:bg-zinc-800"
-            >
-              <Text className="text-xl text-zinc-900 dark:text-zinc-100">
-                ⌕
-              </Text>
-            </Pressable>
-          )}
-          {onNewNote && (
-            <AddMenu onNewNote={onNewNote} onNewFolder={onNewFolder} />
-          )}
-        </View>
+        <AddMenu onNewNote={onNewNote} onNewFolder={onNewFolder} />
       </View>
-      {search && (
-        <TextInput
-          autoFocus
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          accessibilityLabel={search.prompt}
-          placeholder={search.prompt}
-          placeholderTextColorClassName="accent-zinc-400 dark:accent-zinc-500"
-          value={search.value}
-          onChangeText={search.onChange}
-          className="mx-5 my-2 min-h-11 rounded-xl bg-zinc-200 px-3 text-base text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-        />
-      )}
+      <TextInput
+        autoCapitalize="none"
+        autoCorrect={false}
+        clearButtonMode="while-editing"
+        returnKeyType="search"
+        accessibilityLabel={search.prompt}
+        placeholder={search.prompt}
+        placeholderTextColorClassName="accent-zinc-400 dark:accent-zinc-500"
+        value={search.value}
+        onChangeText={search.onChange}
+        className="mx-5 my-2 min-h-11 rounded-xl bg-zinc-200 px-3 text-base text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+      />
       {children}
     </StyledSafeAreaView>
   );

@@ -1,21 +1,20 @@
 import { FlashList } from '@shopify/flash-list';
-import { Link, useRouter } from 'expo-router';
+import { Link } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ListShell, useRailInset } from '../list-shell';
+import { useRailInset } from '../list-shell';
 import { useNotes } from '../session';
 import { buildSearch, type SearchRow } from './query';
 
 // Centres content in a readable column inside the full-width list.
 const column = 'mx-auto w-full max-w-2xl px-5';
 
-export function SearchScreen() {
+// Replaces a note list while its search field has text.
+export function SearchResults({ query }: { query: string }) {
   const db = useSQLiteContext();
   const { notes, folders } = useNotes();
-  const router = useRouter();
   const railInset = useRailInset();
-  const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchRow[]>([]);
   const hasSearch = buildSearch(query) !== null;
 
@@ -35,48 +34,38 @@ export function SearchScreen() {
   }, [db, query, notes]);
 
   return (
-    <ListShell
-      onBack={() => {
-        if (router.canGoBack()) router.back();
-        else router.replace('/');
-      }}
-      search={{ prompt: 'Search notes', value: query, onChange: setQuery }}
-    >
-      <FlashList
-        data={hasSearch ? results : []}
-        extraData={railInset}
-        keyExtractor={(row) => row.id}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        // Keeps the scrollbar at the screen edge instead of beside the rail.
-        automaticallyAdjustsScrollIndicatorInsets={false}
-        // Leaves room for the search field that floats over the list's end.
-        contentContainerStyle={{ paddingBottom: 72 }}
-        ListEmptyComponent={
-          <View style={{ paddingRight: railInset }}>
-            <Text
-              className={`${column} py-8 text-center text-zinc-600 dark:text-zinc-400`}
-            >
-              {hasSearch
-                ? 'No results'
-                : 'Try a word, a "quoted phrase", -exclude, #tag, f:title or s:updated'}
-            </Text>
+    <FlashList
+      data={hasSearch ? results : []}
+      extraData={railInset}
+      keyExtractor={(row) => row.id}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      // Keeps the scrollbar at the screen edge instead of beside the rail.
+      automaticallyAdjustsScrollIndicatorInsets={false}
+      // Leaves room for the search field that floats over the list's end.
+      contentContainerStyle={{ paddingBottom: 72 }}
+      ListEmptyComponent={
+        <View style={{ paddingRight: railInset }}>
+          <Text
+            className={`${column} py-8 text-center text-zinc-600 dark:text-zinc-400`}
+          >
+            No results
+          </Text>
+        </View>
+      }
+      renderItem={({ item: row }) => (
+        <View style={{ paddingRight: railInset }}>
+          <View className={column}>
+            <SearchResult
+              row={row}
+              folderName={
+                folders.find((folder) => folder.id === row.folderId)?.name
+              }
+            />
           </View>
-        }
-        renderItem={({ item: row }) => (
-          <View style={{ paddingRight: railInset }}>
-            <View className={column}>
-              <SearchResult
-                row={row}
-                folderName={
-                  folders.find((folder) => folder.id === row.folderId)?.name
-                }
-              />
-            </View>
-          </View>
-        )}
-      />
-    </ListShell>
+        </View>
+      )}
+    />
   );
 }
 
