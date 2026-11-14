@@ -91,7 +91,7 @@ func TestFileEventsCanonicalPaths(t *testing.T) {
 		params := createTestParams(t)
 		notesDir := setupNotesDir(t, params.ProjectPath)
 		createNoteFile(t, notesDir, "", "root.md", "# Root")
-		createNoteFile(t, notesDir, "refs", "links.md", "[target](/notes/root.md)")
+		createNoteFile(t, notesDir, "refs", "links.md", "[target](../root.md)")
 		addCreatedNotesToIndex(params, []util.FileCreateEventData{{FilePath: "root.md"}, {FilePath: "refs/links.md"}})
 		require.NoError(t, os.MkdirAll(filepath.Join(notesDir, "nested/My Folder"), 0755))
 		require.NoError(t, os.Rename(filepath.Join(notesDir, "root.md"), filepath.Join(notesDir, "nested/My Folder/new.md")))
@@ -100,7 +100,7 @@ func TestFileEventsCanonicalPaths(t *testing.T) {
 
 		content, err := os.ReadFile(filepath.Join(notesDir, "refs/links.md"))
 		require.NoError(t, err)
-		assert.Equal(t, "[target](/notes/nested/My%20Folder/new.md)", string(content))
+		assert.Equal(t, "[target](../nested/My%20Folder/new.md)", string(content))
 
 		updateNotesInIndex(params, []util.FileWriteEventData{{FilePath: "refs/links.md", Markdown: string(content)}})
 		require.NoError(t, os.Rename(filepath.Join(notesDir, "nested/My Folder/new.md"), filepath.Join(notesDir, "root.md")))
@@ -108,7 +108,7 @@ func TestFileEventsCanonicalPaths(t *testing.T) {
 
 		content, err = os.ReadFile(filepath.Join(notesDir, "refs/links.md"))
 		require.NoError(t, err)
-		assert.Equal(t, "[target](/notes/root.md)", string(content))
+		assert.Equal(t, "[target](../root.md)", string(content))
 	})
 }
 
@@ -124,7 +124,7 @@ func TestBatchRenamePreservesMetadataPinsAndLinks(t *testing.T) {
 		createNoteFile(t, root, "", name, "content")
 		require.NoError(t, os.WriteFile(sidecar.PathFor(filepath.Join(root, name)), metadata, 0644))
 	}
-	createNoteFile(t, root, "", "links.md", "[note](/notes/note.md) [image](/notes/image.png)")
+	createNoteFile(t, root, "", "links.md", "[note](note.md) [image](image.png)")
 	settingsPath := filepath.Join(params.ProjectPath, "settings", "settings.json")
 	require.NoError(t, os.MkdirAll(filepath.Dir(settingsPath), 0755))
 	require.NoError(t, util.WriteJsonToPath(settingsPath, config.ProjectSettingsJson{PinnedNotes: []string{"note.md", "image.png"}}))
@@ -152,6 +152,6 @@ func TestBatchRenamePreservesMetadataPinsAndLinks(t *testing.T) {
 	assert.Equal(t, []string{"dest/note.md", "dest/image.png"}, settings.PinnedNotes)
 	content, err := os.ReadFile(filepath.Join(root, "links.md"))
 	require.NoError(t, err)
-	assert.Equal(t, "[note](/notes/dest/note.md) [image](/notes/dest/image.png)", string(content))
+	assert.Equal(t, "[note](dest/note.md) [image](dest/image.png)", string(content))
 	assertIndexedPaths(t, params, map[string]string{"dest/note.md": "dest", "dest/image.png": "dest", "links.md": ""})
 }

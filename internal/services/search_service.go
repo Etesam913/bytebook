@@ -35,27 +35,6 @@ type LinkedMention struct {
 	Note   string `json:"note"`
 }
 
-func buildEncodedNoteURLPath(pathToNote string) string {
-	trimmed := strings.Trim(pathToNote, "/")
-	if trimmed == "" {
-		return ""
-	}
-
-	encodedSegments := make([]string, 0, len(strings.Split(trimmed, "/")))
-	for _, segment := range strings.Split(trimmed, "/") {
-		if segment == "" {
-			continue
-		}
-		encodedSegments = append(encodedSegments, events.EncodeLinkSegment(segment))
-	}
-
-	if len(encodedSegments) == 0 {
-		return ""
-	}
-
-	return "/notes/" + strings.Join(encodedSegments, "/")
-}
-
 func splitNotePath(pathToNote string) (folder string, note string, ok bool) {
 	trimmed := strings.Trim(pathToNote, "/")
 	if trimmed == "" {
@@ -236,8 +215,9 @@ func (s *SearchService) RemoveSavedSearch(name string) config.BackendResponseWit
 // internal link to the given note. pathToNote is expected in the form
 // "<folder>/<noteName>".
 func (s *SearchService) GetLinkedMentions(pathToNote string, pageSize int) config.BackendResponseWithData[[]LinkedMention] {
-	urlPath := buildEncodedNoteURLPath(pathToNote)
-	if urlPath == "" {
+	// The links field stores decoded notes-relative paths.
+	notePath := strings.Trim(pathToNote, "/")
+	if notePath == "" {
 		return config.BackendResponseWithData[[]LinkedMention]{
 			Success: true,
 			Data:    []LinkedMention{},
@@ -247,7 +227,7 @@ func (s *SearchService) GetLinkedMentions(pathToNote string, pageSize int) confi
 	hits := func() []string {
 		idx := s.Index.RLock()
 		defer s.Index.RUnlock()
-		return events.FindNotesWithLink(idx, urlPath, pageSize)
+		return events.FindNotesWithLink(idx, notePath, pageSize)
 	}()
 
 	mentions := make([]LinkedMention, 0, len(hits))

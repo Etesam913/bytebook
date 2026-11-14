@@ -19,6 +19,7 @@ func TestResolveLinkTarget(t *testing.T) {
 		{name: "dot segment", rawURL: "./b.md", wantTarget: "projects/b.md", wantOK: true},
 		{name: "encoded segment with fragment", rawURL: "my%20note.md#intro", wantTarget: "projects/my note.md", wantSuffix: "#intro", wantOK: true},
 		{name: "encoded parentheses", rawURL: "doc%20%281%29.md", wantTarget: "projects/doc (1).md", wantOK: true},
+		{name: "query string", rawURL: "img.png?v=1", wantTarget: "projects/img.png", wantSuffix: "?v=1", wantOK: true},
 		{name: "link title", rawURL: `b.md "Title"`, wantTarget: "projects/b.md", wantSuffix: ` "Title"`, wantOK: true},
 		{name: "folder link keeps trailing slash", rawURL: "../ideas/", wantTarget: "ideas", wantSuffix: "/", wantOK: true},
 		{name: "surrounding whitespace", rawURL: "  b.md ", wantTarget: "projects/b.md", wantOK: true},

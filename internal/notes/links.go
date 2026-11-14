@@ -26,7 +26,7 @@ func splitPath(p string) []string {
 
 // ResolveLinkTarget resolves a markdown link URL written in a note inside noteFolder.
 // Returns the decoded notes-relative target, the suffix to re-attach (trailing slash,
-// #fragment, "title"), and false when the URL is external or escapes the notes root.
+// ?query, #fragment, "title"), and false when the URL is external or escapes the notes root.
 // For example, ("projects", "../ideas/my%20note.md#intro") returns
 // ("ideas/my note.md", "#intro", true), and "https://x.com" returns ("", "", false).
 func ResolveLinkTarget(noteFolder, rawURL string) (target string, suffix string, ok bool) {
@@ -34,7 +34,7 @@ func ResolveLinkTarget(noteFolder, rawURL string) (target string, suffix string,
 	if loc := linkTitleRegex.FindStringIndex(rawURL); loc != nil {
 		rawURL, suffix = rawURL[:loc[0]], rawURL[loc[0]:]
 	}
-	if i := strings.Index(rawURL, "#"); i != -1 {
+	if i := strings.IndexAny(rawURL, "?#"); i != -1 {
 		rawURL, suffix = rawURL[:i], rawURL[i:]+suffix
 	}
 	if rawURL == "" || strings.HasPrefix(rawURL, "/") {

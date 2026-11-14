@@ -84,39 +84,45 @@ func TestExtractLinkText(t *testing.T) {
 }
 
 func TestGetInternalLinksFromBody(t *testing.T) {
-	t.Run("should extract internal note links", func(t *testing.T) {
-		markdown := "Check [my note](/notes/folder/note.md) for details"
-		result := GetInternalLinksFromBody(markdown)
-		assert.Equal(t, []string{"/notes/folder/note.md"}, result)
+	t.Run("should resolve relative note links against the note's folder", func(t *testing.T) {
+		markdown := "Check [b](../ideas/b.md) and [c](c.md) for details"
+		result := GetInternalLinksFromBody(markdown, "projects")
+		assert.Equal(t, []string{"ideas/b.md", "projects/c.md"}, result)
 	})
 
-	t.Run("should extract internal media links", func(t *testing.T) {
-		markdown := "![image](/notes/temp/890fcefa/appicon.png)"
-		result := GetInternalLinksFromBody(markdown)
-		assert.Equal(t, []string{"/notes/temp/890fcefa/appicon.png"}, result)
+	t.Run("should resolve media links", func(t *testing.T) {
+		markdown := "![image](assets/appicon.png)"
+		result := GetInternalLinksFromBody(markdown, "projects")
+		assert.Equal(t, []string{"projects/assets/appicon.png"}, result)
 	})
 
-	t.Run("should filter out external links", func(t *testing.T) {
-		markdown := "[external](https://example.com) and [internal](/notes/folder/note.md)"
-		result := GetInternalLinksFromBody(markdown)
-		assert.Equal(t, []string{"/notes/folder/note.md"}, result)
+	t.Run("should decode percent-encoded targets", func(t *testing.T) {
+		markdown := "[c](../ideas/my%20c%20%281%29.md#intro)"
+		result := GetInternalLinksFromBody(markdown, "projects")
+		assert.Equal(t, []string{"ideas/my c (1).md"}, result)
 	})
 
-	t.Run("should deduplicate links", func(t *testing.T) {
-		markdown := "[note1](/notes/folder/note.md) and [note1 again](/notes/folder/note.md)"
-		result := GetInternalLinksFromBody(markdown)
-		assert.Equal(t, []string{"/notes/folder/note.md"}, result)
+	t.Run("should filter out external and root-relative links", func(t *testing.T) {
+		markdown := "[external](https://example.com) [encoded](https%3A%2F%2Fexample.com) [old](/notes/folder/note.md) [internal](note.md)"
+		result := GetInternalLinksFromBody(markdown, "folder")
+		assert.Equal(t, []string{"folder/note.md"}, result)
 	})
 
-	t.Run("should extract both link and media types", func(t *testing.T) {
-		markdown := "[note](/notes/folder/note.md)\n![img](/notes/folder/image.png)"
-		result := GetInternalLinksFromBody(markdown)
-		assert.Equal(t, []string{"/notes/folder/note.md", "/notes/folder/image.png"}, result)
+	t.Run("should deduplicate links that resolve to the same target", func(t *testing.T) {
+		markdown := "[note1](note.md) and [note1 again](./note.md) and [once more](../folder/note.md)"
+		result := GetInternalLinksFromBody(markdown, "folder")
+		assert.Equal(t, []string{"folder/note.md"}, result)
+	})
+
+	t.Run("should resolve links from a note in the notes root", func(t *testing.T) {
+		markdown := "[note](folder/note.md)\n![img](image.png)"
+		result := GetInternalLinksFromBody(markdown, "")
+		assert.Equal(t, []string{"folder/note.md", "image.png"}, result)
 	})
 
 	t.Run("should return nil for no internal links", func(t *testing.T) {
 		markdown := "Just some text with [external](https://example.com)"
-		result := GetInternalLinksFromBody(markdown)
+		result := GetInternalLinksFromBody(markdown, "folder")
 		assert.Nil(t, result)
 	})
 }

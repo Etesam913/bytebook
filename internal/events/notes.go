@@ -40,8 +40,8 @@ func addCreatedNotesToIndex(params EventParams, data []util.FileCreateEventData)
 	})
 }
 
-// handleFileRenameEvent updates pinned notes and the search index for renamed files,
-// then replaces local links in other notes that reference the renamed file.
+// handleFileRenameEvent updates pinned notes, rewrites links affected by the rename,
+// then updates the search index so moved notes are indexed with their rewritten links.
 func handleFileRenameEvent(params EventParams, data []util.FileRenameEventData) {
 	for _, item := range data {
 		if err := config.RenamePinnedPath(params.ProjectPath, item.OldFilePath, item.NewFilePath); err != nil {
@@ -49,8 +49,8 @@ func handleFileRenameEvent(params EventParams, data []util.FileRenameEventData) 
 		}
 	}
 
+	rewriteLinksForFileRenames(params, data)
 	renameFilesInIndex(params, data)
-	replaceLocalLinksInNotes(params, data)
 }
 
 // renameFilesInIndex updates the search index to reflect renamed files.

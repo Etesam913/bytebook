@@ -11,15 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestBuildEncodedNoteURLPath(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "/notes/root.md", buildEncodedNoteURLPath("root.md"))
-	assert.Equal(t, "/notes/team/specs/doc.md", buildEncodedNoteURLPath("team/specs/doc.md"))
-	assert.Equal(t, "/notes/My%20Folder/doc%20%281%29.md", buildEncodedNoteURLPath("My Folder/doc (1).md"))
-	assert.Equal(t, "", buildEncodedNoteURLPath("/"))
-}
-
 func TestSplitNotePath(t *testing.T) {
 	t.Parallel()
 
@@ -204,7 +195,7 @@ func TestGetLinkedMentions(t *testing.T) {
 		service := SearchService{ProjectPath: projectPath, Index: search.NewIndexHolder(index)}
 
 		writeTestNote(t, projectPath, "team/specs/doc.md", "# Target")
-		writeTestNote(t, projectPath, "refs/one.md", "[target](/notes/team/specs/doc.md)")
+		writeTestNote(t, projectPath, "refs/one.md", "[target](../team/specs/doc.md)")
 		indexTestNotes(t, projectPath, index, "team/specs/doc.md", "refs/one.md")
 
 		res := service.GetLinkedMentions("team/specs/doc.md", 10)
@@ -220,7 +211,7 @@ func TestGetLinkedMentions(t *testing.T) {
 		service := SearchService{ProjectPath: projectPath, Index: search.NewIndexHolder(index)}
 
 		writeTestNote(t, projectPath, "root.md", "# Root")
-		writeTestNote(t, projectPath, "refs/from-folder.md", "[root](/notes/root.md)")
+		writeTestNote(t, projectPath, "refs/from-folder.md", "[root](../root.md)")
 		indexTestNotes(t, projectPath, index, "root.md", "refs/from-folder.md")
 
 		res := service.GetLinkedMentions("root.md", 10)
@@ -230,13 +221,29 @@ func TestGetLinkedMentions(t *testing.T) {
 		assert.Equal(t, LinkedMention{Folder: "refs", Note: "from-folder.md"}, res.Data[0])
 	})
 
+	t.Run("finds mentions for names that are percent-encoded in links", func(t *testing.T) {
+		projectPath := t.TempDir()
+		index := createTestSearchIndex(t)
+		service := SearchService{ProjectPath: projectPath, Index: search.NewIndexHolder(index)}
+
+		writeTestNote(t, projectPath, "My Folder/doc (1).md", "# Target")
+		writeTestNote(t, projectPath, "refs/one.md", "[target](../My%20Folder/doc%20%281%29.md)")
+		indexTestNotes(t, projectPath, index, "My Folder/doc (1).md", "refs/one.md")
+
+		res := service.GetLinkedMentions("My Folder/doc (1).md", 10)
+
+		require.True(t, res.Success)
+		require.Len(t, res.Data, 1)
+		assert.Equal(t, LinkedMention{Folder: "refs", Note: "one.md"}, res.Data[0])
+	})
+
 	t.Run("preserves top-level referrer notes in results", func(t *testing.T) {
 		projectPath := t.TempDir()
 		index := createTestSearchIndex(t)
 		service := SearchService{ProjectPath: projectPath, Index: search.NewIndexHolder(index)}
 
 		writeTestNote(t, projectPath, "folder/target.md", "# Target")
-		writeTestNote(t, projectPath, "root-ref.md", "[target](/notes/folder/target.md)")
+		writeTestNote(t, projectPath, "root-ref.md", "[target](folder/target.md)")
 		indexTestNotes(t, projectPath, index, "folder/target.md", "root-ref.md")
 
 		res := service.GetLinkedMentions("folder/target.md", 10)
@@ -313,7 +320,7 @@ func TestFullTextSearchSyntax(t *testing.T) {
 	project := t.TempDir()
 	idx := createTestSearchIndex(t)
 	writeTestNote(t, project, "work/redis.md", "---\ntags:\n  - work\n---\n# Redis\ncache invalidation\n\n```python\nprint('cache')\n```\nAdditional Redis notes.\n")
-	writeTestNote(t, project, "work/alpha.md", "---\ntags:\n  - work\n---\n# Alpha\ncache invalidation\n[target](/notes/work/redis.md)")
+	writeTestNote(t, project, "work/alpha.md", "---\ntags:\n  - work\n---\n# Alpha\ncache invalidation\n[target](redis.md)")
 	writeTestNote(t, project, "personal/other.md", "# Other\nunrelated content")
 	indexTestNotes(t, project, idx, "work/redis.md", "work/alpha.md", "personal/other.md")
 	batch := idx.NewBatch()

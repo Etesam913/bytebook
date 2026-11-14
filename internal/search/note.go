@@ -1,6 +1,8 @@
 package search
 
 import (
+	"path/filepath"
+
 	"github.com/blevesearch/bleve/v2"
 	"github.com/blevesearch/bleve/v2/mapping"
 	"github.com/etesam913/bytebook/internal/notes"
@@ -33,7 +35,7 @@ type NoteBleveDocument struct {
 // the document structure for search indexing.
 func createNoteBleveDocument(markdown, folder, fileName string) NoteBleveDocument {
 	metadata := notes.ParseMarkdownMetadata(markdown)
-	links := notes.GetInternalLinksFromBody(markdown)
+	links := notes.GetInternalLinksFromBody(markdown, filepath.ToSlash(folder))
 	textContent := notes.GetTextContent(markdown)
 	code := metadata.Code
 	return NoteBleveDocument{

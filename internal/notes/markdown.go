@@ -214,29 +214,23 @@ func ParseCodeBlocks(markdown string) CodeBlocks {
 	return blocks
 }
 
-// GetInternalLinksFromBody extracts all internal link targets from markdown content.
-// It finds both regular links [text](/notes/...) and image links ![alt](/notes/...).
-// Returns a deduplicated slice of link paths starting with /notes/.
-func GetInternalLinksFromBody(markdown string) []string {
+// GetInternalLinksFromBody extracts the internal link and image targets of a note
+// that lives in noteFolder, resolving relative URLs against that folder.
+// Returns a deduplicated slice of decoded notes-relative paths, e.g. "ideas/my note.md".
+func GetInternalLinksFromBody(markdown, noteFolder string) []string {
 	seen := make(map[string]bool)
 	var links []string
 
-	// Extract URLs from regular links (capture group 2)
-	for _, match := range LINK_REGEX.FindAllStringSubmatch(markdown, -1) {
-		url := match[2]
-		if strings.HasPrefix(url, "/notes/") && !seen[url] {
-			seen[url] = true
-			links = append(links, url)
+	for _, match := range LINK_OR_IMAGE_REGEX.FindAllStringSubmatch(markdown, -1) {
+		if match[1] == "" && match[2] == "" {
+			continue
 		}
-	}
-
-	// Extract URLs from image links (capture group 1)
-	for _, match := range MEDIA_REGEX.FindAllStringSubmatch(markdown, -1) {
-		url := match[1]
-		if strings.HasPrefix(url, "/notes/") && !seen[url] {
-			seen[url] = true
-			links = append(links, url)
+		target, _, ok := ResolveLinkTarget(noteFolder, match[3])
+		if !ok || seen[target] {
+			continue
 		}
+		seen[target] = true
+		links = append(links, target)
 	}
 
 	return links

@@ -164,176 +164,85 @@ func TestDeleteFoldersFromIndex(t *testing.T) {
 	})
 }
 
-func TestUpdateMarkdownFilesForFolderRename(t *testing.T) {
+func TestRewriteLinksForFolderRename(t *testing.T) {
 	t.Parallel()
 
-	t.Run("rewrites links and images in notes at every depth", func(t *testing.T) {
-		projectPath := t.TempDir()
-		original := "[note](/notes/old/sub/note.md)\n![image](/notes/old/image.png)"
-		expected := "[note](/notes/new/sub/note.md)\n![image](/notes/new/image.png)"
-		for _, folder := range []string{"old", "old/sub", "old/sub/deep"} {
-			createNoteInFolder(t, projectPath, folder, "note.md", original)
-		}
-		createNoteInFolder(t, projectPath, "old/sub", "attachment.txt", original)
-		createNoteInFolder(t, projectPath, "old/.hidden", "note.md", original)
-		createNoteInFolder(t, projectPath, "sibling", "note.md", original)
-		require.NoError(t, os.Rename(filepath.Join(projectPath, "notes", "old"), filepath.Join(projectPath, "notes", "new")))
+	const (
+		noteB      = "[c](c.md) [a](../projects/a.md) ![i](img.png)"
+		noteD      = "[b](../b.md) [a](../../projects/a.md)"
+		noteHidden = "[a](../../projects/a.md)"
+		noteA      = "[b](../ideas/b.md) [d](../ideas/sub/d.md) [o](../ideas-old/o.md) [x](https://x.com/ideas/b.md)"
+	)
 
-		updateMarkdownFilesForFolderRename(projectPath, "old", "new")
-
-		for _, folder := range []string{"new", "new/sub", "new/sub/deep"} {
-			content, err := os.ReadFile(filepath.Join(projectPath, "notes", folder, "note.md"))
-			require.NoError(t, err)
-			assert.Equal(t, expected, string(content), folder)
-		}
-		for _, path := range []string{"new/sub/attachment.txt", "new/.hidden/note.md", "sibling/note.md"} {
-			content, err := os.ReadFile(filepath.Join(projectPath, "notes", path))
-			require.NoError(t, err)
-			assert.Equal(t, original, string(content), path)
-		}
-	})
-}
-
-func TestUpdateFolderNameInMarkdown(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name          string
-		markdown      string
-		oldFolderPath string
-		newFolderPath string
-		expectedMD    string
-		expectedFlag  bool
-	}{
-		{
-			name:          "replaces folder name in image URL",
-			markdown:      "![alt text](/notes/old-folder/image.png)",
-			oldFolderPath: "old-folder",
-			newFolderPath: "new-folder",
-			expectedMD:    "![alt text](/notes/new-folder/image.png)",
-			expectedFlag:  true,
-		},
-		{
-			name:          "replaces folder name in link URL",
-			markdown:      "[link text](/notes/old-folder/note.md)",
-			oldFolderPath: "old-folder",
-			newFolderPath: "new-folder",
-			expectedMD:    "[link text](/notes/new-folder/note.md)",
-			expectedFlag:  true,
-		},
-		{
-			name:          "replaces multiple occurrences",
-			markdown:      "![img1](/notes/folder/a.png)\n[link](/notes/folder/b.md)\n![img2](/notes/folder/c.jpg)",
-			oldFolderPath: "folder",
-			newFolderPath: "renamed",
-			expectedMD:    "![img1](/notes/renamed/a.png)\n[link](/notes/renamed/b.md)\n![img2](/notes/renamed/c.jpg)",
-			expectedFlag:  true,
-		},
-		{
-			name:          "returns false when no folder matches",
-			markdown:      "![img](/notes/other-folder/image.png)",
-			oldFolderPath: "old-folder",
-			newFolderPath: "new-folder",
-			expectedMD:    "![img](/notes/other-folder/image.png)",
-			expectedFlag:  false,
-		},
-		{
-			name:          "does not match partial folder names",
-			markdown:      "![img](/notes/my-old-folder-extra/image.png)",
-			oldFolderPath: "old-folder",
-			newFolderPath: "new-folder",
-			expectedMD:    "![img](/notes/my-old-folder-extra/image.png)",
-			expectedFlag:  false,
-		},
-		{
-			name:          "does not match a folder name that is a suffix of another segment",
-			markdown:      "[y](/notes/my-old/n.md)\n![x](/notes/data/a.png)",
-			oldFolderPath: "old",
-			newFolderPath: "new",
-			expectedMD:    "[y](/notes/my-old/n.md)\n![x](/notes/data/a.png)",
-			expectedFlag:  false,
-		},
-		{
-			name:          "does not rewrite a nested folder with the same name",
-			markdown:      "![x](/notes/data/a/img.png)",
-			oldFolderPath: "a",
-			newFolderPath: "zz",
-			expectedMD:    "![x](/notes/data/a/img.png)",
-			expectedFlag:  false,
-		},
-		{
-			name:          "leaves external URLs untouched",
-			markdown:      "[ext](https://ex.com/a/b)\n![ext](https://ex.com/a/c.png)",
-			oldFolderPath: "a",
-			newFolderPath: "zz",
-			expectedMD:    "[ext](https://ex.com/a/b)\n![ext](https://ex.com/a/c.png)",
-			expectedFlag:  false,
-		},
-		{
-			name:          "renames a folder called notes without touching the route prefix",
-			markdown:      "![x](/notes/notes/a.png)\n[n](/notes/notes/b.md)",
-			oldFolderPath: "notes",
-			newFolderPath: "old-notes",
-			expectedMD:    "![x](/notes/old-notes/a.png)\n[n](/notes/old-notes/b.md)",
-			expectedFlag:  true,
-		},
-		{
-			name:          "matches percent-encoded folder names",
-			markdown:      "[n](/notes/My%20Notes/a%20b.md)",
-			oldFolderPath: "My Notes",
-			newFolderPath: "Your Notes (2)",
-			expectedMD:    "[n](/notes/Your%20Notes%20%282%29/a%20b.md)",
-			expectedFlag:  true,
-		},
-		{
-			name:          "renames nested folder paths",
-			markdown:      "[n](/notes/a/b/c.md)\n[m](/notes/a/c.md)",
-			oldFolderPath: "a/b",
-			newFolderPath: "a/x",
-			expectedMD:    "[n](/notes/a/x/c.md)\n[m](/notes/a/c.md)",
-			expectedFlag:  true,
-		},
-		{
-			name:          "preserves query strings and fragments",
-			markdown:      "[n](/notes/old/n.md#heading)\n![i](/notes/old/i.png?v=1)",
-			oldFolderPath: "old",
-			newFolderPath: "new",
-			expectedMD:    "[n](/notes/new/n.md#heading)\n![i](/notes/new/i.png?v=1)",
-			expectedFlag:  true,
-		},
-		{
-			name:          "rewrites images with empty alt text",
-			markdown:      "![](/notes/old/i.png)",
-			oldFolderPath: "old",
-			newFolderPath: "new",
-			expectedMD:    "![](/notes/new/i.png)",
-			expectedFlag:  true,
-		},
-		{
-			name:          "handles empty markdown",
-			markdown:      "",
-			oldFolderPath: "old-folder",
-			newFolderPath: "new-folder",
-			expectedMD:    "",
-			expectedFlag:  false,
-		},
-		{
-			name:          "handles markdown with no links or images",
-			markdown:      "# Heading\n\nSome plain text content.",
-			oldFolderPath: "old-folder",
-			newFolderPath: "new-folder",
-			expectedMD:    "# Heading\n\nSome plain text content.",
-			expectedFlag:  false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result, updated := updateFolderNameInMarkdown(tt.markdown, tt.oldFolderPath, tt.newFolderPath)
-			assert.Equal(t, tt.expectedMD, result)
-			assert.Equal(t, tt.expectedFlag, updated)
+	// Builds an indexed tree, then moves the ideas folder on disk as the watcher would see it.
+	setup := func(t *testing.T, newFolder string) (EventParams, func(path string) string) {
+		t.Helper()
+		params := createTestParams(t)
+		notesDir := filepath.Join(params.ProjectPath, "notes")
+		createNoteInFolder(t, params.ProjectPath, "ideas", "b.md", noteB)
+		createNoteInFolder(t, params.ProjectPath, "ideas", "c.md", "# C")
+		createNoteInFolder(t, params.ProjectPath, "ideas/sub", "d.md", noteD)
+		createNoteInFolder(t, params.ProjectPath, "ideas/.hidden", "note.md", noteHidden)
+		createNoteInFolder(t, params.ProjectPath, "ideas-old", "o.md", "# O")
+		createNoteInFolder(t, params.ProjectPath, "projects", "a.md", noteA)
+		addCreatedNotesToIndex(params, []util.FileCreateEventData{
+			{FilePath: "ideas/b.md"},
+			{FilePath: "ideas/c.md"},
+			{FilePath: "ideas/sub/d.md"},
+			{FilePath: "ideas-old/o.md"},
+			{FilePath: "projects/a.md"},
 		})
+		require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(notesDir, newFolder)), 0755))
+		require.NoError(t, os.Rename(filepath.Join(notesDir, "ideas"), filepath.Join(notesDir, newFolder)))
+
+		rewriteLinksForFolderRename(params, "ideas", newFolder)
+
+		return params, func(path string) string {
+			content, err := os.ReadFile(filepath.Join(notesDir, path))
+			require.NoError(t, err)
+			return string(content)
+		}
 	}
+
+	t.Run("rename at the same depth only changes links into the folder", func(t *testing.T) {
+		_, read := setup(t, "thoughts")
+
+		assert.Equal(t, noteB, read("thoughts/b.md"))
+		assert.Equal(t, noteD, read("thoughts/sub/d.md"))
+		assert.Equal(t, noteHidden, read("thoughts/.hidden/note.md"))
+		assert.Equal(
+			t,
+			"[b](../thoughts/b.md) [d](../thoughts/sub/d.md) [o](../ideas-old/o.md) [x](https://x.com/ideas/b.md)",
+			read("projects/a.md"),
+		)
+	})
+
+	t.Run("move to a different depth rewrites links that cross the folder boundary", func(t *testing.T) {
+		_, read := setup(t, "archive/ideas")
+
+		assert.Equal(t, "[c](c.md) [a](../../projects/a.md) ![i](img.png)", read("archive/ideas/b.md"))
+		assert.Equal(t, "[b](../b.md) [a](../../../projects/a.md)", read("archive/ideas/sub/d.md"))
+		assert.Equal(t, noteHidden, read("archive/ideas/.hidden/note.md"))
+		assert.Equal(
+			t,
+			"[b](../archive/ideas/b.md) [d](../archive/ideas/sub/d.md) [o](../ideas-old/o.md) [x](https://x.com/ideas/b.md)",
+			read("projects/a.md"),
+		)
+	})
+
+	t.Run("folder rename event re-indexes notes with their rewritten links", func(t *testing.T) {
+		params := createTestParams(t)
+		notesDir := filepath.Join(params.ProjectPath, "notes")
+		createNoteInFolder(t, params.ProjectPath, "ideas", "b.md", "[a](../projects/a.md)")
+		createNoteInFolder(t, params.ProjectPath, "projects", "a.md", "# A")
+		addCreatedNotesToIndex(params, []util.FileCreateEventData{{FilePath: "ideas/b.md"}, {FilePath: "projects/a.md"}})
+		require.NoError(t, os.MkdirAll(filepath.Join(notesDir, "archive"), 0755))
+		require.NoError(t, os.Rename(filepath.Join(notesDir, "ideas"), filepath.Join(notesDir, "archive/ideas")))
+
+		handleFolderRenameEvent(params, []util.FolderRenameEventData{{OldFolderPath: "ideas", NewFolderPath: "archive/ideas"}})
+
+		assert.Equal(t, []string{"archive/ideas/b.md"}, FindNotesWithLink(rawIndex(params), "projects/a.md", 10))
+	})
 }
 
 func TestFolderRenamePreservesIndexedTags(t *testing.T) {

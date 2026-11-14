@@ -1,138 +1,118 @@
 package events
 
 import (
-	"fmt"
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/blevesearch/bleve/v2"
+	"github.com/blevesearch/bleve/v2/search/query"
+	"github.com/etesam913/bytebook/internal/notes"
 	"github.com/etesam913/bytebook/internal/search"
 	"github.com/etesam913/bytebook/internal/util"
 	"golang.org/x/sync/errgroup"
 )
 
-// EncodeLinkSegment percent-encodes a path segment using the same rules as the
-// frontend's encodeLinkUrl (JS encodeURIComponent + ( )-escaping) so generated
-// URL paths match the encoded form stored in markdown and indexed in bleve.
-func EncodeLinkSegment(s string) string {
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch {
-		case (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'),
-			c == '-', c == '_', c == '.', c == '~', c == '!', c == '*', c == '\'':
-			b.WriteByte(c)
-		default:
-			fmt.Fprintf(&b, "%%%02X", c)
-		}
-	}
-	return b.String()
-}
-
-// replaceLocalLinksInNotes finds all notes that contain internal links to
-// renamed files and updates those links to reflect the new paths.
-// It queries the bleve index to efficiently locate notes with matching links,
-// then uses bounded parallelism to read/modify/write the affected files.
-func replaceLocalLinksInNotes(params EventParams, data []util.FileRenameEventData) {
-	if params.Index == nil {
-		return
-	}
-
-	type linkReplacement struct {
-		oldURLPath string
-		newURLPath string
-	}
-
-	var replacements []linkReplacement
-
-	for _, note := range data {
-		oldURLPath := noteLinkPath(note.OldFilePath)
-		newURLPath := noteLinkPath(note.NewFilePath)
-
-		if oldURLPath != newURLPath {
-			replacements = append(replacements, linkReplacement{oldURLPath, newURLPath})
-		}
-	}
-
-	if len(replacements) == 0 {
-		return
-	}
-
-	// Map from relativePath -> list of replacements that apply to that note
-	noteReplacements := make(map[string][]linkReplacement)
-
-	idx := params.Index.RLock()
-	for _, repl := range replacements {
-		matchingPaths := FindNotesWithLink(idx, repl.oldURLPath, search.MAX_BULK_LOOKUP_RESULTS)
-		for _, relPath := range matchingPaths {
-			noteReplacements[relPath] = append(noteReplacements[relPath], repl)
-		}
-	}
-	params.Index.RUnlock()
-
-	if len(noteReplacements) == 0 {
-		return
-	}
-
+// rewriteNoteLinks rewrites the internal links of each note so they resolve from the
+// note's current folder. sources maps a note's current notes-relative path to the
+// folder its links were written against.
+func rewriteNoteLinks(projectPath string, sources map[string]string, remap func(string) string) {
 	workerGroup := new(errgroup.Group)
 	workerGroup.SetLimit(util.WORKER_COUNT)
 
-	for relPath, repls := range noteReplacements {
-		absPath := filepath.Join(params.ProjectPath, "notes", relPath)
-
+	for notePath, oldFolder := range sources {
 		workerGroup.Go(func() error {
+			absPath := filepath.Join(projectPath, "notes", notePath)
 			content, err := os.ReadFile(absPath)
 			if err != nil {
-				log.Printf("Error reading note %s for link replacement: %v", relPath, err)
+				log.Printf("Error reading note %s for link rewrite: %v", notePath, err)
 				return nil
 			}
 
-			markdown := string(content)
-			updated := false
-			for _, repl := range repls {
-				var changed bool
-				markdown, changed = replaceFilePathInMarkdown(markdown, repl.oldURLPath, repl.newURLPath)
-				if changed {
-					updated = true
-				}
+			newFolder, _ := util.SplitFolderAndFile(notePath)
+			markdown, changed := notes.RewriteLinks(
+				string(content), filepath.ToSlash(oldFolder), filepath.ToSlash(newFolder), remap,
+			)
+			if !changed {
+				return nil
 			}
-
-			if updated {
-				if err := os.WriteFile(absPath, []byte(markdown), 0644); err != nil {
-					log.Printf("Error writing note %s after link replacement: %v", relPath, err)
-				}
+			if err := os.WriteFile(absPath, []byte(markdown), 0644); err != nil {
+				log.Printf("Error writing note %s after link rewrite: %v", notePath, err)
 			}
 			return nil
 		})
 	}
 
 	if err := workerGroup.Wait(); err != nil {
-		log.Printf("Error during link replacement: %v", err)
+		log.Printf("Error during link rewrite: %v", err)
 	}
 }
 
-// noteLinkPath encodes each segment of a notes-relative path for a markdown link.
-func noteLinkPath(filePath string) string {
-	segments := strings.Split(filepath.ToSlash(filePath), "/")
-	for i, segment := range segments {
-		segments[i] = EncodeLinkSegment(segment)
+// rewriteLinksForFileRenames updates links after files are renamed or moved: notes
+// that link to a renamed file, and the outgoing links of each moved note.
+// It must run before the index is updated, while hits still carry the old paths.
+func rewriteLinksForFileRenames(params EventParams, data []util.FileRenameEventData) {
+	renamed := make(map[string]string, len(data))
+	for _, item := range data {
+		oldPath, newPath := filepath.ToSlash(item.OldFilePath), filepath.ToSlash(item.NewFilePath)
+		if oldPath != newPath {
+			renamed[oldPath] = newPath
+		}
 	}
-	return "/notes/" + strings.Join(segments, "/")
+	if len(renamed) == 0 {
+		return
+	}
+	remap := func(target string) string {
+		if newPath, ok := renamed[target]; ok {
+			return newPath
+		}
+		return target
+	}
+
+	// Keyed by current path so a moved note that links to a moved note is rewritten once.
+	sources := make(map[string]string)
+	if params.Index != nil {
+		idx := params.Index.RLock()
+		for oldPath := range renamed {
+			for _, hit := range FindNotesWithLink(idx, oldPath, search.MAX_BULK_LOOKUP_RESULTS) {
+				hit = filepath.ToSlash(hit)
+				sources[remap(hit)], _ = util.SplitFolderAndFile(hit)
+			}
+		}
+		params.Index.RUnlock()
+	}
+	for oldPath, newPath := range renamed {
+		if filepath.Ext(newPath) == ".md" {
+			sources[newPath], _ = util.SplitFolderAndFile(oldPath)
+		}
+	}
+
+	rewriteNoteLinks(params.ProjectPath, sources, remap)
 }
 
-// FindNotesWithLink queries the bleve index for notes whose links field
-// contains the given URL path. Returns a slice of relative note paths (e.g. "folder/note.md").
-func FindNotesWithLink(index bleve.Index, urlPath string, pageSize int) []string {
+// FindNotesWithLink queries the bleve index for notes that link to targetPath, a
+// decoded notes-relative path (e.g. "folder/note.md"). Returns the linking notes' paths.
+func FindNotesWithLink(index bleve.Index, targetPath string, pageSize int) []string {
+	termQuery := bleve.NewTermQuery(targetPath)
+	termQuery.SetField(search.FieldLinks)
+	return findNotesByLinkQuery(index, termQuery, pageSize)
+}
+
+// FindNotesWithLinkPrefix queries the bleve index for notes with a link whose target
+// starts with targetPrefix, e.g. "ideas/" for every note linking into that folder.
+// Returns the linking notes' paths.
+func FindNotesWithLinkPrefix(index bleve.Index, targetPrefix string, pageSize int) []string {
+	prefixQuery := bleve.NewPrefixQuery(targetPrefix)
+	prefixQuery.SetField(search.FieldLinks)
+	return findNotesByLinkQuery(index, prefixQuery, pageSize)
+}
+
+func findNotesByLinkQuery(index bleve.Index, linkQuery query.Query, pageSize int) []string {
 	if index == nil {
 		return nil
 	}
 
-	termQuery := bleve.NewTermQuery(urlPath)
-	termQuery.SetField(search.FieldLinks)
-
-	searchRequest := bleve.NewSearchRequest(termQuery)
+	searchRequest := bleve.NewSearchRequest(linkQuery)
 	if pageSize > 0 {
 		searchRequest.Size = pageSize
 	} else {
@@ -142,7 +122,7 @@ func FindNotesWithLink(index bleve.Index, urlPath string, pageSize int) []string
 
 	result, err := index.Search(searchRequest)
 	if err != nil {
-		log.Printf("Error searching for notes with link %s: %v", urlPath, err)
+		log.Printf("Error searching for notes by link: %v", err)
 		return nil
 	}
 
@@ -151,45 +131,4 @@ func FindNotesWithLink(index bleve.Index, urlPath string, pageSize int) []string
 		paths = append(paths, hit.ID)
 	}
 	return paths
-}
-
-// replaceFilePathInMarkdown replaces exact URL paths in markdown links and images.
-// It matches [text](oldURLPath) and ![alt](oldURLPath) patterns and replaces
-// the URL with newURLPath. Returns the updated markdown and whether any changes were made.
-func replaceFilePathInMarkdown(markdown, oldURLPath, newURLPath string) (string, bool) {
-	updated := false
-
-	// Replace in image/video URLs: ![alt](url)
-	markdown = imageRegex.ReplaceAllStringFunc(markdown, func(match string) string {
-		submatches := imageRegex.FindStringSubmatch(match)
-		if len(submatches) < 3 {
-			return match
-		}
-		altText := submatches[1]
-		url := strings.TrimSpace(submatches[2])
-
-		if url == oldURLPath {
-			updated = true
-			return "![" + altText + "](" + newURLPath + ")"
-		}
-		return match
-	})
-
-	// Replace in link URLs: [text](url)
-	markdown = linkRegex.ReplaceAllStringFunc(markdown, func(match string) string {
-		submatches := linkRegex.FindStringSubmatch(match)
-		if len(submatches) < 3 {
-			return match
-		}
-		linkText := submatches[1]
-		url := strings.TrimSpace(submatches[2])
-
-		if url == oldURLPath {
-			updated = true
-			return "[" + linkText + "](" + newURLPath + ")"
-		}
-		return match
-	})
-
-	return markdown, updated
 }

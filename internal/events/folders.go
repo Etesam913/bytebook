@@ -4,28 +4,15 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/blevesearch/bleve/v2"
 	"github.com/blevesearch/bleve/v2/search/query"
-	"golang.org/x/sync/errgroup"
 
 	"github.com/etesam913/bytebook/internal/config"
 	"github.com/etesam913/bytebook/internal/search"
 	"github.com/etesam913/bytebook/internal/util"
-)
-
-// Regex patterns for markdown links and images
-var (
-	// Matches markdown images: ![alt text](url)
-	imageRegex = regexp.MustCompile(`!\[([^\]]*)\]\(([^)]+)\)`)
-	// Matches markdown links: [text](url)
-	linkRegex = regexp.MustCompile(`\[([^\]]+)\]\(([^)]+)\)`)
-	// Matches either a markdown image or link, capturing the leading "!" if present
-	linkOrImageRegex = regexp.MustCompile(`(!?)\[([^\]]*)\]\(([^)]+)\)`)
 )
 
 func handleFolderDeleteEvent(params EventParams, data []util.FolderDeleteEventData) {
@@ -131,7 +118,7 @@ func handleFolderRenameEvent(params EventParams, data []util.FolderRenameEventDa
 			log.Printf("Error updating pinned notes for folder rename %s -> %s: %v", oldFolderPath, newFolderPath, err)
 		}
 
-		updateMarkdownFilesForFolderRename(params.ProjectPath, oldFolderPath, newFolderPath)
+		rewriteLinksForFolderRename(params, oldFolderPath, newFolderPath)
 		renameFolderInIndex(params, oldFolderPath, newFolderPath)
 	}
 }
@@ -150,15 +137,35 @@ func renameFolderInIndex(params EventParams, oldFolderPath, newFolderPath string
 	})
 }
 
-// updateMarkdownFilesForFolderRename rewrites internal markdown URLs in notes within
-// the renamed folder and its descendants, skipping hidden directories like indexing does.
-func updateMarkdownFilesForFolderRename(projectPath, oldFolderPath, newFolderPath string) {
-	workerGroup := new(errgroup.Group)
-	workerGroup.SetLimit(util.WORKER_COUNT)
+// rewriteLinksForFolderRename updates links after a folder is renamed or moved: notes
+// inside it (links crossing the folder boundary change, links between its own notes
+// do not) and notes elsewhere that link into it.
+// It must run before the index is updated, while hits still carry the old paths.
+func rewriteLinksForFolderRename(params EventParams, oldFolderPath, newFolderPath string) {
+	oldPrefix := strings.TrimSuffix(filepath.ToSlash(oldFolderPath), "/") + "/"
+	newPrefix := strings.TrimSuffix(filepath.ToSlash(newFolderPath), "/") + "/"
+	remap := func(target string) string {
+		if rest, found := strings.CutPrefix(target, oldPrefix); found {
+			return newPrefix + rest
+		}
+		return target
+	}
 
-	newFolderPathOnDisk := filepath.Join(projectPath, "notes", newFolderPath)
+	// Keyed by current path; the value is the folder the note's links were written against.
+	sources := make(map[string]string)
+	if params.Index != nil {
+		idx := params.Index.RLock()
+		hits := FindNotesWithLinkPrefix(idx, oldPrefix, search.MAX_BULK_LOOKUP_RESULTS)
+		params.Index.RUnlock()
+		for _, hit := range hits {
+			hit = filepath.ToSlash(hit)
+			sources[remap(hit)], _ = util.SplitFolderAndFile(hit)
+		}
+	}
 
-	err := filepath.WalkDir(newFolderPathOnDisk, func(pathToFile string, entry fs.DirEntry, err error) error {
+	notesRoot := filepath.Join(params.ProjectPath, "notes")
+	newFolderOnDisk := filepath.Join(notesRoot, newFolderPath)
+	err := filepath.WalkDir(newFolderOnDisk, func(pathToFile string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			log.Printf("Error walking path %s: %v", pathToFile, err)
 			return nil
@@ -172,62 +179,19 @@ func updateMarkdownFilesForFolderRename(projectPath, oldFolderPath, newFolderPat
 		if filepath.Ext(entry.Name()) != ".md" {
 			return nil
 		}
-
-		workerGroup.Go(func() error {
-			noteContent, err := os.ReadFile(pathToFile)
-			if err != nil {
-				log.Printf("Error reading file %s: %v", pathToFile, err)
-				return err
-			}
-
-			// Updates the urls inside the note markdown
-			noteMarkdownWithNewFolderName, wasUpdated := updateFolderNameInMarkdown(
-				string(noteContent), oldFolderPath, newFolderPath,
-			)
-
-			// Only write to the file if the markdown was actually updated
-			if wasUpdated {
-				err = os.WriteFile(pathToFile, []byte(noteMarkdownWithNewFolderName), 0644)
-				if err != nil {
-					log.Printf("Error writing file %s: %v", pathToFile, err)
-					return err
-				}
-			}
-
+		relPath, err := filepath.Rel(notesRoot, pathToFile)
+		if err != nil {
+			log.Printf("Error resolving note path %s: %v", pathToFile, err)
 			return nil
-		})
+		}
+		newPath := filepath.ToSlash(relPath)
+		oldPath := oldPrefix + strings.TrimPrefix(newPath, newPrefix)
+		sources[newPath], _ = util.SplitFolderAndFile(oldPath)
 		return nil
 	})
 	if err != nil {
-		log.Printf("Error walking directory %s: %v", newFolderPathOnDisk, err)
+		log.Printf("Error walking directory %s: %v", newFolderOnDisk, err)
 	}
 
-	if err := workerGroup.Wait(); err != nil {
-		log.Printf("Error during renaming files: %v", err)
-	}
-}
-
-// updateFolderNameInMarkdown rewrites internal link and image URLs under oldFolderPath
-// to point at newFolderPath. Only URLs starting with the encoded /notes/<old>/ prefix
-// are changed. Returns the updated markdown and whether any changes were made.
-func updateFolderNameInMarkdown(markdown, oldFolderPath, newFolderPath string) (string, bool) {
-	oldPrefix := noteLinkPath(oldFolderPath) + "/"
-	newPrefix := noteLinkPath(newFolderPath) + "/"
-	updated := false
-
-	// Single pass so the [alt](url) inside ![alt](url) is not rewritten twice
-	markdown = linkOrImageRegex.ReplaceAllStringFunc(markdown, func(match string) string {
-		submatches := linkOrImageRegex.FindStringSubmatch(match)
-		bang, text, url := submatches[1], submatches[2], strings.TrimSpace(submatches[3])
-		if bang == "" && text == "" {
-			return match
-		}
-		if !strings.HasPrefix(url, oldPrefix) {
-			return match
-		}
-		updated = true
-		return bang + "[" + text + "](" + newPrefix + url[len(oldPrefix):] + ")"
-	})
-
-	return markdown, updated
+	rewriteNoteLinks(params.ProjectPath, sources, remap)
 }
