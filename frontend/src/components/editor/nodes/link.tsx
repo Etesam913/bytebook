@@ -5,8 +5,7 @@ import {
   type LexicalCommand,
   type LexicalNodeReplacement,
 } from 'lexical';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { Note } from '@/icons/page';
+import { noteIconMarkup } from '@/icons/static-markup';
 import { isInternalLink } from '@components/editor/utils/markdown/markdown-links';
 
 export const OPEN_LINK_EDITOR_COMMAND: LexicalCommand<void> = createCommand(
@@ -31,7 +30,7 @@ export class BytebookLinkNode extends LinkNode {
     const element = super.createDOM(config);
     if (isInternalLink(this.__url)) {
       element.classList.add(INTERNAL_LINK_CLASS);
-      element.insertAdjacentHTML('afterbegin', renderToStaticMarkup(<Note />));
+      element.insertAdjacentHTML('afterbegin', noteIconMarkup);
     }
     return element;
   }

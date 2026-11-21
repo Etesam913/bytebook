@@ -19,26 +19,10 @@ import type { Languages } from '@/types';
 import { useNodeInNodeSelection } from '@hooks/lexical';
 import { useEffect, useState, type WheelEvent } from 'react';
 import { languageDisplayConfig } from './language-config';
-import type { BasicSetupOptions } from '@uiw/react-codemirror';
 import {
   getLoadedLanguageExtension,
   loadLanguageExtension,
 } from './language-extensions';
-
-const codeBlockBasicSetup: BasicSetupOptions = {
-  lineNumbers: false,
-  foldGutter: false,
-  autocompletion: false,
-  completionKeymap: false,
-};
-
-const languageBasicSetup: Record<Languages, BasicSetupOptions> = {
-  python: { tabSize: languageDisplayConfig.python.tabSize },
-  go: { tabSize: languageDisplayConfig.go.tabSize },
-  javascript: { tabSize: languageDisplayConfig.javascript.tabSize },
-  java: { tabSize: languageDisplayConfig.java.tabSize },
-  text: { tabSize: languageDisplayConfig.text.tabSize },
-};
 
 let vimExtensionPromise: Promise<Extension> | null = null;
 
@@ -250,8 +234,10 @@ export function CodeMirrorEditor({
           e.stopPropagation();
         }}
         basicSetup={{
-          ...codeBlockBasicSetup,
-          ...languageBasicSetup[language],
+          tabSize: languageDisplayConfig[language].tabSize,
+          foldGutter: false,
+          autocompletion: false,
+          completionKeymap: false,
           lineNumbers: codeBlockShowLineNumbers,
         }}
       />

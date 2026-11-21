@@ -8,8 +8,13 @@ import { DialogErrorText } from '@components/dialog';
 import { AppTextField } from '@components/input';
 import { useSaveSearchMutation } from './search';
 import { useEditTagsFormMutation } from './tags';
-import { EditTagDialogChildren } from '@components/edit-tags-dialog';
 import { BookBookmark } from '@/icons/book-bookmark';
+
+const EditTagDialogChildren = lazy(() =>
+  import('@components/edit-tags-dialog').then((module) => ({
+    default: module.EditTagDialogChildren,
+  }))
+);
 
 const SettingsDialog = lazy(() =>
   import('@components/settings-dialog').then((module) => ({
@@ -133,9 +138,15 @@ export function useOpenEditTagsDialog() {
       title: 'Edit Tags',
       dialogClassName: 'w-[min(30rem,90vw)]',
       children: (errorText) => (
-        <EditTagDialogChildren filePaths={filePaths} errorText={errorText} />
+        <Suspense fallback={<Loader />}>
+          <EditTagDialogChildren filePaths={filePaths} errorText={errorText} />
+        </Suspense>
       ),
-      onSubmit: (formData) => editTags({ formData, filePaths }),
+      onSubmit: (formData) => {
+        // Cmd+Enter can submit the dialog while its tag fields are loading.
+        if (!formData.has('tag-names-to-add')) return Promise.resolve(false);
+        return editTags({ formData, filePaths });
+      },
     });
   };
 }

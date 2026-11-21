@@ -45,18 +45,6 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       tsconfigPaths: true,
-      alias: {
-        // The only server API used is renderToStaticMarkup. React's browser
-        // barrel also requires the unused streaming renderer through CJS.
-        ...(mode === 'production'
-          ? {
-              'react-dom/server': path.resolve(
-                import.meta.dirname,
-                'node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.js'
-              ),
-            }
-          : {}),
-      },
       // Ensure all wrappers/plugins share one CodeMirror module instance.
       dedupe: [
         '@codemirror/state',
@@ -67,6 +55,22 @@ export default defineConfig(({ mode }) => {
       ],
     },
     plugins: [
+      {
+        // Both consumers need SVG strings. Render them once at build time.
+        name: 'prerender-static-icons',
+        apply: 'build',
+        load: {
+          filter: { id: /\/src\/icons\/static-markup\.tsx$/ },
+          async handler() {
+            const { noteIconMarkup, treeIconSprite } =
+              await import('./src/icons/static-markup.tsx');
+            return [
+              `export const noteIconMarkup = ${JSON.stringify(noteIconMarkup)};`,
+              `export const treeIconSprite = ${JSON.stringify(treeIconSprite)};`,
+            ].join('\n');
+          },
+        },
+      },
       {
         name: 'minify-theme-bootstrap',
         apply: 'build',

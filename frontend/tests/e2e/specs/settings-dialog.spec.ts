@@ -56,7 +56,7 @@ test('changes editor settings, writes a note, and restores both after reopening'
     },
   });
   await lineHeight.fill('2.4');
-  await lineHeight.blur();
+  await dialog.getByRole('tab', { name: 'Editor', exact: true }).click();
   await expect
     .poll(
       async () => (await getMockBindingCalls(page, updateSettings)).at(-1)?.[0]

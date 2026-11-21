@@ -23,12 +23,12 @@ export default [
     name: 'Startup JS',
     path: [...startup].map((file) => `dist/${file}`),
     gzip: true,
-    limit: '469 KB',
+    limit: '419 KB',
   },
   {
     name: 'Lazy CodeMirror',
     path: codeMirror.map((file) => `dist/${file}`),
     gzip: true,
-    limit: '144 KB',
+    limit: '140 KB',
   },
 ];
