@@ -2,13 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { type JSX, useEffect } from 'react';
 import { Loader } from '@/icons/loader';
 import type { FileType } from '@components/editor/nodes/file';
-import { getFileElementTypeFromExtensionAndHead } from '@components/file/file-node';
+import { fileTypeQuery } from '@components/file/file-node';
 import { FileError } from './error';
 import { Image } from './media/image';
 import { Pdf } from './pdf';
 import { Video } from './media/video';
 import { FileDimensions } from '@components/editor/nodes/types';
-import { queryKeys } from '@utils/query-keys';
 
 function getFileUrlFromSrc(src: string): string {
   if (src.startsWith('wails://')) {
@@ -36,10 +35,7 @@ export function File({
   nodeKey: string;
   setElementType: (elementType: FileType) => void;
 }) {
-  const { data: fileType, isLoading } = useQuery({
-    queryKey: queryKeys.file(src),
-    queryFn: async () => await getFileElementTypeFromExtensionAndHead(src),
-  });
+  const { data: fileType, isLoading } = useQuery(fileTypeQuery(src));
 
   useEffect(() => {
     if (!fileType || isLoading) return;

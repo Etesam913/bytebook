@@ -1,28 +1,6 @@
 import { calculateZoomLevel } from '@lexical/utils';
 import { $getRoot, type LexicalEditor } from 'lexical';
-import { Downward, Indeterminate, Upward } from './constants';
 import { Point, Rect } from './geometry';
-
-/**
- * Remembers the last matching block index so the next search can start near
- * it instead of always from the middle.
- */
-let prevIndex = Number.POSITIVE_INFINITY;
-
-/**
- * Returns the index to begin searching from in the list of root block keys.
- * Falls back to the middle of the list when the cached index is stale.
- */
-function getCurrentIndex(keysLength: number): number {
-  if (keysLength === 0) {
-    return Number.POSITIVE_INFINITY;
-  }
-  if (prevIndex >= 0 && prevIndex < keysLength) {
-    return prevIndex;
-  }
-
-  return Math.floor(keysLength / 2);
-}
 
 /**
  * Returns the collapsed top and bottom margins for an element, accounting for
@@ -81,12 +59,24 @@ export function getBlockElement({
   noteContainer: HTMLElement;
   useEdgeAsDefault?: boolean;
 }): HTMLElement | null {
-  const editorState = editor.getEditorState();
+  // Most mouse moves already hit a descendant of the block, including nested lists and tables.
+  const root = editor.getRootElement();
+  let target = event.target instanceof Element ? event.target : null;
+  if (root && target !== root && root.contains(target)) {
+    while (target && target.parentElement !== root)
+      target = target.parentElement;
+    if (
+      target instanceof HTMLElement &&
+      !target.matches(
+        '[data-lexical-cursor], [data-lexical-decorator-boundary]'
+      )
+    ) {
+      return target;
+    }
+  }
 
-  let blockElem: HTMLElement | null = null;
   const noteContainerRect = noteContainer.getBoundingClientRect();
-
-  editorState.read(() => {
+  return editor.getEditorState().read(() => {
     const rootKeys = $getRoot().getChildrenKeys();
     if (useEdgeAsDefault) {
       const firstKey = rootKeys[0];
@@ -105,21 +95,18 @@ export function getBlockElement({
         const firstNodeZoom = calculateZoomLevel(firstNode);
         const lastNodeZoom = calculateZoomLevel(lastNode);
         if (event.y / firstNodeZoom < firstNodeRect.top) {
-          blockElem = firstNode;
+          return firstNode;
         } else if (event.y / lastNodeZoom > lastNodeRect.bottom) {
-          blockElem = lastNode;
-        }
-
-        if (blockElem) {
-          return;
+          return lastNode;
         }
       }
     }
 
-    let index = getCurrentIndex(rootKeys.length);
-    let direction = Indeterminate;
-
-    while (index >= 0 && index < rootKeys.length) {
+    // Pointer in the gutter: root blocks are laid out in vertical document order.
+    let low = 0;
+    let high = rootKeys.length - 1;
+    while (low <= high) {
+      const index = Math.floor((low + high) / 2);
       const key = rootKeys[index];
       if (key === undefined) break;
       const elem = editor.getElementByKey(key);
@@ -141,24 +128,11 @@ export function getBlockElement({
         reason: { isOnTopSide, isOnBottomSide },
       } = rect.contains(point);
 
-      if (result) {
-        blockElem = elem;
-        prevIndex = index;
-        break;
-      }
-
-      if (direction === Indeterminate) {
-        if (isOnTopSide) {
-          direction = Upward;
-        } else if (isOnBottomSide) {
-          direction = Downward;
-        } else {
-          direction = Number.POSITIVE_INFINITY;
-        }
-      }
-
-      index += direction;
+      if (result) return elem;
+      if (isOnTopSide) high = index - 1;
+      else if (isOnBottomSide) low = index + 1;
+      else break;
     }
+    return null;
   });
-  return blockElem as HTMLElement | null;
 }

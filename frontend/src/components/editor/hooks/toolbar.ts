@@ -1,11 +1,13 @@
 import { mergeRegister } from '@lexical/utils';
-import { useQuery } from '@tanstack/react-query';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { SEARCH_NOTE } from '@bindings/util/event-names';
 import {
   $getSelection,
+  $getRoot,
+  $isRangeSelection,
+  BEFORE_INPUT_COMMAND,
+  IS_APPLE_WEBKIT,
   $isNodeSelection,
-  BaseSelection,
   CAN_REDO_COMMAND,
   CAN_UNDO_COMMAND,
   CLEAR_HISTORY_COMMAND,
@@ -33,12 +35,10 @@ import {
   type SetStateAction,
   useEffect,
   useState,
+  useRef,
 } from 'react';
-import { GetNoteMarkdown } from '@bindings/services/noteservice';
 import { draggedGhostElementAtom, previousMarkdownAtom } from '../atoms';
 import type { EditorBlockTypes, FloatingDataType, Frontmatter } from '@/types';
-import { QueryError } from '@utils/query';
-import { getTransformers } from '../transformers';
 import {
   overrideClickCommand,
   overrideControlledTextInsertion,
@@ -52,74 +52,42 @@ import { parseFrontMatter } from '../utils/markdown/note-metadata';
 import { OPEN_LINK_EDITOR_COMMAND } from '../nodes/link';
 import { $openLinkEditor, updateToolbar } from '../utils/toolbar/toolbar';
 import { useCurrentWindowWailsEvent } from '@hooks/events';
-import { $convertFromMarkdownString } from '@lexical/markdown';
+import { $importNoteMarkdown } from '../utils/markdown/document';
 import type { PlaceholderLineData } from '../types';
 import { updatePlaceholderLineData } from '../utils/toolbar/placeholder-line';
 import type { FilePath } from '@utils/path';
-import { queryKeys } from '@utils/query-keys';
 
-/** Fetches a note snapshot and loads it into the editor when it changes */
-export function useNoteMarkdown({
+// Apply each fetched snapshot once, including across development effect replays.
+export function useApplyNoteMarkdown({
   editor,
   filePath,
   overflowContainerRef,
-  setCurrentSelectionFormat,
+  markdown,
   setFrontmatter,
 }: {
   editor: LexicalEditor;
   filePath: FilePath;
   overflowContainerRef: RefObject<HTMLDivElement | null>;
-  setCurrentSelectionFormat: Dispatch<SetStateAction<TextFormatType[]>>;
+  markdown: string;
   setFrontmatter: Dispatch<SetStateAction<Frontmatter>>;
 }) {
   const setPreviousMarkdown = useSetAtom(previousMarkdownAtom);
 
-  const getNoteMarkdownQuery = useQuery({
-    queryKey: queryKeys.noteMarkdown(filePath.fullPath),
-    queryFn: async () => {
-      const res = await GetNoteMarkdown(filePath.fullPath);
-      if (!res.success) {
-        throw new QueryError(
-          `Failed to get note markdown for ${filePath.fullPath}`
-        );
-      }
-      // Relative links resolve against the folder the markdown was read from.
-      return {
-        markdown: res.data ?? '',
-        folder: filePath.folder,
-      };
-    },
-  });
+  const applied = useRef<string | undefined>(undefined);
 
-  const snapshot = getNoteMarkdownQuery.data;
-
-  // The single place a fetched note is applied to the editor
   useEffect(() => {
-    if (!snapshot) return;
-    editor.setEditable(true);
-    // A different note must not share undo history
+    if (applied.current === markdown) return;
+    applied.current = markdown;
+    // A replacement snapshot starts its own undo history.
     editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
-    setPreviousMarkdown(snapshot.markdown);
+    setPreviousMarkdown({ markdown });
 
     editor.update(
       () => {
-        // Clear formatting
-        setCurrentSelectionFormat((prev) => {
-          for (const format of prev)
-            editor.dispatchCommand(FORMAT_TEXT_COMMAND, format);
-          return [];
-        });
-
-        const { frontMatter, content } = parseFrontMatter(snapshot.markdown);
+        const { frontMatter, content } = parseFrontMatter(markdown);
         setFrontmatter(frontMatter);
 
-        $convertFromMarkdownString(
-          content,
-          getTransformers(snapshot.folder),
-          undefined,
-          true,
-          false
-        );
+        $importNoteMarkdown(content, filePath.folder);
 
         overflowContainerRef.current?.scrollTo(0, 0);
       },
@@ -127,14 +95,12 @@ export function useNoteMarkdown({
     );
   }, [
     editor,
-    snapshot,
+    markdown,
+    filePath.folder,
     overflowContainerRef,
-    setCurrentSelectionFormat,
     setFrontmatter,
     setPreviousMarkdown,
   ]);
-
-  return { getNoteMarkdownQuery };
 }
 
 /**
@@ -149,7 +115,7 @@ export function useToolbarEvents({
   setCurrentBlockType,
   setCanUndo,
   setCanRedo,
-  setNoteSelection,
+  setIsNodeSelection,
   setFloatingData,
   noteContainerRef,
   setPlaceholderLineData,
@@ -161,7 +127,7 @@ export function useToolbarEvents({
   setCurrentBlockType: Dispatch<SetStateAction<EditorBlockTypes>>;
   setCanUndo: Dispatch<SetStateAction<boolean>>;
   setCanRedo: Dispatch<SetStateAction<boolean>>;
-  setNoteSelection: Dispatch<SetStateAction<BaseSelection | null>>;
+  setIsNodeSelection: Dispatch<SetStateAction<boolean>>;
   setFloatingData: Dispatch<SetStateAction<FloatingDataType>>;
   noteContainerRef: RefObject<HTMLDivElement | null>;
   setPlaceholderLineData: Dispatch<SetStateAction<PlaceholderLineData>>;
@@ -190,7 +156,7 @@ export function useToolbarEvents({
             setDisabled,
             setCurrentSelectionFormat,
             setCurrentBlockType,
-            setNoteSelection,
+            setIsNodeSelection,
             setFloatingData,
             noteContainerRef,
           });
@@ -201,6 +167,39 @@ export function useToolbarEvents({
           setPlaceholderLineData,
         });
       }),
+      editor.registerCommand(
+        BEFORE_INPUT_COMMAND,
+        (event) => {
+          // WebKit's native character insertion checks the selection against
+          // every content-visibility block. Lexical can commit an ordinary
+          // keystroke directly, leaving replacements and IME to the browser.
+          if (!IS_APPLE_WEBKIT || $getRoot().getChildrenSize() < 128)
+            return false;
+          if (event.inputType !== 'insertText' || !event.cancelable)
+            return false;
+          if (event.isComposing || editor.isComposing()) return false;
+
+          const text = event.data;
+          if (text?.length !== 1 || text === '\n') return false;
+
+          const selection = $getSelection();
+          const targetRange = event.getTargetRanges()[0];
+          if (
+            !$isRangeSelection(selection) ||
+            !selection.isCollapsed() ||
+            !targetRange?.collapsed
+          )
+            return false;
+
+          const handled = editor.dispatchCommand(
+            CONTROLLED_TEXT_INSERTION_COMMAND,
+            text
+          );
+          if (handled) event.preventDefault();
+          return handled;
+        },
+        COMMAND_PRIORITY_LOW
+      ),
       editor.registerCommand(
         CONTROLLED_TEXT_INSERTION_COMMAND,
         (e) => {
@@ -327,17 +326,7 @@ export function useToolbarEvents({
       ),
       editor.registerCommand(
         KEY_ESCAPE_COMMAND,
-        () => {
-          const selection = $getSelection();
-          if ($isNodeSelection(selection)) {
-            const node = selection.getNodes().at(0);
-            if (node) {
-              overrideEscapeKeyCommand(node.getKey());
-              return true;
-            }
-          }
-          return true;
-        },
+        overrideEscapeKeyCommand,
         COMMAND_PRIORITY_LOW
       )
     );
@@ -348,7 +337,7 @@ export function useToolbarEvents({
     setDisabled,
     setCanRedo,
     setCanUndo,
-    setNoteSelection,
+    setIsNodeSelection,
     setFloatingData,
     noteContainerRef,
     draggedGhostElement,

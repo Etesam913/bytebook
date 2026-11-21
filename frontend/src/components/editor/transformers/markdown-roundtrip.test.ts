@@ -22,6 +22,9 @@ function $findNode<T extends LexicalNode>(
 describe('markdown round trip stability', () => {
   // Every saved note goes through export -> import -> export on the next load
   const documents: Record<string, string> = {
+    'prose with blank lines and a trailing newline':
+      '  A café.  \n\n\n第二行.\n',
+    'ordered list starting with a number': '1. First\n2. Second',
     'mixed document': [
       '# Title',
       '',

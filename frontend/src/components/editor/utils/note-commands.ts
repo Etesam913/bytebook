@@ -2,7 +2,6 @@ import {
   $createNodeSelection,
   $createRangeSelectionFromDom,
   $createTextNode,
-  $getNodeByKey,
   $getSelection,
   $isDecoratorNode,
   $isElementNode,
@@ -13,7 +12,6 @@ import {
   type LexicalEditor,
   type LexicalNode,
 } from 'lexical';
-import { isDecoratorNodeSelected } from '@utils/commands';
 import { parseDraggedFile } from './drag/parse-dragged-file';
 import type { FilePayload } from '../nodes/file';
 import { $createLinkNode } from '@lexical/link';
@@ -44,7 +42,7 @@ export function setSelectionFromPointerInNoteEditor(
   domSel.addRange(range);
 
   const lexicalSel = $createRangeSelectionFromDom(domSel, editor);
-  if (!lexicalSel || !$isRangeSelection(lexicalSel)) return false;
+  if (!lexicalSel) return false;
   $setSelection(lexicalSel);
   return true;
 }
@@ -104,18 +102,12 @@ export function overrideClickCommand(e: MouseEvent) {
       ? currentSelection
       : $createNodeSelection();
   selection.add(nodeKey);
-  // Focuses the content-editable as opposed to the div container that surrounds the image. Left and right arrow keys do not work correctly when the div container is selected.
-  // document.getElementById("content-editable-editor")?.focus();
   $setSelection(selection);
   return true;
 }
 
 /** Goes in direction up the tree until it finds a valid sibling */
-function getFirstSiblingNode(
-  node: LexicalNode | undefined,
-  direction: 'up' | 'down'
-) {
-  if (!node) return null;
+function getFirstSiblingNode(node: LexicalNode, direction: 'up' | 'down') {
   let siblingNode =
     direction === 'up' ? node.getPreviousSibling() : node.getNextSibling();
   let currentNode = node;
@@ -135,16 +127,10 @@ export function overrideUpDownKeyCommand(
   event: KeyboardEvent,
   command: 'up' | 'down'
 ) {
-  const selection = $getSelection();
-  const node = selection?.getNodes().at(-1);
-  const isShiftHeldDown = event.shiftKey;
-  // You should be able to select multiple nodes when holding shift, so use the default select behavior in this case
-  if (!node || isShiftHeldDown) return true;
-  if ($isRootNode(node)) {
-    const firstChild = node.getFirstChild();
-    if (!firstChild) return true;
-    return true;
-  }
+  // Native range extension handles Shift+Arrow without enumerating selected blocks.
+  if (event.shiftKey) return true;
+  const node = $getSelection()?.getNodes().at(-1);
+  if (!node || $isRootNode(node)) return true;
   const nextNode = getFirstSiblingNode(node, command);
   let nextNodeChild: LexicalNode | null = null;
   if (nextNode && $isElementNode(nextNode)) {
@@ -178,21 +164,20 @@ export function overrideUpDownKeyCommand(
 }
 
 /** Overrides the default behavior of the escape key to select the next sibling of a selected decorator node*/
-export function overrideEscapeKeyCommand(nodeKey: string) {
-  if (isDecoratorNodeSelected(nodeKey)) {
-    const nodeElem = $getNodeByKey(nodeKey);
-    if (nodeElem) {
-      const nextElem = nodeElem.getNextSibling();
-      if ($isDecoratorNode(nextElem)) {
-        const nodeSelection = $createNodeSelection();
-        nodeSelection.add(nextElem.getKey());
-        $setSelection(nodeSelection);
-      } else {
-        nodeElem.selectNext(0, 0);
-      }
-    }
+export function overrideEscapeKeyCommand() {
+  const selection = $getSelection();
+  if (!$isNodeSelection(selection)) return true;
+  const [node] = selection.getNodes();
+  if (!node) return true;
+  const next = node.getNextSibling();
+  if ($isDecoratorNode(next)) {
+    const nextSelection = $createNodeSelection();
+    nextSelection.add(next.getKey());
+    $setSelection(nextSelection);
+  } else {
+    node.selectNext(0, 0);
   }
-  return false;
+  return true;
 }
 
 /**

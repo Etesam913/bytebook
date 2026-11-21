@@ -12,12 +12,10 @@ import { useRefState } from '../hooks/ref-state';
  */
 export function EmptyLinePlaceholderPlugin({
   noteContainerRef,
-  note,
   placeholderLineData,
   setPlaceholderLineData,
 }: {
   noteContainerRef: RefObject<HTMLDivElement | null>;
-  note: string;
   placeholderLineData: PlaceholderLineData;
   setPlaceholderLineData: Dispatch<SetStateAction<PlaceholderLineData>>;
 }) {
@@ -29,22 +27,13 @@ export function EmptyLinePlaceholderPlugin({
   } = useProjectSettingsQuery();
   const noteContainerElement = useRefState(noteContainerRef);
 
-  // Clear placeholder when the accessed note changes
-  useEffect(() => {
-    setPlaceholderLineData({
-      show: false,
-      position: { top: 0, left: 0 },
-      parentKey: null,
-    });
-  }, [note, setPlaceholderLineData]);
-
-  function updatePlaceholderPosition(parentKey?: string | null) {
-    const keyToUse = parentKey ?? placeholderLineData.parentKey;
-    if (!keyToUse || !noteContainerElement) {
+  function updatePlaceholderPosition() {
+    const { parentKey } = placeholderLineData;
+    if (!parentKey || !noteContainerElement) {
       return;
     }
 
-    const parentDOM = editor.getElementByKey(keyToUse);
+    const parentDOM = editor.getElementByKey(parentKey);
     if (!parentDOM) {
       setPlaceholderLineData((prev) => ({ ...prev, show: false }));
       return;

@@ -61,10 +61,14 @@ test.beforeEach(async ({ context }) => {
   await mockBinding(context, SAVE_NOTE_BINDING, { success: true, message: '' });
 });
 
-test('finds a note with Quick Open and opens its content', async ({ page }) => {
+test('finds a note with Quick Open and opens its content while offline', async ({
+  page,
+}) => {
   await page.goto('/');
   const dialog = await openPalette(page);
   const input = dialog.getByRole('searchbox');
+  // Deliver the browser's offline event while keeping the mocked local Wails bridge reachable.
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
 
   await input.fill('#work AND f:redis');
 

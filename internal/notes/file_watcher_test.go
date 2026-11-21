@@ -1,6 +1,7 @@
 package notes
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -436,6 +437,20 @@ func TestFileWriteContent(t *testing.T) {
 
 		require.NoError(t, err)
 		assert.JSONEq(t, `[{"filePath":"empty.md","markdown":""}]`, string(payload))
+	})
+	t.Run("large notes notify windows with the saved content hash", func(t *testing.T) {
+		project, _, root, _, _ := setupProjectFolders(t)
+		content := bytes.Repeat([]byte("prose "), 100000)
+		path := testutil.WriteFile(t, root, "large.md", content)
+		fw := newTestFileWatcher(t, project)
+
+		fw.emitFileWriteEvent(path)
+
+		require.Len(t, fw.batch.fileWrites, 1)
+		change := fw.batch.fileWrites[0]
+		assert.Empty(t, change.Markdown)
+		assert.Len(t, change.ContentHash, 64)
+		assert.Equal(t, LargeMarkdownHash(content), change.ContentHash)
 	})
 	t.Run("failed markdown read does not emit a content replacement", func(t *testing.T) {
 		projectPath, _, notesPath, _, _ := setupProjectFolders(t)

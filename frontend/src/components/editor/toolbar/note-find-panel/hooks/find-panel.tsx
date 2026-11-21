@@ -8,12 +8,12 @@ import {
   LexicalEditor,
 } from 'lexical';
 import { useEffect, useRef, useState } from 'react';
+import { clearFindHighlight, highlightMatch } from '../utils/highlight';
 import {
-  MatchData,
-  clearAllHighlights,
-  highlightMatch,
-} from '../utils/highlight';
-import { performSearch, navigateToMatch } from '../utils/find';
+  getAdjacentMatchIndex,
+  performSearch,
+  type MatchData,
+} from '../utils/find';
 
 /**
  * Manages search state and functionality for the find panel.
@@ -33,15 +33,15 @@ export function useFindPanelSearch({
   // Searches the editor for the term and highlights the first match, if any
   const handleSearch = (term: string) => {
     setSearchTerm(term);
-    clearAllHighlights(editor);
     const matches = performSearch(editor, term);
     setMatchData(matches);
     setCurrentMatchIndex(matches.length === 0 ? -1 : 0);
     const firstMatch = matches[0];
-    if (firstMatch) {
-      highlightMatch(editor, firstMatch);
-    }
+    if (firstMatch) highlightMatch(editor, firstMatch);
+    else clearFindHighlight(editor);
   };
+
+  useEffect(() => () => clearFindHighlight(editor), [editor]);
 
   // Remember the editor selection so it can be restored once the panel closes
   useEffect(() => {
@@ -53,7 +53,7 @@ export function useFindPanelSearch({
 
   // Runs after the exit animation so the selection change is not visible mid-fade
   const handleExitComplete = () => {
-    clearAllHighlights(editor);
+    clearFindHighlight(editor);
     editor.update(() => {
       const match = matchData[currentMatchIndex];
       const node = match ? $getNodeByKey(match.nodeKey) : null;
@@ -68,14 +68,16 @@ export function useFindPanelSearch({
     });
   };
 
-  const navigate = (direction: 'next' | 'previous') =>
-    navigateToMatch({
-      editor,
-      matchData,
-      currentMatchIndex,
-      setCurrentMatchIndex,
+  const navigate = (direction: 'next' | 'previous') => {
+    const index = getAdjacentMatchIndex({
+      current: currentMatchIndex,
+      total: matchData.length,
       direction,
     });
+    setCurrentMatchIndex(index);
+    const match = matchData[index];
+    if (match) highlightMatch(editor, match);
+  };
 
   return {
     searchTerm,

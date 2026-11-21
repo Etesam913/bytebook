@@ -6,7 +6,13 @@ import {
   LexicalEditor,
   TextNode,
 } from 'lexical';
-import { MatchData, clearAllHighlights, highlightMatch } from './highlight';
+export type MatchData = {
+  start: number;
+  // Inclusive offset in endNodeKey, which may differ from nodeKey.
+  end: number;
+  nodeKey: string;
+  endNodeKey: string;
+};
 
 /*
  * Performs a case-insensitive search for the given term in the editor content.
@@ -50,7 +56,6 @@ export function performSearch(
           end: endIndex - last.offset,
           nodeKey: first.node.getKey(),
           endNodeKey: last.node.getKey(),
-          format: first.node.getFormat(),
         });
         startIndex = text.indexOf(normalizedSearchTerm, startIndex + 1);
       }
@@ -72,34 +77,16 @@ export function performSearch(
   return matches;
 }
 
-/**
- * Moves the highlight to the adjacent match, wrapping around at either end.
- */
-export function navigateToMatch({
-  editor,
-  matchData,
-  currentMatchIndex,
-  setCurrentMatchIndex,
+export function getAdjacentMatchIndex({
+  current,
+  total,
   direction,
 }: {
-  editor: LexicalEditor;
-  matchData: MatchData[];
-  currentMatchIndex: number;
-  setCurrentMatchIndex: (index: number) => void;
+  current: number;
+  total: number;
   direction: 'next' | 'previous';
-}): void {
-  const total = matchData.length;
-  if (total === 0) return;
-
-  const nextIndex =
-    direction === 'next'
-      ? (currentMatchIndex + 1) % total
-      : currentMatchIndex <= 0
-        ? total - 1
-        : currentMatchIndex - 1;
-
-  clearAllHighlights(editor);
-  setCurrentMatchIndex(nextIndex);
-  const match = matchData[nextIndex];
-  if (match) highlightMatch(editor, match);
+}) {
+  if (!total) return -1;
+  if (direction === 'next') return (current + 1) % total;
+  return current <= 0 ? total - 1 : current - 1;
 }

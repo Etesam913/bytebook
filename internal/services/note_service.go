@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/etesam913/bytebook/internal/config"
+	"github.com/etesam913/bytebook/internal/notes"
 	"github.com/etesam913/bytebook/internal/notes/trash"
 	"github.com/etesam913/bytebook/internal/ui"
 	"github.com/etesam913/bytebook/internal/util"
@@ -109,7 +110,7 @@ func (n *NoteService) GetNoteMarkdown(path string) config.BackendResponseWithDat
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not read note")}
 	}
-	content, err := os.ReadFile(notePath)
+	content, err := notes.ReadMarkdown(notePath)
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not read note")}
 	}
@@ -123,10 +124,11 @@ func (n *NoteService) SetNoteMarkdown(folderName, noteTitle, markdown string) co
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not save note")}
 	}
-	if err := os.WriteFile(notePath, []byte(markdown), 0644); err != nil {
+	content := []byte(markdown)
+	if err := notes.WriteMarkdown(notePath, content); err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not save note")}
 	}
-	return config.BackendResponseWithData[string]{Success: true}
+	return config.BackendResponseWithData[string]{Success: true, Data: notes.LargeMarkdownHash(content)}
 }
 
 // AddNoteToFolder creates a new empty note with the given noteName in the specified folder.

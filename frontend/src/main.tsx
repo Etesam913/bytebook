@@ -20,6 +20,8 @@ if (!rootElem) {
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      // Desktop queries read through Wails even when the machine is offline.
+      networkMode: 'always',
       retry: false,
       refetchOnWindowFocus: false,
     },

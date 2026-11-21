@@ -1,9 +1,12 @@
+import { useNoteMarkdownQuery } from '@hooks/note-markdown';
+import { RouteFallback } from '@components/route-fallback';
+import { navigate } from 'wouter/use-browser-location';
+import { routeUrls } from '@utils/routes';
 import { useProjectSettingsQuery } from '@hooks/project-settings';
 import type { LegacyAnimationControls } from 'motion/react';
 import { CheckListPlugin } from '@lexical/react/LexicalCheckListPlugin';
-import { LexicalComposer } from '@lexical/react/LexicalComposer';
+import { LexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
-import { EditorRefPlugin } from '@lexical/react/LexicalEditorRefPlugin';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
@@ -12,19 +15,19 @@ import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { TabIndentationPlugin } from '@lexical/react/LexicalTabIndentationPlugin';
 import { TablePlugin } from '@lexical/react/LexicalTablePlugin';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { useRef, useState, type SetStateAction } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDebouncedCallback } from '@hooks/debounce';
 import {
   draggableBlockElementAtom,
   draggedGhostElementAtom,
-  editorAtom,
+  noteContainerRefAtom,
 } from './atoms';
 import { isFileMaximizedAtom } from '@/atoms';
 import type { FloatingDataType, Frontmatter } from '@/types';
 import { isTableOfContentsVisible } from '@utils/project-settings';
 import { cn } from '@utils/string-formatting';
 import { BottomBar } from './bottom-bar';
-import { editorConfig } from './editor-config';
+import { createNoteComposer } from './editor-config';
 import { NoteTitle } from './note-title';
 import { AutosaveFlush } from './plugins/autosave-flush';
 import { CodePlugin } from './plugins/code';
@@ -48,21 +51,15 @@ import { Toolbar } from './toolbar';
 import { getTransformers } from './transformers';
 import { noteHandleChange } from './utils/note-commands.ts';
 import { useAutoScrollDuringDrag } from '@hooks/draggable';
-import { useCodeCleanup } from './hooks/code';
 import { useNoteIntersectionObserver } from './hooks/intersection-observer';
 import { FilePath } from '@utils/path';
 import type { PlaceholderLineData } from './types';
 import { TableHoverActionsPlugin } from './plugins/table/table-hover-actions';
 import { TableActionMenuPlugin } from './plugins/table/table-actions-menu';
-import { usePreventBoundaryOverscrollFlicker } from '@hooks/scroll';
-// import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-// import { TreeView } from '@lexical/react/LexicalTreeView';
 
-// Inlined TreeViewPlugin
-// function InlineTreeViewPlugin() {
-//   const [editor] = useLexicalComposerContext();
-//   return <TreeView editor={editor} />;
-// }
+const LARGE_NOTE_THRESHOLD_BYTES = 512 * 1024;
+const AUTOSAVE_DELAY_MS = 150;
+const LARGE_NOTE_AUTOSAVE_DELAY_MS = 600;
 
 export function NotesEditor({
   filePath,
@@ -71,33 +68,56 @@ export function NotesEditor({
   filePath: FilePath;
   animationControls: LegacyAnimationControls;
 }) {
-  const projectSettings = useProjectSettingsQuery().data;
-  const setEditor = useSetAtom(editorAtom);
-  const autosave = useDebouncedCallback(noteHandleChange, 150);
+  const query = useNoteMarkdownQuery(filePath);
+  useEffect(() => {
+    if (query.isError) navigate(routeUrls.notFoundFallback());
+  }, [query.isError]);
 
+  if (query.data === undefined || !query.isFetchedAfterMount || query.isError) {
+    return <RouteFallback height="1.75rem" width="1.75rem" />;
+  }
+  return (
+    <LoadedNotesEditor
+      filePath={filePath}
+      animationControls={animationControls}
+      markdown={query.data}
+    />
+  );
+}
+
+function LoadedNotesEditor({
+  filePath,
+  animationControls,
+  markdown,
+}: {
+  filePath: FilePath;
+  animationControls: LegacyAnimationControls;
+  markdown: string;
+}) {
+  const projectSettings = useProjectSettingsQuery().data;
+  const setNoteContainerRef = useSetAtom(noteContainerRefAtom);
+  // UTF-8 uses at least one byte per UTF-16 code unit. Skip encoding notes already over the limit.
+  const isLargeNote =
+    markdown.length >= LARGE_NOTE_THRESHOLD_BYTES ||
+    new Blob([markdown]).size >= LARGE_NOTE_THRESHOLD_BYTES;
+  // Coalesce typing pauses before sending multi-chunk saves to the desktop bridge.
+  const autosave = useDebouncedCallback(
+    noteHandleChange,
+    isLargeNote ? LARGE_NOTE_AUTOSAVE_DELAY_MS : AUTOSAVE_DELAY_MS
+  );
+
+  const [composer] = useState(createNoteComposer);
   const noteContainerRef = useRef<HTMLDivElement | null>(null);
   const [editorAnchorElem, setEditorAnchorElem] = useState<HTMLElement | null>(
     null
   );
   const [isFileMaximized, setIsFileMaximized] = useAtom(isFileMaximizedAtom);
-  const [frontmatter, setNoteFrontmatter] = useState<Frontmatter>({});
-  const [frontmatterNotePath, setFrontmatterNotePath] = useState(
-    filePath.fullPath
-  );
-
-  function setFrontmatter(value: SetStateAction<Frontmatter>) {
-    setNoteFrontmatter(value);
-    // Reset TOC presence with the loaded metadata, which arrives after navigation.
-    setFrontmatterNotePath(filePath.fullPath);
-  }
+  const [frontmatter, setFrontmatter] = useState<Frontmatter>({});
 
   const draggedGhostElement = useAtomValue(draggedGhostElementAtom);
   // Overflow container ref is used to handle the auto-scroll during drag
   const overflowContainerRef = useRef<HTMLDivElement | null>(null);
   useAutoScrollDuringDrag(overflowContainerRef, { threshold: 80, speed: 20 });
-  usePreventBoundaryOverscrollFlicker({
-    scrollElementRef: overflowContainerRef,
-  });
   const setDraggableBlockElement = useSetAtom(draggableBlockElementAtom);
   const [floatingData, setFloatingData] = useState<FloatingDataType>({
     isOpen: false,
@@ -113,18 +133,18 @@ export function NotesEditor({
       parentKey: null,
     });
 
-  // Extract folder and note from filePath
   const folder = filePath.folder;
-  const note = filePath.noteWithoutExtension;
-
-  // Use custom hooks for code cleanup and intersection observer
-  useCodeCleanup(noteContainerRef);
-  useNoteIntersectionObserver({ folder, note, noteContainerRef });
+  useEffect(() => {
+    setNoteContainerRef(noteContainerRef);
+    return () => setNoteContainerRef(null);
+  }, [setNoteContainerRef]);
+  useNoteIntersectionObserver(noteContainerRef);
 
   return (
-    <LexicalComposer initialConfig={editorConfig}>
+    <LexicalComposerContext value={composer}>
       <div className="flex h-full min-h-0 flex-col">
         <Toolbar
+          markdown={markdown}
           overflowContainerRef={overflowContainerRef}
           noteContainerRef={noteContainerRef}
           animationControls={animationControls}
@@ -138,7 +158,7 @@ export function NotesEditor({
         <div
           ref={overflowContainerRef}
           id="note-editor-pane"
-          className="flex-1 min-h-0 overflow-y-auto flex flex-col @container"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-none flex flex-col @container"
         >
           <div
             style={{
@@ -164,18 +184,16 @@ export function NotesEditor({
                   'var(--editor-default-font-family)',
               }}
             >
-              <NoteTitle key={note} filePath={filePath} />
+              <NoteTitle filePath={filePath} />
               <ComponentPickerMenuPlugin folder={folder} />
               <FilePickerMenuPlugin />
               <EmptyLinePlaceholderPlugin
                 noteContainerRef={noteContainerRef}
-                note={note}
                 placeholderLineData={placeholderLineData}
                 setPlaceholderLineData={setPlaceholderLineData}
               />
               <HorizontalRulePlugin />
               <TableOfContentsPlugin
-                key={`table-of-contents:${frontmatterNotePath}`}
                 isVisible={isTableOfContentsVisible({
                   frontmatter,
                   projectSettings,
@@ -213,11 +231,7 @@ export function NotesEditor({
                 ignoreSelectionChange
                 onChange={(_, editor, tags) => autosave(editor, tags)}
               />
-              <AutosaveFlush
-                key={`autosave:${filePath.fullPath}`}
-                autosave={autosave}
-                filePath={filePath}
-              />
+              <AutosaveFlush autosave={autosave} filePath={filePath} />
               <MarkdownShortcutPlugin transformers={getTransformers(folder)} />
               <ListPlugin />
               <LinkPlugin />
@@ -232,11 +246,6 @@ export function NotesEditor({
                 anchorElem={editorAnchorElem ?? document.body}
               />
               <SavePlugin filePath={filePath} setFrontmatter={setFrontmatter} />
-              <EditorRefPlugin
-                editorRef={(editorRefValue) => {
-                  setEditor(editorRefValue);
-                }}
-              />
               <FilesPlugin />
               <CodePlugin />
               <DraggableBlockPlugin
@@ -246,7 +255,6 @@ export function NotesEditor({
               <FocusPlugin />
               <AutoLinkPlugin matchers={LINK_MATCHERS} />
               <LinkClickPlugin />
-              {/* <InlineTreeViewPlugin /> */}
             </div>
             <Tags filePath={filePath} />
             <LinkedMentions filePath={filePath} />
@@ -254,6 +262,6 @@ export function NotesEditor({
         </div>
         <BottomBar frontmatter={frontmatter} filePath={filePath} />
       </div>
-    </LexicalComposer>
+    </LexicalComposerContext>
   );
 }

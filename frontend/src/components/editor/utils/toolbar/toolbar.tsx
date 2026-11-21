@@ -15,6 +15,7 @@ import { INSERT_TABLE_COMMAND } from '@lexical/table';
 import { $getNearestNodeOfType } from '@lexical/utils';
 import type { UseMutationResult } from '@tanstack/react-query';
 import {
+  $caretRangeFromSelection,
   $createParagraphNode,
   $getSelection,
   $isNodeSelection,
@@ -264,8 +265,40 @@ function updateToolbarOnSelectionChange(
       }
     });
 
-    setCurrentSelectionFormat(selectionTextFormats);
+    setCurrentSelectionFormat((prev) => {
+      if (
+        prev.length === selectionTextFormats.length &&
+        prev.every((format, index) => format === selectionTextFormats[index])
+      )
+        return prev;
+      return selectionTextFormats;
+    });
   }
+}
+
+function $hasSelectedText(selection: RangeSelection) {
+  if (selection.isCollapsed()) return false;
+  // The endpoints usually contain a word. Avoid collecting thousands of nodes
+  // just to decide whether the selection can show the formatting toolbar.
+  const slices = $caretRangeFromSelection(selection).getTextSlices();
+  if (slices.some((slice) => slice && /\S/.test(slice.getTextContent())))
+    return true;
+  return /\S/.test(selection.getTextContent());
+}
+
+function getSelectionBounds(range: Range, editor: LexicalEditor) {
+  if (range.commonAncestorContainer !== editor.getRootElement())
+    return range.getBoundingClientRect();
+  // Measuring a range across blocks forces layout of every paragraph it spans.
+  // Position the toolbar on its opening line even when the selection spans pages.
+  const start = range.cloneRange();
+  start.collapse(true);
+  return start.getBoundingClientRect();
+}
+
+function closeFloatingMenu(prev: FloatingDataType): FloatingDataType {
+  if (!prev.isOpen && prev.type === null) return prev;
+  return { ...prev, isOpen: false, type: null, previousSelection: null };
 }
 
 /**
@@ -277,7 +310,7 @@ export function updateToolbar({
   setDisabled,
   setCurrentSelectionFormat,
   setCurrentBlockType,
-  setNoteSelection,
+  setIsNodeSelection,
   setFloatingData,
   noteContainerRef,
 }: {
@@ -285,23 +318,23 @@ export function updateToolbar({
   setDisabled: Dispatch<SetStateAction<boolean>>;
   setCurrentSelectionFormat: Dispatch<SetStateAction<TextFormatType[]>>;
   setCurrentBlockType: Dispatch<SetStateAction<EditorBlockTypes>>;
-  setNoteSelection: Dispatch<SetStateAction<BaseSelection | null>>;
+  setIsNodeSelection: Dispatch<SetStateAction<boolean>>;
   setFloatingData: Dispatch<SetStateAction<FloatingDataType>>;
   noteContainerRef: RefObject<HTMLDivElement | null>;
 }) {
   const selection = $getSelection();
-  setNoteSelection(selection);
+  setIsNodeSelection($isNodeSelection(selection));
 
   if ($isRangeSelection(selection)) {
     setDisabled(false);
     // Shows the text-format hover container
-    const selectionText = selection.getTextContent().trim();
-    if (selectionText.length > 0) {
+    if ($hasSelectedText(selection)) {
       const selection = window.getSelection();
       const nativeSelection = selection?.rangeCount
         ? selection.getRangeAt(0)
         : null;
-      const domRect = nativeSelection?.getBoundingClientRect();
+      const domRect =
+        nativeSelection && getSelectionBounds(nativeSelection, editor);
       if (domRect) {
         setFloatingData({
           isOpen: true,
@@ -332,12 +365,7 @@ export function updateToolbar({
           previousSelection: null,
         });
       } else {
-        setFloatingData((prev) => ({
-          ...prev,
-          isOpen: false,
-          type: null,
-          previousSelection: null,
-        }));
+        setFloatingData(closeFloatingMenu);
       }
     }
     const anchorNode = selection.anchor.getNode();
@@ -378,12 +406,7 @@ export function updateToolbar({
       );
     }
   } else if ($isNodeSelection(selection)) {
-    setFloatingData((prev) => ({
-      ...prev,
-      isOpen: false,
-      type: null,
-      previousSelection: null,
-    }));
+    setFloatingData(closeFloatingMenu);
     setDisabled(true);
   }
 }

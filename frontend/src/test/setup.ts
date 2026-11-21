@@ -14,6 +14,7 @@ Object.assign(globalThis, {
   navigator: domWindow.navigator,
   KeyboardEvent: domWindow.KeyboardEvent,
   MouseEvent: domWindow.MouseEvent,
+  MutationObserver: domWindow.MutationObserver,
   HTMLElement: domWindow.HTMLElement,
   HTMLAnchorElement: domWindow.HTMLAnchorElement,
   Node: domWindow.Node,

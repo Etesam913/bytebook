@@ -1,9 +1,23 @@
 import { ListItemNode, ListNode } from '@lexical/list';
-import type { InitialConfigType } from '@lexical/react/LexicalComposer';
+import {
+  createLexicalComposerContext,
+  type LexicalComposerContextWithEditor,
+} from '@lexical/react/LexicalComposerContext';
+import { observeEditorLayout } from './utils/grouped-layout';
 import { HorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
 import { HeadingNode, QuoteNode } from '@lexical/rich-text';
 import { TableCellNode, TableNode, TableRowNode } from '@lexical/table';
-import { type EditorThemeClasses, LineBreakNode, ParagraphNode } from 'lexical';
+import {
+  $createParagraphNode,
+  $getRoot,
+  $isRootNode,
+  createEditor,
+  type CreateEditorArgs,
+  type EditorThemeClasses,
+  HISTORY_MERGE_TAG,
+  LineBreakNode,
+  ParagraphNode,
+} from 'lexical';
 import { CodeNode } from './nodes/code';
 import { FileNode } from './nodes/file';
 import { AutoLinkNode, LinkNode } from '@lexical/link';
@@ -47,10 +61,9 @@ const theme: EditorThemeClasses = {
   },
 };
 
-export const editorConfig: InitialConfigType = {
+export const editorConfig = {
   namespace: 'note-editor',
   theme: theme,
-  // editable: false,
   onError,
   nodes: [
     HeadingNode,
@@ -70,4 +83,34 @@ export const editorConfig: InitialConfigType = {
     BytebookLinkNode,
     linkNodeReplacement,
   ],
-};
+} satisfies CreateEditorArgs;
+
+// LexicalComposer does not forward DOM rendering options. Provide the same
+// context to the existing rich-text plugins so reconciliation can place a new
+// block before WebKit measures its caret or scrolls it into view.
+export function createNoteComposer(): LexicalComposerContextWithEditor {
+  let layout: ReturnType<typeof observeEditorLayout> | undefined;
+  const editor = createEditor({
+    ...editorConfig,
+    dom: {
+      $decorateDOM(node) {
+        if ($isRootNode(node)) layout?.flush();
+      },
+    },
+  });
+  editor.registerRootListener((root) => {
+    if (!root) return;
+    layout = observeEditorLayout(root);
+    return () => {
+      layout?.disconnect();
+      layout = undefined;
+    };
+  });
+  editor.update(
+    () => {
+      $getRoot().append($createParagraphNode());
+    },
+    { tag: HISTORY_MERGE_TAG }
+  );
+  return [editor, createLexicalComposerContext(null, editorConfig.theme)];
+}

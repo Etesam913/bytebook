@@ -1,4 +1,6 @@
+import { queryOptions } from '@tanstack/react-query';
 import { IMAGE_FILE_EXTENSIONS, VIDEO_FILE_EXTENSIONS } from '@/types';
+import { queryKeys } from '@utils/query-keys';
 import type { FileType } from '../editor/nodes/file';
 
 /*
@@ -30,16 +32,20 @@ async function checkURLType(url: string) {
   }
 }
 
-/** This function checks if the file type is unknown, and if so, it makes a HEAD request to the file to determine the type.
- * This is done because the file type is not always determined by the extension alone.
- * This does make it async though
- */
-export async function getFileElementTypeFromExtensionAndHead(fileName: string) {
-  let fileType = getFileElementTypeFromExtension(fileName);
-  if (fileType === 'unknown') {
-    fileType = await checkURLType(fileName);
-  }
-  return fileType;
+function isRemoteHttpUrl(src: string) {
+  const url = URL.parse(src, document.baseURI);
+  if (!url || url.origin === window.location.origin) return false;
+  return url.protocol === 'http:' || url.protocol === 'https:';
+}
+
+export function fileTypeQuery(src: string) {
+  const type = getFileElementTypeFromExtension(src);
+  const needsRemoteHead = type === 'unknown' && isRemoteHttpUrl(src);
+  return queryOptions({
+    queryKey: queryKeys.file(src),
+    networkMode: needsRemoteHead ? 'online' : 'always',
+    queryFn: () => (type === 'unknown' ? checkURLType(src) : type),
+  });
 }
 
 /*

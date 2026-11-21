@@ -1,92 +1,45 @@
-import { $dfs } from '@lexical/utils';
-import {
-  $addUpdateTag,
-  $createRangeSelection,
-  $getNodeByKey,
-  $getRoot,
-  $isTextNode,
-  IS_HIGHLIGHT,
-  SKIP_DOM_SELECTION_TAG,
-  HISTORY_MERGE_TAG,
-  LexicalEditor,
-} from 'lexical';
+import { createDOMRange } from '@lexical/selection';
+import { $getNodeByKey, $isTextNode, type LexicalEditor } from 'lexical';
+import type { MatchData } from './find';
 
-export type MatchData = {
-  start: number;
-  // Inclusive offset in endNodeKey, which may differ from nodeKey.
-  end: number;
-  nodeKey: string;
-  endNodeKey: string;
-  format: number;
-};
+const highlightName = 'note-find-match';
 
-/*
- * Clears all highlights in the editor by removing the highlight format from all text nodes.
- */
-export function clearAllHighlights(editor: LexicalEditor): void {
-  editor.update(
-    () => {
-      // Prevents the editor from being selected and stealing focus from the find input
-      $addUpdateTag(SKIP_DOM_SELECTION_TAG);
-
-      const nodes = $dfs($getRoot());
-      nodes.forEach(({ node }) => {
-        if ($isTextNode(node) && node.hasFormat('highlight')) {
-          // Remove only highlight, preserving bold, italic, and other formats.
-          node.toggleFormat('highlight');
-        }
-      });
-    },
-    // The tag makes sure that the clearing of the highlight is not included in the history
-    { tag: HISTORY_MERGE_TAG }
-  );
+export function clearFindHighlight(editor: LexicalEditor) {
+  CSS.highlights.delete(highlightName);
+  const shadow = editor.getRootElement()?.shadowRoot;
+  shadow?.querySelector('[part~="find-match"]')?.part.remove('find-match');
 }
 
-/*
- * Highlights a search match across text nodes, splitting only its boundaries.
- * Returns the key of the first highlighted node or null if highlighting failed
- */
-export function highlightMatch(
-  editor: LexicalEditor,
-  match: MatchData
-): string | null {
-  let targetNodeKey: string | null = null;
-
-  editor.update(() => {
-    // Prevents the editor from being selected and stealing focus from the find input
-    $addUpdateTag(SKIP_DOM_SELECTION_TAG);
-
-    const startNode = $getNodeByKey(match.nodeKey);
-    const endNode = $getNodeByKey(match.endNodeKey);
-    if (!$isTextNode(startNode) || !$isTextNode(endNode)) return;
-
-    const selection = $createRangeSelection();
-    selection.setTextNodeRange(startNode, match.start, endNode, match.end + 1);
-    for (const node of selection.extract()) {
-      if (!$isTextNode(node)) continue;
-      // Keep each node's formatting when a match crosses bold/italic boundaries.
-      node.setFormat(node.getFormat() | IS_HIGHLIGHT);
-      targetNodeKey ??= node.getKey();
-    }
+export function getMatchRange(editor: LexicalEditor, match: MatchData) {
+  return editor.read(() => {
+    const start = $getNodeByKey(match.nodeKey);
+    const end = $getNodeByKey(match.endNodeKey);
+    if (!$isTextNode(start) || !$isTextNode(end)) return null;
+    return createDOMRange(editor, start, match.start, end, match.end + 1);
   });
+}
 
-  if (targetNodeKey) {
-    // Get the node again to scroll to it
-    editor.read(() => {
-      const targetNode = $getNodeByKey(targetNodeKey!);
-      if (targetNode && $isTextNode(targetNode)) {
-        if (targetNode) {
-          const editorElement = editor.getElementByKey(targetNode.getKey());
-          if (editorElement) {
-            editorElement.scrollIntoView({
-              block: 'center',
-              inline: 'nearest',
-            });
-          }
-        }
-      }
-    });
-  }
+export function highlightMatch(editor: LexicalEditor, match: MatchData) {
+  clearFindHighlight(editor);
+  const range = getMatchRange(editor, match);
+  if (!range) return;
 
-  return targetNodeKey;
+  // Paint the match without splitting text nodes, invalidating offsets or triggering autosave.
+  CSS.highlights.set(highlightName, new Highlight(range));
+  const start = range.startContainer.parentElement;
+  const block = start?.closest('.editor-content > *');
+  // WebKit needs the destination group laid out before it can measure an offscreen line.
+  block?.assignedSlot?.parentElement?.part.add('find-match');
+  start?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const pane = editor
+    .getRootElement()
+    ?.closest<HTMLElement>('#note-editor-pane');
+  if (!pane) return;
+  const bounds = range.getBoundingClientRect();
+  pane.scrollBy({
+    top:
+      bounds.top -
+      pane.getBoundingClientRect().top +
+      (bounds.height - pane.clientHeight) / 2,
+  });
 }

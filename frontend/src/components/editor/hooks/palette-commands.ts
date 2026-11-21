@@ -8,12 +8,10 @@ import { useNoteActions } from './note-actions';
 export function useNotePaletteCommands({
   filePath,
   frontmatter,
-  isReady,
   openFind,
 }: {
   filePath: FilePath;
   frontmatter: Frontmatter;
-  isReady: boolean;
   openFind: () => void;
 }) {
   const setCommands = useSetAtom(activeNoteCommandsAtom);
@@ -23,7 +21,6 @@ export function useNotePaletteCommands({
   });
 
   useEffect(() => {
-    if (!isReady) return;
     setCommands({
       path: filePath.fullPath,
       isPinned,
@@ -53,13 +50,5 @@ export function useNotePaletteCommands({
       },
     });
     return () => setCommands(null);
-  }, [
-    filePath,
-    isReady,
-    isPinned,
-    isTocVisible,
-    handleAction,
-    openFind,
-    setCommands,
-  ]);
+  }, [filePath, isPinned, isTocVisible, handleAction, openFind, setCommands]);
 }

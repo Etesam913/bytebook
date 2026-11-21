@@ -12,8 +12,8 @@ import {
 import { type Dispatch, type SetStateAction, useEffect } from 'react';
 import { useStore } from 'jotai';
 import { toast } from 'sonner';
-import { SetNoteMarkdown } from '@bindings/services/noteservice';
-import { getTransformers } from '../transformers';
+import { writeNoteMarkdown } from '@hooks/note-markdown';
+import { DEFAULT_SONNER_OPTIONS } from '@utils/general';
 import {
   replaceFrontMatter,
   parseFrontMatter,
@@ -21,7 +21,7 @@ import {
 import { previousMarkdownAtom } from '../atoms';
 import { FilePath } from '@utils/path';
 import { Frontmatter } from '@/types';
-import { $convertToMarkdownString } from '@lexical/markdown';
+import { $exportNoteMarkdown } from '../utils/markdown/document';
 import { tagQueries } from '@hooks/tags';
 
 type SaveMarkdownContentPayload =
@@ -44,16 +44,6 @@ export function SavePlugin({
   const [editor] = useLexicalComposerContext();
   const queryClient = useQueryClient();
 
-  async function saveMarkdownContent(markdownWithFrontmatter: string) {
-    const res = await SetNoteMarkdown(
-      filePath.folder,
-      filePath.noteWithoutExtension,
-      markdownWithFrontmatter
-    );
-    if (!res.success) {
-      toast.error(`Failed to save note: ${res.message}`);
-    }
-  }
   // Register a command to save markdown content
   // This effect runs once when the component mounts and sets up the command
   // The command converts the editor content to markdown, updates frontmatter,
@@ -63,16 +53,12 @@ export function SavePlugin({
       editor.registerCommand<SaveMarkdownContentPayload>(
         SAVE_MARKDOWN_CONTENT,
         (payload) => {
-          const markdown = $convertToMarkdownString(
-            getTransformers(filePath.folder),
-            undefined,
-            true
-          );
+          const markdown = $exportNoteMarkdown(filePath.folder);
 
           let frontmatterCopy = payload?.newFrontmatter;
           if (!frontmatterCopy) {
             const { frontMatter: existingFrontmatter } = parseFrontMatter(
-              store.get(previousMarkdownAtom)
+              store.get(previousMarkdownAtom).markdown
             );
             frontmatterCopy = {
               ...existingFrontmatter,
@@ -99,8 +85,20 @@ export function SavePlugin({
           );
 
           setFrontmatter(frontmatterCopy);
-          void saveMarkdownContent(markdownWithFrontmatter);
-          store.set(previousMarkdownAtom, markdownWithFrontmatter);
+          const savedHash = writeNoteMarkdown(
+            filePath,
+            markdownWithFrontmatter
+          );
+          void savedHash.catch((error: unknown) => {
+            toast.error(
+              `Failed to save note: ${String(error)}`,
+              DEFAULT_SONNER_OPTIONS
+            );
+          });
+          store.set(previousMarkdownAtom, {
+            markdown: markdownWithFrontmatter,
+            savedHash,
+          });
 
           return true;
         },

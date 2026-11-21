@@ -9,8 +9,3 @@ export const MIN_DROP_CARET_HEIGHT = 18;
 
 /** Classname of the drag-handle menu element; used to detect pointer hits. */
 export const DRAGGABLE_BLOCK_MENU_CLASSNAME = 'draggable-block-menu';
-
-/** Search direction sentinels used by the block-lookup routine. */
-export const Downward = 1;
-export const Upward = -1;
-export const Indeterminate = 0;

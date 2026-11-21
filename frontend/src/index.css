@@ -94,7 +94,8 @@ html {
 }
 
 mark,
-.text-highlight {
+.text-highlight,
+::highlight(note-find-match) {
   @apply bg-(--accent-color-highlight) text-zinc-900 dark:text-zinc-100;
 }
 
@@ -122,6 +123,18 @@ textarea,
   line-height: calc(var(--editor-font-size) * var(--editor-line-height));
   /* Avoid paint containment so floating node affordances can render outside blocks. */
   contain: layout style;
+
+  /* A single visibility check covers a group of paragraphs during selection and typing. */
+  @media screen {
+    &::part(prose-group) {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto var(--estimated-group-height);
+    }
+
+    &::part(find-match) {
+      content-visibility: visible;
+    }
+  }
 
   /* Heading line heights scale proportionally to the default 2.0 multiplier. */
   h1 {

@@ -16,6 +16,7 @@ import (
 	"github.com/blevesearch/bleve/v2/analysis/token/edgengram"
 	"github.com/blevesearch/bleve/v2/analysis/token/lowercase"
 	_ "github.com/blevesearch/bleve/v2/analysis/token/ngram"
+	"github.com/etesam913/bytebook/internal/notes"
 	"github.com/etesam913/bytebook/internal/util"
 )
 
@@ -148,7 +149,7 @@ func buildDocument(projectPath, folder, fileName string, markdown *string) (any,
 		return createAttachmentBleveDocument(projectPath, folder, fileName, filepath.Ext(fileName))
 	}
 	if markdown == nil {
-		content, err := os.ReadFile(filepath.Join(projectPath, "notes", folder, fileName))
+		content, err := notes.ReadMarkdown(filepath.Join(projectPath, "notes", folder, fileName))
 		if err != nil {
 			return nil, fmt.Errorf("read note %s: %w", filepath.Join(folder, fileName), err)
 		}

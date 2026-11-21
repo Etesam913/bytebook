@@ -78,8 +78,9 @@ type FileRenameEventData struct {
 
 // FileWriteEventData represents the data structure for file write events
 type FileWriteEventData struct {
-	FilePath string `json:"filePath"`
-	Markdown string `json:"markdown"`
+	FilePath    string `json:"filePath"`
+	Markdown    string `json:"markdown"`
+	ContentHash string `json:"contentHash,omitempty"`
 }
 
 // ContentDropEventData represents dropped OS files over a registered drop target

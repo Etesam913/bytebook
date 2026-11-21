@@ -10,7 +10,7 @@ import { AppTextField } from '@components/input';
 import { Tooltip } from '@components/tooltip';
 import { useInteractOutside } from 'react-aria/useInteractOutside';
 import { useFindPanelSearch } from './hooks/find-panel';
-import { clearAllHighlights } from './utils/highlight';
+import { clearFindHighlight } from './utils/highlight';
 
 export function NoteFindPanel({
   isSearchOpen,
@@ -21,7 +21,6 @@ export function NoteFindPanel({
 }) {
   const [editor] = useLexicalComposerContext();
   const panelRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   // Initialize search functionality
   const {
@@ -37,8 +36,9 @@ export function NoteFindPanel({
   // Clear highlights when clicking outside
   useInteractOutside({
     ref: panelRef,
+    isDisabled: !isSearchOpen,
     onInteractOutside: () => {
-      clearAllHighlights(editor);
+      clearFindHighlight(editor);
     },
   });
 
@@ -60,7 +60,6 @@ export function NoteFindPanel({
           />
 
           <AppTextField
-            ref={inputRef}
             className="flex-1"
             placeholder="Search in note..."
             value={searchTerm}

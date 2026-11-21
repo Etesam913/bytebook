@@ -2,17 +2,16 @@ import { useNotePaletteCommands } from '../hooks/palette-commands';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import type { LegacyAnimationControls } from 'motion/react';
 import { useAtom, useAtomValue } from 'jotai/react';
-import { $isNodeSelection, type TextFormatType } from 'lexical';
+import { type TextFormatType } from 'lexical';
 import {
   type Dispatch,
   type RefObject,
   type SetStateAction,
-  useEffect,
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { isFullscreenAtom, isFileMaximizedAtom } from '@/atoms';
-import { isToolbarDisabledAtom, noteSelectionAtom } from '../atoms';
+import { isToolbarDisabledAtom } from '../atoms';
 import { useAttachmentsMutation } from '@hooks/attachments';
 import { useNoteWriteEvent } from '@hooks/note-write';
 import { useCreateTableDialog } from '@hooks/table-dialog';
@@ -23,7 +22,7 @@ import { MaximizeNoteButton } from '@components/buttons/maximize-note';
 import { ToolbarButtons } from '@components/buttons/toolbar';
 import { Dropdown } from '@components/dropdown';
 import {
-  useNoteMarkdown,
+  useApplyNoteMarkdown,
   useSearchNoteEvent,
   useToolbarEvents,
 } from '../hooks/toolbar';
@@ -37,11 +36,10 @@ import { SettingsDropdown } from './settings-dropdown';
 import type { PlaceholderLineData } from '../types';
 import { NoteFindPanel } from './note-find-panel/index';
 import { useToggleSidebarEvent } from '@hooks/file-maximize';
-import { routeUrls } from '@utils/routes';
-import { navigate } from 'wouter/use-browser-location';
 
 export function Toolbar({
   filePath,
+  markdown,
   floatingData,
   setFloatingData,
   noteContainerRef,
@@ -52,6 +50,7 @@ export function Toolbar({
   setPlaceholderLineData,
 }: {
   filePath: FilePath;
+  markdown: string;
   floatingData: FloatingDataType;
   setFloatingData: Dispatch<SetStateAction<FloatingDataType>>;
   animationControls: LegacyAnimationControls;
@@ -71,11 +70,10 @@ export function Toolbar({
   >([]);
 
   const isFileMaximized = useAtomValue(isFileMaximizedAtom);
-  const [noteSelection, setNoteSelection] = useAtom(noteSelectionAtom);
+  const [isNodeSelection, setIsNodeSelection] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
 
-  const isNodeSelection = $isNodeSelection(noteSelection);
   const { insertAttachmentsMutation } = useAttachmentsMutation({
     folder: filePath.folder,
     editor,
@@ -86,18 +84,17 @@ export function Toolbar({
   const [isSearchOpen, setIsSearchOpen] = useSearchNoteEvent();
   const noteContainerElement = useRefState(noteContainerRef);
 
-  const { getNoteMarkdownQuery } = useNoteMarkdown({
+  useApplyNoteMarkdown({
     editor,
     filePath,
     overflowContainerRef,
-    setCurrentSelectionFormat,
+    markdown,
     setFrontmatter,
   });
 
   useNotePaletteCommands({
     filePath,
     frontmatter,
-    isReady: getNoteMarkdownQuery.isSuccess && !getNoteMarkdownQuery.isFetching,
     openFind: () => {
       setIsSearchOpen(true);
       document.getElementById('note-find-input')?.focus();
@@ -111,7 +108,7 @@ export function Toolbar({
     setCurrentBlockType,
     setCanUndo,
     setCanRedo,
-    setNoteSelection,
+    setIsNodeSelection,
     setFloatingData,
     noteContainerRef,
     setPlaceholderLineData,
@@ -144,13 +141,6 @@ export function Toolbar({
       )
     : null;
 
-  // If the note markdown fails to load, navigate to the not found fallback route
-  useEffect(() => {
-    if (getNoteMarkdownQuery.isError) {
-      navigate(routeUrls.notFoundFallback());
-    }
-  }, [getNoteMarkdownQuery.isError]);
-
   return (
     <>
       {FloatingPlugin}
@@ -160,9 +150,7 @@ export function Toolbar({
           isFileMaximized && !isFullscreen && 'pl-[100px]'
         )}
       >
-        {/* Keyed per note so a stale term and match list never carry over */}
         <NoteFindPanel
-          key={filePath.fullPath}
           isSearchOpen={isSearchOpen}
           setIsSearchOpen={setIsSearchOpen}
         />

@@ -7,8 +7,7 @@ import {
   $getRoot,
   createEditor,
 } from 'lexical';
-import { navigateToMatch, performSearch } from './find';
-import { highlightMatch } from './highlight';
+import { getAdjacentMatchIndex, performSearch } from './find';
 
 function createTextEditor(text: string) {
   const editor = createEditor({
@@ -151,106 +150,14 @@ describe('performSearch', () => {
   });
 });
 
-describe('navigateToMatch', () => {
-  it.each(['next', 'previous'] as const)(
-    'moves %s between cross-node matches after clearing the old highlight',
-    (direction) => {
-      const editor = createEditor({
-        onError: (error) => {
-          throw error;
-        },
-      });
-      editor.update(
-        () => {
-          $getRoot().append(
-            $createParagraphNode().append(
-              $createTextNode('hel'),
-              $createTextNode('lo hel').toggleFormat('bold'),
-              $createTextNode('lo')
-            )
-          );
-        },
-        { discrete: true }
-      );
-      const matchData = performSearch(editor, 'hello');
-      expect(matchData).toHaveLength(2);
-      const current = direction === 'next' ? 1 : 0;
-      assert(matchData[current]);
-      highlightMatch(editor, matchData[current]);
-      let selectedIndex: number = current;
-
-      navigateToMatch({
-        editor,
-        matchData,
-        currentMatchIndex: current,
-        setCurrentMatchIndex: (index) => {
-          selectedIndex = index;
-        },
-        direction,
-      });
-
-      expect(selectedIndex).toBe(direction === 'next' ? 0 : 1);
-      editor.read(() => {
-        expect(
-          $getRoot()
-            .getAllTextNodes()
-            .map((node) => ({
-              text: node.getTextContent(),
-              highlighted: node.hasFormat('highlight'),
-            }))
-        ).toEqual(
-          direction === 'next'
-            ? [
-                { text: 'hel', highlighted: true },
-                { text: 'lo', highlighted: true },
-                { text: ' hel', highlighted: false },
-                { text: 'lo', highlighted: false },
-              ]
-            : [
-                { text: 'hel', highlighted: false },
-                { text: 'lo ', highlighted: false },
-                { text: 'hel', highlighted: true },
-                { text: 'lo', highlighted: true },
-              ]
-        );
-      });
-    }
-  );
-
+describe('getAdjacentMatchIndex', () => {
   it.each([
-    { direction: 'next' as const, current: 1, expected: 0, text: 'first' },
-    { direction: 'previous' as const, current: 0, expected: 1, text: 'second' },
-  ])(
-    'wraps when moving $direction past the boundary',
-    ({ direction, current, expected, text }) => {
-      const editor = createTextEditor('first second');
-      const matchData = [
-        ...performSearch(editor, 'first'),
-        ...performSearch(editor, 'second'),
-      ];
-      assert(matchData[current]);
-      highlightMatch(editor, matchData[current]);
-      let selectedIndex: number = current;
-
-      navigateToMatch({
-        editor,
-        matchData,
-        currentMatchIndex: current,
-        setCurrentMatchIndex: (index) => {
-          selectedIndex = index;
-        },
-        direction,
-      });
-
-      expect(selectedIndex).toBe(expected);
-      editor.read(() => {
-        expect(
-          $getRoot()
-            .getAllTextNodes()
-            .filter((node) => node.hasFormat('highlight'))
-            .map((node) => node.getTextContent())
-        ).toEqual([text]);
-      });
-    }
-  );
+    { current: 71, total: 1785, direction: 'next' as const, expected: 72 },
+    { current: 71, total: 1785, direction: 'previous' as const, expected: 70 },
+    { current: 1, total: 2, direction: 'next' as const, expected: 0 },
+    { current: 0, total: 2, direction: 'previous' as const, expected: 1 },
+    { current: -1, total: 0, direction: 'next' as const, expected: -1 },
+  ])('moves $direction from $current of $total', ({ expected, ...search }) => {
+    expect(getAdjacentMatchIndex(search)).toBe(expected);
+  });
 });

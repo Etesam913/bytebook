@@ -55,9 +55,7 @@ export function useDraggableBlock(
     if (!noteContainerRef?.current) return;
     const noteContainerValue = noteContainerRef.current;
     function handleMouseMove(e: MouseEvent) {
-      if (!noteContainerValue) {
-        return;
-      }
+      if (e.buttons !== 0) return;
       const target = e.target;
 
       if (!(target instanceof HTMLElement)) return;
@@ -75,22 +73,16 @@ export function useDraggableBlock(
       setDraggableBlockElement(null);
     }
 
-    noteContainerRef.current.addEventListener('mousemove', handleMouseMove);
-    noteContainerRef.current.addEventListener('mouseleave', handleMouseLeave);
+    noteContainerValue.addEventListener('mousemove', handleMouseMove);
+    noteContainerValue.addEventListener('mouseleave', handleMouseLeave);
 
     return () => {
-      noteContainerRef?.current?.removeEventListener(
-        'mousemove',
-        handleMouseMove
-      );
-      noteContainerRef?.current?.removeEventListener(
-        'mouseleave',
-        handleMouseLeave
-      );
+      noteContainerValue.removeEventListener('mousemove', handleMouseMove);
+      noteContainerValue.removeEventListener('mouseleave', handleMouseLeave);
     };
   }, [noteContainerRef]);
 
-  return { draggableBlockElement, setDraggableBlockElement };
+  return draggableBlockElement;
 }
 
 // ---------------------------------------------------------------------------

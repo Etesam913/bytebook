@@ -300,14 +300,17 @@ func (fw *FileWatcher) emitFileWriteEvent(filePath string) {
 	eventData := util.FileWriteEventData{FilePath: fw.pathFromNotes(filePath)}
 
 	if filepath.Ext(filePath) == ".md" {
-		content, err := os.ReadFile(filePath)
+		content, err := ReadMarkdown(filePath)
 		if err != nil {
 			// A failed read is not an empty note. Allow a later event to retry.
 			fw.clearFileState(filePath)
 			log.Printf("Error reading changed note %s: %v", filePath, err)
 			return
 		}
-		eventData.Markdown = string(content)
+		eventData.ContentHash = LargeMarkdownHash(content)
+		if eventData.ContentHash == "" {
+			eventData.Markdown = string(content)
+		}
 	}
 
 	fw.batch.fileWrites = append(fw.batch.fileWrites, eventData)

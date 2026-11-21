@@ -44,7 +44,7 @@ export function DraggableBlockPlugin({
   filePath: FilePath;
 }) {
   const [editor] = useLexicalComposerContext();
-  const { draggableBlockElement } = useDraggableBlock(overflowContainerRef);
+  const draggableBlockElement = useDraggableBlock(overflowContainerRef);
   const noteContainerRef = useAtomValue(noteContainerRefAtom);
   const noteContainerElement = useRefState(noteContainerRef);
 

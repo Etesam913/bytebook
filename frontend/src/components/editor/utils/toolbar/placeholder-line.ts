@@ -11,21 +11,11 @@ function getLineParentNodeFromSelection(selection: RangeSelection) {
 }
 
 function isValidEmptyParagraph(parentNode: ElementNode): boolean {
-  const isParagraph = parentNode && $isParagraphNode(parentNode);
-  const isInsideTable = isParagraph && $isNodeInsideTable(parentNode);
-  if (!isParagraph || isInsideTable) return false;
-
-  // Check for child nodes (should be empty)
-  if (typeof parentNode.getChildren === 'function') {
-    const children = parentNode.getChildren();
-    if (children.length > 0) return false;
-  }
-
-  // Check for text content (should be empty)
-  const textContent = parentNode.getTextContent();
-  if (textContent.length > 0) return false;
-
-  return true;
+  if (!$isParagraphNode(parentNode) || $isNodeInsideTable(parentNode))
+    return false;
+  return (
+    parentNode.getChildrenSize() === 0 && parentNode.getTextContent() === ''
+  );
 }
 
 // Get the element's position relative to its container
@@ -41,10 +31,9 @@ function getRelativePosition(element: HTMLElement, container: HTMLElement) {
 function hidePlaceholder(
   setPlaceholderLineData: Dispatch<SetStateAction<PlaceholderLineData>>
 ) {
-  setPlaceholderLineData({
-    show: false,
-    position: { top: 0, left: 0 },
-    parentKey: null,
+  setPlaceholderLineData((prev) => {
+    if (!prev.show) return prev;
+    return { show: false, position: { top: 0, left: 0 }, parentKey: null };
   });
 }
 

@@ -246,7 +246,7 @@ func GetTagsFromNote(projectPath string, folderAndNoteName string) ([]string, bo
 	noteFilePath := filepath.Join(projectPath, "notes", folderAndNoteName)
 
 	// Read the file content
-	content, err := os.ReadFile(noteFilePath)
+	content, err := ReadMarkdown(noteFilePath)
 	if err != nil {
 		return []string{}, false, err
 	}
@@ -265,6 +265,8 @@ func AddTagsToNote(projectPath string, folderAndNoteName string, newTags []strin
 	noteFilePath := filepath.Join(projectPath, "notes", folderAndNoteName)
 
 	// Read the existing file content
+	markdownIO.Lock()
+	defer markdownIO.Unlock()
 	content, err := os.ReadFile(noteFilePath)
 	if err != nil {
 		return nil, err
@@ -292,6 +294,8 @@ func DeleteTagsFromNote(projectPath string, folderAndNoteName string, tagsToDele
 	// Construct the full file path
 	noteFilePath := filepath.Join(projectPath, "notes", folderAndNoteName)
 
+	markdownIO.Lock()
+	defer markdownIO.Unlock()
 	content, err := os.ReadFile(noteFilePath)
 	if err != nil {
 		return nil, err

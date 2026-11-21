@@ -84,6 +84,7 @@ export function NoteRenderer({ filePath }: { filePath: FilePath }) {
           }
         >
           <NotesEditor
+            key={filePath.fullPath}
             filePath={filePath}
             animationControls={animationControls}
           />
