@@ -10,7 +10,6 @@ export default defineConfig([
     'node_modules/',
     'bindings/',
     'dist/',
-    '.bun-dev-dist/',
     'src/assets/',
     'test-results/',
     'playwright-report/',

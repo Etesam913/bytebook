@@ -32,7 +32,7 @@
       "@utils/*": ["./src/utils/*"]
     }
   },
-  "include": ["./src", "./scripts"],
+  "include": ["./src", "./vite.config.ts"],
   // eventdata.d.ts augments @wailsio/runtime's Events.CustomEvents with the
   // payload types of all registered backend events; "files" bypasses the
   // "bindings" exclude below so the augmentation is always loaded.

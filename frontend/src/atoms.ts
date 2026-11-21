@@ -12,6 +12,7 @@ import {
   createFolderPath,
 } from '@utils/path';
 import { logger } from '@utils/logging';
+import { type AuthUser, loadFirebaseAuth } from '@utils/auth';
 import { isRecord, isStringArray, readStoredJson } from '@utils/validation';
 
 /**
@@ -29,7 +30,7 @@ function atomWithLogging<T>(name: string, initialValue: T) {
         typeof update === 'function'
           ? (update as (prev: T) => T)(prev)
           : update;
-      if (import.meta.env?.DEV) logger.state(name, { prev, next: newValue });
+      if (import.meta.env.DEV) logger.state(name, { prev, next: newValue });
       set(baseAtom, newValue);
     }
   );
@@ -104,6 +105,20 @@ export const isFileMaximizedAtom = atom<boolean>(false);
 
 // Tracks whether the application window is in native fullscreen mode.
 export const isFullscreenAtom = atom<boolean>(false);
+
+// Holds the signed-in Identity Platform user; undefined until the persisted session is restored.
+export const authUserAtom = atom<AuthUser | null | undefined>(undefined);
+authUserAtom.onMount = (setAuthUser) => {
+  let unsubscribe: (() => void) | undefined;
+  let isUnmounted = false;
+  void loadFirebaseAuth().then(({ subscribeToAuthUser }) => {
+    if (!isUnmounted) unsubscribe = subscribeToAuthUser(setAuthUser);
+  });
+  return () => {
+    isUnmounted = true;
+    unsubscribe?.();
+  };
+};
 
 // Holds the state for the global modal dialog, including its title, content, and submit handler.
 export const dialogDataAtom = atom<DialogDataType>({

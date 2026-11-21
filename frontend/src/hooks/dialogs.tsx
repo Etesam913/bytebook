@@ -9,10 +9,22 @@ import { AppTextField } from '@components/input';
 import { useSaveSearchMutation } from './search';
 import { useEditTagsFormMutation } from './tags';
 import { BookBookmark } from '@/icons/book-bookmark';
+import {
+  AUTH_DIALOG_TITLES,
+  getAuthErrorMessage,
+  loadFirebaseAuth,
+  validateCredentials,
+} from '@utils/auth';
 
 const EditTagDialogChildren = lazy(() =>
   import('@components/edit-tags-dialog').then((module) => ({
     default: module.EditTagDialogChildren,
+  }))
+);
+
+const AuthDialogChildren = lazy(() =>
+  import('@components/auth-dialog').then((module) => ({
+    default: module.AuthDialogChildren,
   }))
 );
 
@@ -120,6 +132,59 @@ export function useOpenSettingsDialog() {
         </Suspense>
       ),
       onSubmit: () => Promise.resolve(true),
+    });
+}
+
+// Opens the log in / sign up dialog backed by GCP Identity Platform.
+export function useOpenAuthDialog() {
+  const setDialogData = useSetAtom(dialogDataAtom);
+  return () =>
+    setDialogData({
+      isOpen: true,
+      isPending: false,
+      title: AUTH_DIALOG_TITLES['log-in'],
+      dialogClassName: 'w-[min(28rem,90vw)]',
+      children: (errorText, isPending) => (
+        <Suspense
+          fallback={
+            <div className="flex h-48 items-center justify-center">
+              <Loader />
+            </div>
+          }
+        >
+          <AuthDialogChildren errorText={errorText} isPending={isPending} />
+        </Suspense>
+      ),
+      onSubmit: async (formData, setErrorText) => {
+        const readField = (name: string) => {
+          const value = formData.get(name);
+          return typeof value === 'string' ? value : '';
+        };
+        const mode =
+          readField('auth-mode') === 'sign-up' ? 'sign-up' : 'log-in';
+        const email = readField('email').trim();
+        const password = readField('password');
+
+        const validationError = validateCredentials({
+          mode,
+          email,
+          password,
+          confirmPassword: readField('confirm-password'),
+        });
+        if (validationError) {
+          setErrorText(validationError);
+          return false;
+        }
+
+        try {
+          const { signIn, signUp } = await loadFirebaseAuth();
+          await (mode === 'sign-up' ? signUp : signIn)(email, password);
+          return true;
+        } catch (error) {
+          setErrorText(getAuthErrorMessage(error));
+          return false;
+        }
+      },
     });
 }
 

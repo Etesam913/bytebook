@@ -40,6 +40,9 @@ interface CheckTask {
   failOnStdout?: boolean;
 }
 
+// Explicit patterns: "./..." also walks frontend/, racing Playwright's test-results cleanup.
+const goPackages = [".", "./internal/...", "./scripts/..."];
+
 // Check if gotestsum is installed for pretty backend test output
 const hasGotestsum = Bun.which("gotestsum") !== null;
 
@@ -106,14 +109,14 @@ const allTasks: CheckTask[] = [
     name: "Dead Code (Go deadcode)",
     category: "backend",
     // Include test programs so shared test fixtures count as reachable.
-    cmd: ["deadcode", "-test", "./..."],
+    cmd: ["deadcode", "-test", ...goPackages],
     failOnStdout: true,
   },
   {
     id: "be:vet",
     name: "Vet (Go vet)",
     category: "backend",
-    cmd: ["go", "vet", "./..."],
+    cmd: ["go", "vet", ...goPackages],
   },
   {
     id: "be:test",

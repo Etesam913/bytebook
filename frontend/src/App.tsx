@@ -92,7 +92,7 @@ function App() {
         <CommandPalette />
         <LoadingModal />
         <Toaster richColors theme="system" />
-        {import.meta.env?.DEV && !isE2ETestEnvironment() && <RouteDebugView />}
+        {import.meta.env.DEV && !isE2ETestEnvironment() && <RouteDebugView />}
         <div className={isFileMaximized ? 'hidden' : 'contents'}>
           <FileSidebar />
         </div>

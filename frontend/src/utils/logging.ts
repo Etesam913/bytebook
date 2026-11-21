@@ -15,7 +15,7 @@ type LogLevel = keyof typeof LOG_STYLES;
  * Objects are logged separately to allow browser's native expansion.
  */
 function logWithStyle(level: LogLevel, message: string, args: unknown[]): void {
-  if (!import.meta.env?.DEV) return;
+  if (!import.meta.env.DEV) return;
   const style = LOG_STYLES[level];
   console.log(`%c ${level} %c ${message}`, style, 'color: inherit;', ...args);
 }

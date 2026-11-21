@@ -21,8 +21,8 @@ export default defineConfig({
     // pre-generated bindings. Starting `wails3 dev` races background Vite boot
     // against a second binding generation pass on fresh CI runners.
     command: production
-      ? `bun run dev:internal -- --preview --port ${port}`
-      : `bun run dev:internal -- --mode e2e --port ${port}`,
+      ? `bunx vite preview --host 127.0.0.1 --port ${port} --strictPort`
+      : `bun run dev:internal -- --mode e2e --port ${port} --strictPort`,
     url: baseURL,
     // Always start the E2E configuration instead of reusing an ordinary dev server.
     reuseExistingServer: false,

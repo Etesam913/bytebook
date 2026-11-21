@@ -56,15 +56,27 @@ export function Dialog() {
 
   const closeDialog = () => {
     dialogData.onClose?.();
-    setDialogData({
-      isOpen: false,
-      onSubmit: null,
-      title: '',
-      children: null,
-      isPending: false,
-    });
+    // Keep the title and children so the dialog isn't empty during its exit animation.
+    setDialogData((prev) => ({ ...prev, isOpen: false, isPending: false }));
     setErrorText('');
     setSidebarSelection((prev) => ({ ...prev, selections: new Set() }));
+  };
+
+  const submitForm = async (formData: FormData) => {
+    if (!dialogData.onSubmit) return;
+
+    setErrorText('');
+    setDialogData((prev) => ({ ...prev, isPending: true }));
+    try {
+      const result = await dialogData.onSubmit(formData, setErrorText);
+      if (result) closeDialog();
+    } catch (error) {
+      setErrorText(
+        error instanceof Error ? error.message : 'An unknown error occurred'
+      );
+    } finally {
+      setDialogData((prev) => ({ ...prev, isPending: false }));
+    }
   };
 
   return (
@@ -87,26 +99,10 @@ export function Dialog() {
           >
             <Form
               ref={formRef}
-              action={async (formData) => {
-                if (!dialogData.onSubmit) return;
-
-                setErrorText('');
-                setDialogData((prev) => ({ ...prev, isPending: true }));
-                try {
-                  const result = await dialogData.onSubmit(
-                    formData,
-                    setErrorText
-                  );
-                  if (result) closeDialog();
-                } catch (error) {
-                  setErrorText(
-                    error instanceof Error
-                      ? error.message
-                      : 'An unknown error occurred'
-                  );
-                } finally {
-                  setDialogData((prev) => ({ ...prev, isPending: false }));
-                }
+              // onSubmit, not action: React resets the form after an action, wiping fields on a failed submit.
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitForm(new FormData(e.currentTarget));
               }}
               className={cn(
                 'bg-zinc-50 dark:bg-zinc-800 py-3 w-[min(368px,90vw)] rounded-xl shadow-2xl border-[1.25px] border-zinc-300 dark:border-zinc-700 max-h-11/12 flex flex-col relative',
