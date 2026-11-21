@@ -41,7 +41,8 @@ export function parseDraggedFile(fileUrl: string): DraggedFileResult {
     }
     return {
       type: 'folder',
-      url: `${WAILS_URL}${folderPath.encodedFolderUrl}`,
+      // Folder links keep their trailing slash so they render with a folder icon.
+      url: `${WAILS_URL}${folderPath.encodedFolderUrl}/`,
       title: folderPath.folder,
     };
   }

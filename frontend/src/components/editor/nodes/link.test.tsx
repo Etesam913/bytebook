@@ -50,6 +50,17 @@ describe('BytebookLinkNode', () => {
     expect(dom.querySelector('svg')).not.toBeNull();
   });
 
+  it('renders folder links with a folder icon instead of a page icon', () => {
+    const editor = createTestEditor();
+    const note = renderLink(editor, 'wails:/notes/Folder/Note.md');
+    const folder = renderLink(editor, 'wails:/notes/Folder/');
+    expect(folder.classList.contains('link-internal')).toBe(true);
+    expect(folder.querySelector('svg')).not.toBeNull();
+    expect(folder.querySelector('svg')!.outerHTML).not.toBe(
+      note.querySelector('svg')!.outerHTML
+    );
+  });
+
   it('sanitizes external links like upstream and skips the icon', () => {
     const editor = createTestEditor();
     expect(renderLink(editor, 'javascript:alert(1)').getAttribute('href')).toBe(

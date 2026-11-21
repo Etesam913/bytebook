@@ -48,12 +48,16 @@ export function prerenderStaticIcons(): BunPlugin {
         { filter: /\/src\/icons\/static-markup\.tsx$/ },
         async (args) => {
           if (path.resolve(args.path) !== targetPath) return undefined;
-          const { noteIconMarkup, treeIconSprite } = (await import(
-            targetPath
-          )) as { noteIconMarkup: string; treeIconSprite: string };
+          const { noteIconMarkup, folderIconMarkup, treeIconSprite } =
+            (await import(targetPath)) as {
+              noteIconMarkup: string;
+              folderIconMarkup: string;
+              treeIconSprite: string;
+            };
           return {
             contents: [
               `export const noteIconMarkup = ${JSON.stringify(noteIconMarkup)};`,
+              `export const folderIconMarkup = ${JSON.stringify(folderIconMarkup)};`,
               `export const treeIconSprite = ${JSON.stringify(treeIconSprite)};`,
             ].join('\n'),
             loader: 'js',

@@ -5,11 +5,11 @@ import { parseDraggedFile } from './parse-dragged-file';
 
 describe('parseDraggedFile', () => {
   it.each([
-    { path: 'v1.0/', title: 'v1.0', url: 'wails:/notes/v1.0' },
+    { path: 'v1.0/', title: 'v1.0', url: 'wails:/notes/v1.0/' },
     {
       path: 'projects/release, notes/',
       title: 'release, notes',
-      url: 'wails:/notes/projects/release%2C%20notes',
+      url: 'wails:/notes/projects/release%2C%20notes/',
     },
   ])('recognizes $path as a folder', ({ path, title, url }) => {
     const payload = buildFileTreeDragPayload([path]);
@@ -66,7 +66,7 @@ describe('parseDraggedFile', () => {
       {
         type: 'folder',
         title: 'v1.0, drafts',
-        url: 'wails:/notes/v1.0%2C%20drafts',
+        url: 'wails:/notes/v1.0%2C%20drafts/',
       },
       {
         type: 'markdown',

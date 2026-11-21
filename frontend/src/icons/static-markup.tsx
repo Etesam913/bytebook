@@ -6,6 +6,7 @@ import { ImageIcon } from './image.tsx';
 import { VideoIcon } from './video.tsx';
 
 export const noteIconMarkup = renderToStaticMarkup(<Note />);
+export const folderIconMarkup = renderToStaticMarkup(<Folder />);
 
 export const treeIconSprite = renderToStaticMarkup(
   <svg

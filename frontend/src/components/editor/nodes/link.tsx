@@ -5,7 +5,7 @@ import {
   type LexicalCommand,
   type LexicalNodeReplacement,
 } from 'lexical';
-import { noteIconMarkup } from '@/icons/static-markup';
+import { folderIconMarkup, noteIconMarkup } from '@/icons/static-markup';
 import { isInternalLink } from '@components/editor/utils/markdown/markdown-links';
 
 export const OPEN_LINK_EDITOR_COMMAND: LexicalCommand<void> = createCommand(
@@ -30,7 +30,10 @@ export class BytebookLinkNode extends LinkNode {
     const element = super.createDOM(config);
     if (isInternalLink(this.__url)) {
       element.classList.add(INTERNAL_LINK_CLASS);
-      element.insertAdjacentHTML('afterbegin', noteIconMarkup);
+      const iconMarkup = isInternalFolderLink(this.__url)
+        ? folderIconMarkup
+        : noteIconMarkup;
+      element.insertAdjacentHTML('afterbegin', iconMarkup);
     }
     return element;
   }
@@ -48,6 +51,11 @@ export class BytebookLinkNode extends LinkNode {
 }
 
 const INTERNAL_LINK_CLASS = 'link-internal';
+
+// Folder links carry a trailing slash before any #fragment.
+function isInternalFolderLink(url: string) {
+  return (url.split('#', 1)[0] ?? '').endsWith('/');
+}
 
 export const linkNodeReplacement: LexicalNodeReplacement = {
   replace: LinkNode,
