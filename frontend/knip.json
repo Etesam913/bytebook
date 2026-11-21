@@ -1,6 +1,15 @@
 {
   "$schema": "https://raw.githubusercontent.com/webpro/knip/main/website/static/knip.schema.json",
-  "entry": ["src/index.css", "bunfig.toml", "public/theme-init.js"],
+  "entry": [
+    "src/main.tsx!",
+    "src/index.css!",
+    "bunfig.toml",
+    "public/theme-init.js!",
+    "scripts/build.ts",
+    "scripts/dev.ts",
+    "scripts/wails-plugin.ts",
+    "scripts/dedupe-plugin.ts"
+  ],
   "ignoreFiles": [
     "tests/e2e/wait-for-app.ts",
     "tests/e2e/utils/editor.ts",
@@ -12,7 +21,8 @@
     "tests/e2e/utils/wails-events.ts",
     "src/test/setup.ts",
     "src/components/editor/transformers/test-utils.ts",
-    "tests/typecheck/**"
+    "tests/typecheck/**",
+    "scripts/plugins.ts"
   ],
   "ignoreExportsUsedInFile": true
 }

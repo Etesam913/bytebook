@@ -6,10 +6,9 @@
   "scripts": {
     "dev": "bun run dev:clear-port && cd .. && wails3 dev -config ./build/config.yml --port 5173",
     "dev:clear-port": "lsof -tiTCP:5173 -sTCP:LISTEN | while read -r pid; do kill \"$pid\"; done",
-    "dev:internal": "vite",
+    "dev:internal": "bun run scripts/dev.ts",
     "e2e:prepare": "cd .. && wails3 generate bindings ./internal/... && go run ./scripts/generate-events",
-    "build": "vite build --mode production",
-    "build:analyze": "VITE_ANALYZE=true vite build --mode production",
+    "build": "bun run scripts/build.ts",
     "test:unit": "bun test",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
     "test:e2e:ci": "bun run e2e:prepare && playwright test -c tests/e2e/playwright.config.ts",
@@ -67,7 +66,6 @@
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.64.1",
     "@size-limit/file": "^12.1.0",
-    "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^6.10.0",
     "@types/bun": "^1.4.4",
     "@types/jsdom": "^27.0.0",
@@ -75,9 +73,8 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@typescript/native-preview": "^7.0.0-dev.20260707.2",
-    "@vitejs/plugin-react": "^5.2.0",
     "@wailsio/runtime": "3.1.0",
-    "babel-plugin-react-compiler": "1.0.0",
+    "bun-plugin-tailwind": "^0.1.2",
     "clsx": "^2.1.1",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
@@ -88,13 +85,11 @@
     "prettier": "3.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "rollup-plugin-visualizer": "^6.0.11",
     "size-limit": "^12.1.0",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
-    "typescript-eslint": "8.56.1",
-    "vite": "^8.3.5"
+    "typescript-eslint": "8.56.1"
   },
   "patchedDependencies": {
     "@pierre/trees@1.0.0-beta.6": "patches/@pierre%2Ftrees@1.0.0-beta.6.patch"

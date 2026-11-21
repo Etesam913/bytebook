@@ -57,7 +57,8 @@ tasks:
       - package.json
       - bun.lock
       - tsconfig.json
-      - vite.config.ts
+      - bunfig.toml
+      - "scripts/**/*"
       - ".env"
       - ".env.*"
     generates:

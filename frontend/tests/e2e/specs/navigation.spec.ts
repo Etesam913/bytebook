@@ -24,7 +24,7 @@ test.describe('Navigation', () => {
   }) => {
     const editorRequests: string[] = [];
     page.on('request', (request) => {
-      if (/chunk-editor\./.test(request.url()))
+      if (/chunk-(?:editor|index)\./.test(request.url()))
         editorRequests.push(request.url());
     });
     await page.goto('/');

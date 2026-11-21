@@ -4,6 +4,7 @@ logs
 bindings
 node_modules
 dist
+.bun-dev-dist
 dist-ssr
 *.local
 
