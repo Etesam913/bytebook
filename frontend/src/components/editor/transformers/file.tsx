@@ -9,6 +9,11 @@ import {
   escapeFileContentForMarkdown,
   unescapeFileContentFromMarkdown,
 } from '@components/editor/utils/markdown-links';
+import {
+  notesUrlToPath,
+  relativeLinkUrl,
+  resolveLinkPath,
+} from '@components/editor/utils/relative-links';
 
 const srcRegex = /\/notes\/([^/]+)\/([^/]+)\//;
 
@@ -29,58 +34,71 @@ function parseDimension(value: string | null) {
   return value && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
-export const FILE_TRANSFORMER: TextMatchTransformer = {
-  dependencies: [FileNode],
-  export: (node) => {
-    let filePathOrSrc = '';
-    let altText = '';
-    if (!$isFileNode(node)) {
-      return null;
-    }
+// Splits markdown alt text like "cat?width=200&height=100" into the alt and its dimensions.
+function parseAltText(alt: string) {
+  const width = parseDimension(getQueryParamValue(alt, 'width'));
+  const height = parseDimension(getQueryParamValue(alt, 'height'));
 
-    filePathOrSrc = updateSrc(node.getSrc());
-    const { width, height } = node.getDimensions();
-    altText = addQueryParam(node.getAltText(), 'width', String(width));
-    if (height) {
-      altText = addQueryParam(altText, 'height', String(height));
-    }
+  let altText = removeQueryParam(alt, 'width');
+  altText = removeQueryParam(altText, 'height');
+  // An alt that held only query params leaves a bare "?" behind
+  altText = altText.replace(/^\?+$/, '').trim();
 
-    return `![${escapeFileContentForMarkdown(altText)}](${escapeFileContentForMarkdown(filePathOrSrc)})`;
-  },
-  importRegExp: /!(?:\[((?:[^\]\\]|\\.)*)\])(?:\(((?:[^()\\]|\\.)+)\))/,
-  regExp: /!(?:\[((?:[^\]\\]|\\.)*)\])(?:\(((?:[^()\\]|\\.)+)\))$/,
-  replace: (textNode, match) => {
-    const alt = match.at(1) ?? '';
-    const filePathOrSrc = match.at(2);
-    if (!filePathOrSrc) {
-      return;
-    }
-
-    const widthQueryValue = getQueryParamValue(alt, 'width');
-    const heightQueryValue = getQueryParamValue(alt, 'height');
-
-    const width = parseDimension(widthQueryValue);
-    const height = parseDimension(heightQueryValue);
-
-    // Remove query params from alt text to get the actual alt text
-    let cleanAlt = removeQueryParam(alt, 'width');
-    if (heightQueryValue) {
-      cleanAlt = removeQueryParam(cleanAlt, 'height');
-    }
-    // Remove any remaining query string markers if alt only contained query params
-    cleanAlt = cleanAlt.replace(/^\?+$/, '').trim();
-    // Ensure we have a valid alt text (use empty string if it was only query params)
-    // Also ensure it's a string (not undefined or null)
-    const finalAlt = (cleanAlt || '').toString();
-
+  return {
+    altText: unescapeFileContentFromMarkdown(altText),
     // Plain markdown images have no width; FileNode falls back to its default size
-    const nodeToCreate = $createFileNode({
-      alt: unescapeFileContentFromMarkdown(finalAlt),
-      src: unescapeFileContentFromMarkdown(filePathOrSrc),
-      dimensions: width === undefined ? undefined : { width, height },
-    });
-    textNode.replace(nodeToCreate);
-  },
-  type: 'text-match',
-  trigger: ')',
-};
+    dimensions: width === undefined ? undefined : { width, height },
+  };
+}
+
+// Local file paths are written relative to the note, so the transformer is built per folder.
+export function createFileTransformer(
+  noteFolder: string
+): TextMatchTransformer {
+  return {
+    dependencies: [FileNode],
+    export: (node) => {
+      let filePathOrSrc = '';
+      let altText = '';
+      if (!$isFileNode(node)) {
+        return null;
+      }
+
+      filePathOrSrc = updateSrc(node.getSrc());
+      const { width, height } = node.getDimensions();
+      altText = addQueryParam(node.getAltText(), 'width', String(width));
+      if (height) {
+        altText = addQueryParam(altText, 'height', String(height));
+      }
+
+      // Local files are stored relative to the note and percent-encoded, like links.
+      const internal = notesUrlToPath(filePathOrSrc);
+      const target = internal
+        ? relativeLinkUrl(noteFolder, internal.path) + internal.suffix
+        : escapeFileContentForMarkdown(filePathOrSrc);
+      return `![${escapeFileContentForMarkdown(altText)}](${target})`;
+    },
+    importRegExp: /!(?:\[((?:[^\]\\]|\\.)*)\])(?:\(((?:[^()\\]|\\.)+)\))/,
+    regExp: /!(?:\[((?:[^\]\\]|\\.)*)\])(?:\(((?:[^()\\]|\\.)+)\))$/,
+    replace: (textNode, match) => {
+      const alt = match.at(1) ?? '';
+      const filePathOrSrc = match.at(2);
+      if (!filePathOrSrc) {
+        return;
+      }
+
+      const { altText, dimensions } = parseAltText(alt);
+      const rawSrc = unescapeFileContentFromMarkdown(filePathOrSrc);
+      // On disk the path is relative to the note; in memory it is /notes/<path>.
+      const internal = resolveLinkPath(noteFolder, rawSrc);
+      const nodeToCreate = $createFileNode({
+        alt: altText,
+        src: internal ? `/notes/${internal.path}${internal.suffix}` : rawSrc,
+        dimensions,
+      });
+      textNode.replace(nodeToCreate);
+    },
+    type: 'text-match',
+    trigger: ')',
+  };
+}

@@ -2,7 +2,7 @@ import { type Dispatch, type SetStateAction } from 'react';
 import { useStore } from 'jotai/react';
 import { type LexicalEditor } from 'lexical';
 import { previousMarkdownAtom } from '@components/editor/atoms';
-import { CUSTOM_TRANSFORMERS } from '@components/editor/transformers';
+import { getTransformers } from '@components/editor/transformers';
 import { useWailsEvent } from './events';
 import { FILE_WRITE } from '@bindings/util/event-names';
 import { $convertFromMarkdownString } from '@lexical/markdown';
@@ -44,7 +44,7 @@ export function useNoteWriteEvent({
         () => {
           $convertFromMarkdownString(
             content,
-            CUSTOM_TRANSFORMERS,
+            getTransformers(filePath.folder),
             undefined,
             true,
             false

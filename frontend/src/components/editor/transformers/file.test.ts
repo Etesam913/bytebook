@@ -4,9 +4,9 @@ import { $getRoot, $isElementNode, createEditor } from 'lexical';
 import { $convertFromMarkdownString } from '@lexical/markdown';
 // Enter the transformers <-> nodes import cycle via the index, as the app does
 import './index';
-import { FILE_TRANSFORMER } from './file';
+import { createFileTransformer } from './file';
 import { $isFileNode, FileNode } from '../nodes/file';
-import { roundTripMarkdown } from './test-utils';
+import { importThenExportMarkdown } from './test-utils';
 
 type ImportedChild =
   | {
@@ -18,7 +18,7 @@ type ImportedChild =
     }
   | { type: 'text'; text: string };
 
-function importParagraphChildren(markdown: string) {
+function importParagraphChildren(markdown: string, noteFolder = '') {
   const editor = createEditor({
     nodes: [FileNode],
     onError: (error) => {
@@ -27,7 +27,12 @@ function importParagraphChildren(markdown: string) {
   });
   editor.update(
     () => {
-      $convertFromMarkdownString(markdown, [FILE_TRANSFORMER], undefined, true);
+      $convertFromMarkdownString(
+        markdown,
+        [createFileTransformer(noteFolder)],
+        undefined,
+        true
+      );
     },
     { discrete: true }
   );
@@ -116,13 +121,47 @@ describe('FILE_TRANSFORMER round trip', () => {
   it('does not accumulate trailing spaces on load/save', () => {
     const markdown = 'before ![cat?width=200](/x.png) after';
 
-    expect(roundTripMarkdown(markdown)).toBe(markdown);
-    expect(roundTripMarkdown(roundTripMarkdown(markdown))).toBe(markdown);
+    expect(importThenExportMarkdown(markdown)).toBe(markdown);
+    expect(importThenExportMarkdown(importThenExportMarkdown(markdown))).toBe(
+      markdown
+    );
   });
 
   it('round-trips an image on its own line', () => {
     const markdown = '![cat?width=200](/x.png)';
 
-    expect(roundTripMarkdown(markdown)).toBe(markdown);
+    expect(importThenExportMarkdown(markdown)).toBe(markdown);
+  });
+});
+
+describe('FILE_TRANSFORMER relative paths', () => {
+  it('resolves a relative image against the note folder', () => {
+    expect(importParagraphChildren('![i](img%20one.png)', 'projects')).toEqual([
+      {
+        type: 'file',
+        alt: 'i',
+        src: '/notes/projects/img one.png',
+        width: 312,
+        height: undefined,
+      },
+    ]);
+  });
+
+  it('round-trips a relative image and re-relativizes a longer path', () => {
+    const markdown = '![i?width=200](../ideas/img%20one.png)';
+
+    expect(importThenExportMarkdown(markdown, 'projects')).toBe(markdown);
+    expect(
+      importThenExportMarkdown(
+        '![i?width=200](../projects/img.png)',
+        'projects'
+      )
+    ).toBe('![i?width=200](img.png)');
+  });
+
+  it('leaves external images unchanged', () => {
+    const markdown = '![i?width=200](https://x.com/a.png)';
+
+    expect(importThenExportMarkdown(markdown, 'projects')).toBe(markdown);
   });
 });

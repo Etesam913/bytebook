@@ -1,6 +1,12 @@
 import type { TextMatchTransformer } from '@lexical/markdown';
 import { $createTextNode, $isTextNode } from 'lexical';
 import { WAILS_URL } from '@utils/general';
+import { safeDecodeURIComponent } from '@utils/path';
+import {
+  notesUrlToPath,
+  relativeLinkUrl,
+  resolveLinkPath,
+} from '@components/editor/utils/relative-links';
 import {
   encodeLinkUrl,
   encodeLinkAltText,
@@ -15,103 +21,66 @@ import {
   LinkNode,
 } from '@lexical/link';
 
-// Percent-encodes each path segment using the same rules as encodeLinkUrl so
-// the Go backend can produce identical strings when doing link rewrites.
-// Decodes first to normalize, since the LinkNode's URL may already be encoded
-// (e.g. when created from an anchor element's href).
-function encodeInternalPath(path: string): string {
-  return path
-    .split('/')
-    .map((seg) => {
-      if (!seg) return seg;
-      let decoded = seg;
-      try {
-        decoded = decodeURIComponent(seg);
-      } catch {
-        // segment isn't valid percent-encoding; treat as raw
+// Note links are written relative to the note, so the transformer is built per folder.
+export function createLinkTransformer(
+  noteFolder: string
+): TextMatchTransformer {
+  return {
+    dependencies: [LinkNode],
+    export: (node, _exportChildren, exportFormat) => {
+      if (!$isLinkNode(node) || $isAutoLinkNode(node)) {
+        return null;
       }
-      return encodeLinkUrl(decoded);
-    })
-    .join('/');
-}
+      const linkUrl = node.getURL();
 
-// Malformed percent-encoding (e.g. a literal `%`) is kept as-is instead of throwing
-function safeDecodeURIComponent(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
+      // In memory a note link is wails:/notes/<path>; on disk it is relative to the note.
+      const internal = isInternalLink(linkUrl)
+        ? notesUrlToPath(linkUrl.slice(WAILS_URL.length))
+        : null;
+      const encodedLinkUrl = internal
+        ? relativeLinkUrl(noteFolder, internal.path) + internal.suffix
+        : encodeLinkUrl(linkUrl);
 
-function decodeInternalPath(path: string): string {
-  return path
-    .split('/')
-    .map((seg) => (seg ? safeDecodeURIComponent(seg) : seg))
-    .join('/');
-}
+      // Escape special markdown characters in the URL
+      const altText = encodeLinkAltText(node.getTextContent());
+      const linkContent = `[${altText}](${encodedLinkUrl})`;
 
-export const LINK: TextMatchTransformer = {
-  dependencies: [LinkNode],
-  export: (node, _exportChildren, exportFormat) => {
-    if (!$isLinkNode(node) || $isAutoLinkNode(node)) {
-      return null;
-    }
-    const linkUrl = node.getURL();
-
-    // Internal links: percent-encode each /notes/ path segment (CommonMark form)
-    // External links: URL-encode as before
-    const encodedLinkUrl = isInternalLink(linkUrl)
-      ? encodeInternalPath(
-          linkUrl.startsWith(WAILS_URL)
-            ? linkUrl.slice(WAILS_URL.length)
-            : linkUrl
-        )
-      : encodeLinkUrl(linkUrl);
-
-    // Escape special markdown characters in the URL
-    const altText = encodeLinkAltText(node.getTextContent());
-    const linkContent = `[${altText}](${encodedLinkUrl})`;
-
-    const firstChild = node.getFirstChild();
-    // Add text styles only if link has single text node inside. If it's more
-    // than one we ignore it as markdown does not support nested styles for links
-    if (node.getChildrenSize() === 1) {
-      if ($isTextNode(firstChild)) {
-        return exportFormat(firstChild, linkContent);
+      const firstChild = node.getFirstChild();
+      // Add text styles only if link has single text node inside. If it's more
+      // than one we ignore it as markdown does not support nested styles for links
+      if (node.getChildrenSize() === 1) {
+        if ($isTextNode(firstChild)) {
+          return exportFormat(firstChild, linkContent);
+        }
       }
-    }
-    return linkContent;
-  },
-  importRegExp:
-    /(?:\[([^[]+)\])(?:\((?:((?:[^()\\]|\\.)+?)(?:\s"((?:[^"]*\\")*[^"]*)"\s*)?)\))/,
-  regExp:
-    /(?:\[([^[]+)\])(?:\((?:((?:\\.|[^()])+?)(?:\s"((?:[^"]*\\")*[^"]*)"\s*)?)\))$/,
-  replace: (textNode, match) => {
-    let alt = match.at(1);
-    const filePathOrSrc = match.at(2);
+      return linkContent;
+    },
+    importRegExp:
+      /(?:\[([^[]+)\])(?:\((?:((?:[^()\\]|\\.)+?)(?:\s"((?:[^"]*\\")*[^"]*)"\s*)?)\))/,
+    regExp:
+      /(?:\[([^[]+)\])(?:\((?:((?:\\.|[^()])+?)(?:\s"((?:[^"]*\\")*[^"]*)"\s*)?)\))$/,
+    replace: (textNode, match) => {
+      let alt = match.at(1);
+      const filePathOrSrc = match.at(2);
 
-    if (!alt || !filePathOrSrc) {
-      textNode.replace(textNode);
-      return;
-    }
-    alt = decodeLinkAltText(alt);
+      if (!alt || !filePathOrSrc) {
+        textNode.replace(textNode);
+        return;
+      }
+      alt = decodeLinkAltText(alt);
 
-    // Internal links stored as percent-encoded /notes/ paths — decode per-segment
-    // External links keep existing decoding behavior
-    let url: string;
-    if (filePathOrSrc.startsWith('/notes/')) {
-      url = `${WAILS_URL}${decodeInternalPath(filePathOrSrc)}`;
-    } else {
-      url = unescapeUnderscore(safeDecodeURIComponent(filePathOrSrc));
-    }
+      const internal = resolveLinkPath(noteFolder, filePathOrSrc);
+      const url = internal
+        ? `${WAILS_URL}/notes/${internal.path}${internal.suffix}`
+        : unescapeUnderscore(safeDecodeURIComponent(filePathOrSrc));
 
-    const linkNode = $createLinkNode(url);
-    const linkTextNode = $createTextNode(alt);
-    linkTextNode.setFormat(textNode.getFormat());
-    linkNode.append(linkTextNode);
-    textNode.replace(linkNode);
-  },
-  trigger: ')',
-  type: 'text-match',
-};
+      const linkNode = $createLinkNode(url);
+      const linkTextNode = $createTextNode(alt);
+      linkTextNode.setFormat(textNode.getFormat());
+      linkNode.append(linkTextNode);
+      textNode.replace(linkNode);
+    },
+    trigger: ')',
+    type: 'text-match',
+  };
+}

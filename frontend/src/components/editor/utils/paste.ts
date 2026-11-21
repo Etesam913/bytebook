@@ -9,12 +9,12 @@ import {
   type BaseSelection,
   type LexicalEditor,
 } from 'lexical';
-import { CUSTOM_TRANSFORMERS } from '../transformers';
+import { getTransformers } from '../transformers';
 import { preloadLanguageExtensions } from '@components/code/language-extensions';
 import { isLanguage, type Languages } from '@/types';
 
 // Matches the syntax handled by the inline / block transformers in
-// CUSTOM_TRANSFORMERS (bold, italic, inline code, strikethrough, links,
+// getTransformers (bold, italic, inline code, strikethrough, links,
 // headings, lists, blockquotes, horizontal rules, fenced code).
 const MARKDOWN_SYNTAX_REGEX =
   /(\*\*|__|~~|`|\[[^\]]*\]\([^)]+\))|(^\s{0,3}(#{1,6}\s|>\s|[-*+]\s|\d+\.\s|---\s*$|```))/m;
@@ -54,7 +54,15 @@ export function extractCodeLanguages(text: string): Languages[] {
   return Array.from(langs);
 }
 
-function insertMarkdownNodes(text: string, savedSelection: BaseSelection) {
+function insertMarkdownNodes({
+  text,
+  savedSelection,
+  noteFolder,
+}: {
+  text: string;
+  savedSelection: BaseSelection;
+  noteFolder: string;
+}) {
   const root = $getRoot();
 
   // Scratch container: $convertFromMarkdownString writes block-level children
@@ -65,7 +73,12 @@ function insertMarkdownNodes(text: string, savedSelection: BaseSelection) {
   root.append(scratch);
 
   try {
-    $convertFromMarkdownString(text, CUSTOM_TRANSFORMERS, scratch, true);
+    $convertFromMarkdownString(
+      text,
+      getTransformers(noteFolder),
+      scratch,
+      true
+    );
   } catch {
     scratch.remove();
     return;
@@ -105,10 +118,15 @@ function insertMarkdownNodes(text: string, savedSelection: BaseSelection) {
  * This complements `registerMarkdownShortcuts`, which only fires on
  * keystrokes and therefore never sees pasted text.
  */
-export function handleMarkdownPaste(
-  event: ClipboardEvent,
-  editor: LexicalEditor
-): boolean {
+export function handleMarkdownPaste({
+  event,
+  editor,
+  noteFolder,
+}: {
+  event: ClipboardEvent;
+  editor: LexicalEditor;
+  noteFolder: string;
+}): boolean {
   const clipboard = event.clipboardData;
   if (!clipboard) return false;
 
@@ -132,7 +150,7 @@ export function handleMarkdownPaste(
   const codeLanguages = extractCodeLanguages(text);
 
   if (codeLanguages.length === 0) {
-    insertMarkdownNodes(text, savedSelection);
+    insertMarkdownNodes({ text, savedSelection, noteFolder });
     return true;
   }
 
@@ -142,7 +160,7 @@ export function handleMarkdownPaste(
   // reconfigure race that crashes when many code blocks mount at once.
   void preloadLanguageExtensions(codeLanguages).then(() => {
     editor.update(() => {
-      insertMarkdownNodes(text, savedSelection);
+      insertMarkdownNodes({ text, savedSelection, noteFolder });
     });
   });
 

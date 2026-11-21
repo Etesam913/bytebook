@@ -115,6 +115,7 @@ export function Toolbar({
     setFloatingData,
     noteContainerRef,
     setPlaceholderLineData,
+    noteFolder: filePath.folder,
   });
 
   useNoteWriteEvent({ filePath, editor, setFrontmatter });

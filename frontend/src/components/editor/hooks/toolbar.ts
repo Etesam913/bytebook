@@ -38,7 +38,7 @@ import { GetNoteMarkdown } from '@bindings/services/noteservice';
 import { draggedGhostElementAtom, previousMarkdownAtom } from '../atoms';
 import type { EditorBlockTypes, FloatingDataType, Frontmatter } from '@/types';
 import { QueryError } from '@utils/query';
-import { CUSTOM_TRANSFORMERS } from '../transformers';
+import { getTransformers } from '../transformers';
 import {
   overrideClickCommand,
   overrideControlledTextInsertion,
@@ -83,8 +83,10 @@ export function useNoteMarkdown({
           `Failed to get note markdown for ${filePath.fullPath}`
         );
       }
+      // Relative links resolve against the folder the markdown was read from.
       return {
         markdown: res.data ?? '',
+        folder: filePath.folder,
       };
     },
   });
@@ -113,7 +115,7 @@ export function useNoteMarkdown({
 
         $convertFromMarkdownString(
           content,
-          CUSTOM_TRANSFORMERS,
+          getTransformers(snapshot.folder),
           undefined,
           true,
           false
@@ -151,6 +153,7 @@ export function useToolbarEvents({
   setFloatingData,
   noteContainerRef,
   setPlaceholderLineData,
+  noteFolder,
 }: {
   editor: LexicalEditor;
   setDisabled: Dispatch<SetStateAction<boolean>>;
@@ -162,6 +165,7 @@ export function useToolbarEvents({
   setFloatingData: Dispatch<SetStateAction<FloatingDataType>>;
   noteContainerRef: RefObject<HTMLDivElement | null>;
   setPlaceholderLineData: Dispatch<SetStateAction<PlaceholderLineData>>;
+  noteFolder: string;
 }) {
   const draggedGhostElement = useAtomValue(draggedGhostElementAtom);
 
@@ -232,7 +236,7 @@ export function useToolbarEvents({
           // nodes. Without this, only typed markdown shortcuts trigger
           // formatting and pasted markdown stays as literal text.
           if (event instanceof ClipboardEvent) {
-            return handleMarkdownPaste(event, editor);
+            return handleMarkdownPaste({ event, editor, noteFolder });
           }
           return false;
         },
@@ -349,6 +353,7 @@ export function useToolbarEvents({
     noteContainerRef,
     draggedGhostElement,
     setPlaceholderLineData,
+    noteFolder,
   ]);
 }
 

@@ -79,7 +79,7 @@ export function NoteRenderer({ filePath }: { filePath: FilePath }) {
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center">
-              <RouteFallback height="2.625rem" width="2.625rem" />
+              <RouteFallback height="1.75rem" width="1.75rem" />
             </div>
           }
         >

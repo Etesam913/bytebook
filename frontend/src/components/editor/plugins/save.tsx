@@ -13,7 +13,7 @@ import { type Dispatch, type SetStateAction, useEffect } from 'react';
 import { useStore } from 'jotai';
 import { toast } from 'sonner';
 import { SetNoteMarkdown } from '@bindings/services/noteservice';
-import { CUSTOM_TRANSFORMERS } from '../transformers';
+import { getTransformers } from '../transformers';
 import { replaceFrontMatter, parseFrontMatter } from '../utils/note-metadata';
 import { previousMarkdownAtom } from '../atoms';
 import { FilePath } from '@utils/path';
@@ -61,7 +61,7 @@ export function SavePlugin({
         SAVE_MARKDOWN_CONTENT,
         (payload) => {
           const markdown = $convertToMarkdownString(
-            CUSTOM_TRANSFORMERS,
+            getTransformers(filePath.folder),
             undefined,
             true
           );

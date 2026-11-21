@@ -45,7 +45,7 @@ import { LINK_MATCHERS } from './utils/link';
 import { SavePlugin } from './plugins/save';
 import { TableOfContentsPlugin } from './plugins/table-of-contents';
 import { Toolbar } from './toolbar';
-import { CUSTOM_TRANSFORMERS } from './transformers';
+import { getTransformers } from './transformers';
 import { noteHandleChange } from './utils/note-commands.ts';
 import { useAutoScrollDuringDrag } from '@hooks/draggable';
 import { useCodeCleanup } from './hooks/code';
@@ -218,7 +218,7 @@ export function NotesEditor({
                 autosave={autosave}
                 filePath={filePath}
               />
-              <MarkdownShortcutPlugin transformers={CUSTOM_TRANSFORMERS} />
+              <MarkdownShortcutPlugin transformers={getTransformers(folder)} />
               <ListPlugin />
               <LinkPlugin />
               <CheckListPlugin />

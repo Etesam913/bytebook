@@ -4,11 +4,14 @@ import {
   $convertToMarkdownString,
 } from '@lexical/markdown';
 // Enter the transformers <-> nodes import cycle via the index, as the app does
-import { CUSTOM_TRANSFORMERS } from './index';
+import { getTransformers } from './index';
 import { editorConfig } from '../editor-config';
 
 /** Creates a headless editor with the app's nodes and imports markdown into it. */
-export function importMarkdown(markdown: string): LexicalEditor {
+export function importMarkdown(
+  markdown: string,
+  noteFolder = ''
+): LexicalEditor {
   const editor = createEditor({
     ...(editorConfig.nodes ? { nodes: editorConfig.nodes } : {}),
     onError: (error) => {
@@ -19,7 +22,7 @@ export function importMarkdown(markdown: string): LexicalEditor {
     () => {
       $convertFromMarkdownString(
         markdown,
-        CUSTOM_TRANSFORMERS,
+        getTransformers(noteFolder),
         undefined,
         true
       );
@@ -30,10 +33,14 @@ export function importMarkdown(markdown: string): LexicalEditor {
 }
 
 /** Imports markdown into a headless editor with the app's nodes and exports it back. */
-export function roundTripMarkdown(markdown: string) {
+export function importThenExportMarkdown(markdown: string, noteFolder = '') {
   let output = '';
-  importMarkdown(markdown).read(() => {
-    output = $convertToMarkdownString(CUSTOM_TRANSFORMERS, undefined, true);
+  importMarkdown(markdown, noteFolder).read(() => {
+    output = $convertToMarkdownString(
+      getTransformers(noteFolder),
+      undefined,
+      true
+    );
   });
   return output;
 }
