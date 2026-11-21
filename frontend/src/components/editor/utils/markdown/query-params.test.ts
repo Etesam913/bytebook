@@ -4,7 +4,7 @@ import {
   getQueryParamValue,
   addQueryParam,
   removeQueryParam,
-} from '@components/editor/utils/query-params';
+} from '@components/editor/utils/markdown/query-params';
 
 describe('getQueryParamValue', () => {
   it('returns the value of a present query param', () => {

@@ -6,14 +6,14 @@ import {
   notesUrlToPath,
   relativeLinkUrl,
   resolveLinkPath,
-} from '@components/editor/utils/relative-links';
+} from '@components/editor/utils/markdown/relative-links';
 import {
   encodeLinkUrl,
   encodeLinkAltText,
   decodeLinkAltText,
   isInternalLink,
   unescapeUnderscore,
-} from '@components/editor/utils/markdown-links';
+} from '@components/editor/utils/markdown/markdown-links';
 import {
   $createLinkNode,
   $isAutoLinkNode,

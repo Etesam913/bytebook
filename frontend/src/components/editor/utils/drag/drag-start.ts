@@ -5,7 +5,7 @@ import {
 } from 'lexical';
 import type { Dispatch, SetStateAction } from 'react';
 import { createGhostElementFromHtmlElement } from '@utils/draggable';
-import { constructGhostElementForNode } from '../ghost-elements';
+import { constructGhostElementForNode } from './ghost-elements';
 import { $isCodeNode } from '../../nodes/code';
 import { createCodeGhost } from './code-ghost';
 import { DRAGGABLE_BLOCK_MENU_CLASSNAME, DRAG_DATA_FORMAT } from './constants';

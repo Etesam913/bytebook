@@ -1,5 +1,5 @@
 import { IMAGE_FILE_EXTENSIONS, VIDEO_FILE_EXTENSIONS } from '@/types';
-import type { FileType } from '../nodes/file';
+import type { FileType } from '../editor/nodes/file';
 
 /*
  * Asynchronously checks the type of content at a given URL.

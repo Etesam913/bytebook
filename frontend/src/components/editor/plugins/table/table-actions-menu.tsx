@@ -47,12 +47,12 @@ import {
   AppMenuPopover,
   AppMenuTrigger,
 } from '@components/menu';
-import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from '../../utils/table';
+import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from '../../utils/table/table';
 import {
   $canUnmerge,
   $tableActions,
   isTableAction,
-} from '../../utils/table-actions';
+} from '../../utils/table/table-actions';
 
 function TableCellActionMenuContainer({
   anchorElem,

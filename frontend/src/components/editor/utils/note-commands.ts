@@ -14,7 +14,7 @@ import {
   type LexicalNode,
 } from 'lexical';
 import { isDecoratorNodeSelected } from '@utils/commands';
-import { parseDraggedFile } from './parse-dragged-file';
+import { parseDraggedFile } from './drag/parse-dragged-file';
 import type { FilePayload } from '../nodes/file';
 import { $createLinkNode } from '@lexical/link';
 import { INSERT_FILES_COMMAND } from '../plugins/file';

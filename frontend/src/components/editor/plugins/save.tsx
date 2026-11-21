@@ -14,7 +14,10 @@ import { useStore } from 'jotai';
 import { toast } from 'sonner';
 import { SetNoteMarkdown } from '@bindings/services/noteservice';
 import { getTransformers } from '../transformers';
-import { replaceFrontMatter, parseFrontMatter } from '../utils/note-metadata';
+import {
+  replaceFrontMatter,
+  parseFrontMatter,
+} from '../utils/markdown/note-metadata';
 import { previousMarkdownAtom } from '../atoms';
 import { FilePath } from '@utils/path';
 import { Frontmatter } from '@/types';

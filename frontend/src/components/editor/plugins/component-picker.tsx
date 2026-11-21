@@ -31,8 +31,8 @@ import {
   attachmentCommandData,
   changeSelectedBlocksType,
   listCommandData,
-} from '../utils/toolbar';
-import { headingOptions } from '../utils/heading-options';
+} from '../utils/toolbar/toolbar';
+import { headingOptions } from '../utils/toolbar/heading-options';
 import { INSERT_CODE_COMMAND } from './code';
 import { LANGUAGES, Languages } from '@/types';
 import { getDefaultCodeForLanguage } from '@utils/code';

@@ -6,7 +6,7 @@ import { getTransformers } from '@components/editor/transformers';
 import { useWailsEvent } from './events';
 import { FILE_WRITE } from '@bindings/util/event-names';
 import { $convertFromMarkdownString } from '@lexical/markdown';
-import { parseFrontMatter } from '@components/editor/utils/note-metadata';
+import { parseFrontMatter } from '@components/editor/utils/markdown/note-metadata';
 import type { Frontmatter } from '@/types';
 import { createFilePath, type FilePath } from '@utils/path';
 

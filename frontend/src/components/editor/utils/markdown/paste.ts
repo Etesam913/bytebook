@@ -9,7 +9,7 @@ import {
   type BaseSelection,
   type LexicalEditor,
 } from 'lexical';
-import { getTransformers } from '../transformers';
+import { getTransformers } from '../../transformers';
 import { preloadLanguageExtensions } from '@components/code/language-extensions';
 import { isLanguage, type Languages } from '@/types';
 

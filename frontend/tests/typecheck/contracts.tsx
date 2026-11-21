@@ -1,7 +1,7 @@
 import { createStore } from 'jotai';
 import { fileSidebarOpenStateAtom } from '@/atoms';
 import { easingFunctions } from '@/animations';
-import { $tableActions } from '@components/editor/utils/table-actions';
+import { $tableActions } from '@components/editor/utils/table/table-actions';
 import { QueryClient } from '@tanstack/react-query';
 import { projectSettingsQueries } from '@hooks/project-settings';
 import { tagQueries } from '@hooks/tags';

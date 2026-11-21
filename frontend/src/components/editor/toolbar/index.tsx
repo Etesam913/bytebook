@@ -32,7 +32,7 @@ import { FloatingMenuPlugin } from '../plugins/floating-menu';
 import {
   blockTypesDropdownItems,
   changeSelectedBlocksType,
-} from '../utils/toolbar';
+} from '../utils/toolbar/toolbar';
 import { SettingsDropdown } from './settings-dropdown';
 import type { PlaceholderLineData } from '../types';
 import { NoteFindPanel } from './note-find-panel/index';

@@ -10,7 +10,7 @@ import { $setSelection } from 'lexical';
 import {
   MAX_TABLE_COLUMNS,
   MAX_TABLE_ROWS,
-} from '@components/editor/utils/table';
+} from '@components/editor/utils/table/table';
 import { Table } from '@/icons/table';
 
 /*

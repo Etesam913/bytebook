@@ -46,15 +46,15 @@ import {
   overrideUndoRedoCommand,
   overrideUpDownKeyCommand,
 } from '../utils/note-commands';
-import { handleMarkdownPaste } from '../utils/paste';
-import { handleKeyboardShortcuts } from '../utils/hotkeys';
-import { parseFrontMatter } from '../utils/note-metadata';
+import { handleMarkdownPaste } from '../utils/markdown/paste';
+import { handleKeyboardShortcuts } from '../utils/toolbar/hotkeys';
+import { parseFrontMatter } from '../utils/markdown/note-metadata';
 import { OPEN_LINK_EDITOR_COMMAND } from '../nodes/link';
-import { $openLinkEditor, updateToolbar } from '../utils/toolbar';
+import { $openLinkEditor, updateToolbar } from '../utils/toolbar/toolbar';
 import { useCurrentWindowWailsEvent } from '@hooks/events';
 import { $convertFromMarkdownString } from '@lexical/markdown';
 import type { PlaceholderLineData } from '../types';
-import { updatePlaceholderLineData } from '../utils/placeholder-line';
+import { updatePlaceholderLineData } from '../utils/toolbar/placeholder-line';
 import type { FilePath } from '@utils/path';
 import { queryKeys } from '@utils/query-keys';
 

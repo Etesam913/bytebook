@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { navigate } from 'wouter/use-browser-location';
 import { WAILS_URL } from '@utils/general';
 import { openLinkInBrowser } from '../utils/link';
-import { isInternalLink } from '@components/editor/utils/markdown-links';
+import { isInternalLink } from '@components/editor/utils/markdown/markdown-links';
 
 /**
  * Routes clicks on links: note links navigate in-app, everything else opens

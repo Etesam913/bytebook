@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type JSX, useEffect } from 'react';
 import { Loader } from '@/icons/loader';
 import type { FileType } from '@components/editor/nodes/file';
-import { getFileElementTypeFromExtensionAndHead } from '@components/editor/utils/file-node';
+import { getFileElementTypeFromExtensionAndHead } from '@components/file/file-node';
 import { FileError } from './error';
 import { Image } from './media/image';
 import { Pdf } from './pdf';

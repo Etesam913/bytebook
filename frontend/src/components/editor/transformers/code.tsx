@@ -6,7 +6,7 @@ import { $createCodeNode, $isCodeNode, CodeNode } from '../nodes/code';
 import {
   escapeQuotes,
   unescapeQuotes,
-} from '@components/editor/utils/markdown-links';
+} from '@components/editor/utils/markdown/markdown-links';
 
 const CODE_START_REGEX = /^```(\w{1,10})?(?:\s+(.+))?\s*$/;
 const CODE_END_REGEX = /```\s?$/;

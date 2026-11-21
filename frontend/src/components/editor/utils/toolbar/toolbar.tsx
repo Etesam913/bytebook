@@ -42,8 +42,8 @@ import type {
 } from '@/types';
 
 import { LinkNode, $isAutoLinkNode } from '@lexical/link';
-import type { FilePayload } from '../nodes/file';
-import { INSERT_FILES_COMMAND } from '../plugins/file';
+import type { FilePayload } from '../../nodes/file';
+import { INSERT_FILES_COMMAND } from '../../plugins/file';
 import { getBackendResponseData } from '@utils/query';
 import { QuoteIcon } from '@/icons/quote';
 import { headingOptions } from './heading-options';

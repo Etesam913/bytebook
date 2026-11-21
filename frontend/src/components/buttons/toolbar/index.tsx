@@ -17,7 +17,7 @@ import { cn } from '@utils/string-formatting';
 import {
   handleToolbarBlockElementClick,
   handleToolbarTextFormattingClick,
-} from '@components/editor/utils/toolbar';
+} from '@components/editor/utils/toolbar/toolbar';
 import { Link } from '@/icons/link';
 import { OPEN_LINK_EDITOR_COMMAND } from '@components/editor/nodes/link';
 import { Tooltip } from '@components/tooltip';

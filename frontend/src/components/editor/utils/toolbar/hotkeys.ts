@@ -1,4 +1,4 @@
-import { OPEN_LINK_EDITOR_COMMAND } from '../nodes/link';
+import { OPEN_LINK_EDITOR_COMMAND } from '../../nodes/link';
 import { FORMAT_TEXT_COMMAND, type LexicalEditor } from 'lexical';
 
 /*

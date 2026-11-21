@@ -1,6 +1,6 @@
 import '@/test/setup';
 import { describe, it, expect } from 'bun:test';
-import { timeSince } from './bottom-bar';
+import { timeSince } from './time-since';
 
 const BASE = new Date(0);
 

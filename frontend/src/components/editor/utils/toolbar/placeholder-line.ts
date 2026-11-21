@@ -1,9 +1,9 @@
 import { $isRangeSelection, $getSelection, type LexicalEditor } from 'lexical';
 import type { ElementNode, RangeSelection } from 'lexical';
 import { type Dispatch, type RefObject, type SetStateAction } from 'react';
-import type { PlaceholderLineData } from '../types';
+import type { PlaceholderLineData } from '../../types';
 import { $isTextNode, $isParagraphNode } from 'lexical';
-import { $isNodeInsideTable } from './table';
+import { $isNodeInsideTable } from '../table/table';
 
 function getLineParentNodeFromSelection(selection: RangeSelection) {
   const anchorNode = selection.anchor.getNode();

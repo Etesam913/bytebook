@@ -26,8 +26,11 @@ import { getDefaultButtonVariants } from '@/animations';
 import { motion } from 'motion/react';
 import { TableRowNewBottom2 } from '@/icons/table-row-new-bottom-2';
 import { Tooltip } from '@components/tooltip';
-import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from '../../utils/table';
-import { $tableActions, type TableAction } from '../../utils/table-actions';
+import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from '../../utils/table/table';
+import {
+  $tableActions,
+  type TableAction,
+} from '../../utils/table/table-actions';
 
 const INDICATOR_SIZE_PX = 18;
 const SIDE_INDICATOR_SIZE_PX = 18;

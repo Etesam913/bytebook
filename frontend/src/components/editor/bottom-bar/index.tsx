@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { Folder } from '@/icons/folder';
 import { isFileMaximizedAtom } from '@/atoms';
-import { timeSince } from '../utils/bottom-bar';
+import { timeSince } from './time-since';
 import { RenderNoteIcon } from '@/icons/render-note-icon';
 import { Frontmatter } from '@/types';
 import { cn } from '@utils/string-formatting';

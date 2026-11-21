@@ -9,7 +9,7 @@ import {
   escapeFileContentForMarkdown,
   unescapeUnderscore,
   unescapeFileContentFromMarkdown,
-} from '@components/editor/utils/markdown-links';
+} from '@components/editor/utils/markdown/markdown-links';
 
 describe('isInternalLink', () => {
   it('returns true for wails: URLs', () => {
