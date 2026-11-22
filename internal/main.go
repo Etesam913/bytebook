@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	bytebook "github.com/etesam913/bytebook"
+	"github.com/etesam913/bytebook/internal/cloudsync"
 	"github.com/etesam913/bytebook/internal/config"
 	"github.com/etesam913/bytebook/internal/events"
 	"github.com/etesam913/bytebook/internal/ingest"
@@ -43,6 +44,8 @@ func main() {
 	importCoordinator := ingest.NewBulkImportCoordinator(projectPath, indexHolder, watcher, watchRegistry)
 	defer importCoordinator.Shutdown()
 
+	syncEngine := cloudsync.NewEngine(projectPath)
+
 	app := application.New(application.Options{
 		Name:        "bytebook",
 		Description: "A simple note taking app.",
@@ -54,6 +57,7 @@ func main() {
 			application.NewService(&services.SearchService{ProjectPath: projectPath, Index: indexHolder}),
 			application.NewService(&services.SettingsService{ProjectPath: projectPath}),
 			application.NewService(&services.TagsService{ProjectPath: projectPath, Index: indexHolder}),
+			application.NewService(&services.SyncService{Engine: syncEngine}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(bytebook.Frontend),
@@ -76,6 +80,7 @@ func main() {
 		Index:             indexHolder,
 		ImportCoordinator: importCoordinator,
 	})
+	syncEngine.ListenToEvents(app)
 
 	go menus.CreateApplicationMenus(backgroundColor, ui.CreateWindow)
 

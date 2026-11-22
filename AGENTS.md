@@ -11,6 +11,7 @@ Bytebook is a desktop note-taking app for developers built with **Wails v3**:
 - Notes are stored as **Markdown files on disk**
 - Full-text search uses **Bleve**
 - Code blocks provide syntax-highlighted editing.
+- The app is **local-first**. Signing in (GCP Identity Platform, via the Firebase JS SDK) is optional and enables note sync with **Firestore**.
 
 Important: the repo uses a **local fork of Wails v3**. `go.mod` includes a `replace` pointing to `../wails/v3`, so the sibling `wails/` directory must exist for Go builds to work.
 
@@ -66,7 +67,7 @@ bun run test:unit
 1. Creates and loads the Bytebook project directory.
 2. Opens the Bleve index behind `search.IndexHolder`.
 3. Creates the `fsnotify` watcher, directory-watch registry, and bulk-import coordinator.
-4. Registers the Wails services from `internal/services/`.
+4. Creates the cloud sync engine (idle until a user signs in) and registers the Wails services from `internal/services/`.
 5. Serves the embedded `frontend/dist` application, adding SPA fallback and project-local file middleware.
 6. Starts file watching and the initial notes-tree indexing pass once the Wails runtime is ready.
 
@@ -78,6 +79,7 @@ Backend responsibilities are split as follows:
 - `internal/ingest/` — bounded background discovery, indexing, and watch registration for startup and newly imported folder trees.
 - `internal/events/` — backend reactions to Wails events, including keeping the search index synchronized with file changes.
 - `internal/config/` — project paths, persisted settings, and shared backend response types.
+- `internal/cloudsync/` — syncs Markdown notes with Firestore while a user is signed in. See "Cloud sync" below.
 - `internal/ui/` — native windows and application menus.
 
 ### Persistence and synchronization
@@ -87,8 +89,22 @@ The project data directory is currently macOS-specific: `~/Library/Application S
 - `notes/` — Markdown notes and arbitrary attachments. A file such as `foo.md` or `photo.png` may have a hidden `.<filename>.json` sidecar for tags.
 - `settings/` — application settings.
 - `search/` — the Bleve index and saved searches.
+- `sync/` — cloud sync bookkeeping: one `<uid>.db` (bbolt) per signed-in account plus this install's `device-id`. Safe to delete; the next sync rebuilds it.
 
 The filesystem is the source of truth for the notes tree. Service mutations write to disk; the watcher batches file/folder events; backend event handlers update Bleve; frontend event hooks invalidate or reconcile TanStack Query data and in-memory UI models. Large startup or folder-import scans go through `BulkImportCoordinator` rather than fanning out watcher work.
+
+### Cloud sync
+
+Sync is optional and only runs while a user is signed in; signed out, `internal/cloudsync` ignores every event and the app is purely local.
+
+- **Session.** The frontend owns sign-in (`frontend/src/utils/firebase-auth.ts`, loaded lazily through `loadFirebaseAuth()` to stay out of the startup bundle). `SyncService.SetAuthSession` hands the user's uid and Firebase ID token to the backend engine, and `ClearAuthSession` stops it. The backend connects to Firestore with that token, so the database's security rules apply. The frontend does not call `SetAuthSession` yet, so sync never starts in the running app until that hand-off is added.
+- **Remote layout.** One document per note at `users/<uid>/files/<id>` in database `bytebook`, where `<id>` is the SHA-256 of the notes-relative path. Each document carries the Markdown `content`, a `contentHash`, a `rev` counter that increases by one on every write, a `deleted` flag, and a server `updatedAt`. Deleted notes stay forever as tombstones (content removed); sync never removes a document.
+- **Local state.** `sync/<uid>.db` records, per note path, the hash and `rev` at the last sync plus the file's size and modified time, and a cursor (the newest `updatedAt` already pulled).
+- **One decision rule.** Every change goes through `Decide` in `decide.go`: the local file changed if its hash differs from the synced hash, and the remote changed if its `rev` differs from the synced `rev`. Clocks are never compared. Differing edits keep both versions (a dated conflict copy), an edit beats a delete, and remote deletes move the local note to the system trash.
+- **Flow.** On sign-in the engine runs one reconcile (paged pull of documents since the cursor, then a parallel pass over every local and tracked note), then starts a live listener. While running, file watcher events drive uploads: edits are debounced, creates/deletes/renames go out immediately. A rename is a create at the new path plus a tombstone at the old one.
+- **Concurrency.** All sync work runs as tasks on one worker goroutine per session, so local events and remote changes never interleave. The only parallelism is inside a reconcile, where each note path goes to exactly one worker. Preserve this when adding behavior: queue a task with `session.enqueue` rather than touching sync state from another goroutine.
+- **Scope.** Only visible `.md` notes sync. Attachments, tag sidecars, and empty folders do not; notes above `MAX_CONTENT_BYTES` are skipped and reported in the status.
+- **Testing.** `engine_test.go` runs two engines against an in-memory `RemoteStore`. `remote_smoke_test.go` is the only test that talks to real Firestore and skips unless `BYTEBOOK_SYNC_UID` and `BYTEBOOK_SYNC_ID_TOKEN` are set.
 
 ### Frontend data flow
 
@@ -135,6 +151,8 @@ flowchart LR
   FS["Project files<br/>Markdown + attachments + sidecars"]
   WATCH["fsnotify watcher + Wails events"]
   IDX["Bleve index"]
+  SYNC["Cloud sync engine<br/>signed-in only"]
+  CLOUD["Firestore<br/>users/uid/files"]
 
   UI <--> DATA
   DATA <--> RPC
@@ -145,6 +163,10 @@ flowchart LR
   FS --> WATCH
   WATCH --> DOM
   WATCH --> DATA
+  WATCH --> SYNC
+  SVC --> SYNC
+  SYNC <--> FS
+  SYNC <--> CLOUD
 ```
 
 ## Working conventions

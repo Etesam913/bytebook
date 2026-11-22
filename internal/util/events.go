@@ -39,6 +39,10 @@ const (
 	EventTagsUpdate        = "tags:update"
 	EventSearchIndexUpdate = "search:index_update"
 	EventSavedSearchUpdate = "saved-search:update"
+
+	// Cloud sync events; payloads are registered in cloudsync.
+	EventSyncStatus       = "sync:status"
+	EventSyncAuthRequired = "sync:auth-required"
 )
 
 // A map of folderAndNoteNames to tags
