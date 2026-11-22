@@ -44,4 +44,7 @@ export const queryKeys = {
   // Settings
   projectSettings: () => ['project-settings'] as const,
   fontFamilies: () => ['font-families'] as const,
+
+  // Cloud sync
+  syncStatus: () => ['sync-status'] as const,
 };

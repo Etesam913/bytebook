@@ -2,6 +2,13 @@ import { isRecord } from './validation';
 
 export type AuthUser = { uid: string; email: string | null };
 
+// What the backend sync engine needs to act as the signed-in user.
+export type AuthSession = {
+  uid: string;
+  idToken: string;
+  expiresAtMs: number;
+};
+
 export type AuthMode = 'log-in' | 'sign-up';
 
 export const AUTH_DIALOG_TITLES: Record<AuthMode, string> = {

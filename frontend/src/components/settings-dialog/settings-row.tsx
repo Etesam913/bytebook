@@ -4,11 +4,14 @@ import { cn } from '@utils/string-formatting';
 export function SettingsRow({
   title,
   description,
+  status,
   children,
   isFirst = false,
 }: {
   title: string;
   description: string;
+  // Secondary line under the description, e.g. the state of a background task.
+  status?: string;
   children: ReactNode;
   isFirst?: boolean;
 }) {
@@ -24,6 +27,11 @@ export function SettingsRow({
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           {description}
         </p>
+        {status && (
+          <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+            {status}
+          </p>
+        )}
       </div>
       {children}
     </div>

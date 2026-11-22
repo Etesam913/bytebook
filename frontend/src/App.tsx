@@ -33,6 +33,7 @@ import { isRegularMouseClick } from '@utils/mouse';
 import { isE2ETestEnvironment } from '@utils/e2e';
 import { useSavedSearchUpdates } from '@hooks/search';
 import { useAllPathsInvalidation } from '@hooks/all-paths';
+import { useSyncSession } from '@hooks/sync';
 
 disableBackspaceNavigation();
 
@@ -65,6 +66,7 @@ function App() {
   useSyncFileMaximizedWithRoute();
   useSyncRouteWithRenames();
   useSyncRouteWithDeletions();
+  useSyncSession();
 
   // Mount the layout at its saved dimensions instead of flashing the defaults.
   if (settingsPending) return null;
