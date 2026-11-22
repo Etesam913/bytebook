@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useResolveClassNames } from 'uniwind';
 import '../global.css';
+import { AuthGate } from '../features/auth/session';
 import { migrate } from '../features/notes/db/migrate';
 import { DATABASE_NAME } from '../features/notes/db/schema';
 import {
@@ -28,28 +29,30 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider style={{ backgroundColor }}>
       <StatusBar style="auto" />
-      <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate}>
-        <NotesProvider>
-          <EditorHostProvider>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor },
-              }}
-            >
-              {/* The shared editor fades in place, so the note screen fades too. */}
-              <Stack.Screen
-                name="notes/[id]"
-                options={{ animation: 'fade', animationDuration: FADE_MS }}
-              />
-              <Stack.Screen
-                name="tags/[id]"
-                options={{ presentation: 'modal' }}
-              />
-            </Stack>
-          </EditorHostProvider>
-        </NotesProvider>
-      </SQLiteProvider>
+      <AuthGate>
+        <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate}>
+          <NotesProvider>
+            <EditorHostProvider>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor },
+                }}
+              >
+                {/* The shared editor fades in place, so the note screen fades too. */}
+                <Stack.Screen
+                  name="notes/[id]"
+                  options={{ animation: 'fade', animationDuration: FADE_MS }}
+                />
+                <Stack.Screen
+                  name="tags/[id]"
+                  options={{ presentation: 'modal' }}
+                />
+              </Stack>
+            </EditorHostProvider>
+          </NotesProvider>
+        </SQLiteProvider>
+      </AuthGate>
     </SafeAreaProvider>
   );
 }

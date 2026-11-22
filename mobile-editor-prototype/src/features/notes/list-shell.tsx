@@ -10,6 +10,7 @@ type AddMenuProps = {
   onNewNote: () => void;
   // Omitted inside a folder, where folders can't be nested.
   onNewFolder?: () => void;
+  onSignOut: () => void;
 };
 
 export type ListShellProps = AddMenuProps & {
@@ -28,13 +29,18 @@ export function ListShell({
   search,
   onNewNote,
   onNewFolder,
+  onSignOut,
   children,
 }: ListShellProps) {
   return (
     <StyledSafeAreaView className="flex-1 bg-zinc-50 dark:bg-zinc-900">
       <View className="z-10 min-h-11 flex-row items-center justify-between px-3">
         {onBack ? <BackButton onPress={onBack} /> : <View />}
-        <AddMenu onNewNote={onNewNote} onNewFolder={onNewFolder} />
+        <AddMenu
+          onNewNote={onNewNote}
+          onNewFolder={onNewFolder}
+          onSignOut={onSignOut}
+        />
       </View>
       <SearchField
         prompt={search.prompt}
@@ -46,11 +52,12 @@ export function ListShell({
   );
 }
 
-function AddMenu({ onNewNote, onNewFolder }: AddMenuProps) {
+function AddMenu({ onNewNote, onNewFolder, onSignOut }: AddMenuProps) {
   const [open, setOpen] = useState(false);
   const options = [
     { label: 'New Note', onPress: onNewNote },
     ...(onNewFolder ? [{ label: 'New Folder', onPress: onNewFolder }] : []),
+    { label: 'Sign Out', onPress: onSignOut },
   ];
 
   return (

@@ -9,6 +9,7 @@ export function ListShell({
   search,
   onNewNote,
   onNewFolder,
+  onSignOut,
   children,
 }: ListShellProps) {
   return (
@@ -43,6 +44,11 @@ export function ListShell({
                   onPress={onNewFolder}
                 />
               )}
+              <Button
+                label="Sign Out"
+                systemImage="rectangle.portrait.and.arrow.right"
+                onPress={onSignOut}
+              />
             </Menu>
           </ToolbarItem>
         </>

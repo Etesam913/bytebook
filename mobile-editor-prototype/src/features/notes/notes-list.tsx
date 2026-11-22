@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Alert, Text, View } from 'react-native';
+import { useAuth } from '../auth/session';
 import { EntryRow, EntryTitleInput, type Entry } from './entry-row';
 import { ListColumn, ListMessage, listEndPadding } from './list-column';
 import { ListShell } from './list-shell';
@@ -15,6 +16,7 @@ export function NotesList({ folderId }: { folderId: string | null }) {
   const { notes, folders, createNote, createFolder, renameEntry, removeEntry } =
     useNotes();
   const goBack = useGoBack();
+  const { signOut } = useAuth();
   const list = useRef<FlashListRef<Entry>>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [query, setQuery] = useState('');
@@ -84,6 +86,7 @@ export function NotesList({ folderId }: { folderId: string | null }) {
       search={{ prompt: 'Search notes', value: query, onChange: setQuery }}
       onNewNote={() => startNew('note')}
       onNewFolder={isAllNotes ? () => startNew('folder') : undefined}
+      onSignOut={signOut}
     >
       {query.trim() ? (
         <SearchResults query={query} />
