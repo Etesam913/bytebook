@@ -85,33 +85,6 @@ func ReadJsonFromPath(pathname string, data any) error {
 	return nil
 }
 
-// ReadOrCreateJSON reads JSON from filePath, creating it with defaultValue if
-// absent. It returns an error if the existing file is invalid or an I/O step fails.
-func ReadOrCreateJSON[T any](filePath string, defaultValue T) (T, error) {
-	var value T
-
-	// 1) Does the file exist at all?
-	if _, err := os.Stat(filePath); os.IsNotExist(err) {
-		// directory creation, then write default
-		if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
-			return defaultValue, fmt.Errorf("couldn't mkdir: %w", err)
-		}
-		if err := WriteJsonToPath(filePath, defaultValue); err != nil {
-			return defaultValue, fmt.Errorf("couldn't write default JSON: %w", err)
-		}
-		return defaultValue, nil
-	} else if err != nil {
-		// some other Stat error (permissions?), bubble it up
-		return defaultValue, fmt.Errorf("stat error: %w", err)
-	}
-
-	// 2) File is there—try to load it.  If this fails, return the error
-	if err := ReadJsonFromPath(filePath, &value); err != nil {
-		return value, fmt.Errorf("invalid JSON or read error: %w", err)
-	}
-	return value, nil
-}
-
 // SafeJoin joins base with relPath and verifies the result stays within base.
 // Returns an error if relPath escapes base through parent path segments.
 // Containment is checked lexically after cleaning; callers should resolve
@@ -184,33 +157,6 @@ func DestinationCollides(oldPath, newPath string) (bool, error) {
 		return false, err
 	}
 	return !os.SameFile(oldInfo, newInfo), nil
-}
-
-// ExactPathExists reports whether a file or directory exists at path with the
-// exact casing on disk (preventing false positives on case-insensitive filesystems).
-func ExactPathExists(path string) bool {
-	if _, err := os.Lstat(path); err != nil {
-		return false
-	}
-
-	dir := filepath.Dir(path)
-	base := filepath.Base(path)
-	if dir == path || base == "." || base == "/" {
-		return true
-	}
-
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return false
-	}
-
-	for _, entry := range entries {
-		if entry.Name() == base {
-			return true
-		}
-	}
-
-	return false
 }
 
 // DedupeDescendantPaths returns a copy of paths with duplicates and

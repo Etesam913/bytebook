@@ -36,6 +36,7 @@ import { Button } from 'react-aria-components/Button';
 import { ChevronDown } from '@/icons/chevron-down';
 import { TableColNewLeft2 } from '@/icons/table-col-new-left-2';
 import { TableColNewRight2 } from '@/icons/table-col-new-right-2';
+import { TableColsMerge } from '@/icons/table-cols-merge';
 import { TableColsMinus2 } from '@/icons/table-cols-minus-2';
 import { TableRowNewBottom2 } from '@/icons/table-row-new-bottom-2';
 import { TableRowNewTop2 } from '@/icons/table-row-new-top-2';
@@ -433,7 +434,14 @@ function TableCellActionMenuContainer({
             <AppMenu onAction={handleAction}>
               {canMergeCells && (
                 <AppMenuItem id="merge-cells">
-                  <span className="text">Merge cells</span>
+                  <span className="flex items-center gap-2 px-1 py-0.5">
+                    <TableColsMerge
+                      className="shrink-0 -translate-x-0.5"
+                      width="1.125rem"
+                      height="1.125rem"
+                    />
+                    Merge cells
+                  </span>
                 </AppMenuItem>
               )}
               {canUnmergeCell && (
