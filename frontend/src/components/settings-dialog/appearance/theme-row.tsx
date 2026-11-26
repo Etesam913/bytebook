@@ -1,7 +1,4 @@
-import {
-  useProjectSettingsQuery,
-  useUpdateProjectSettingsMutation,
-} from '@hooks/project-settings';
+import { useProjectSettings } from '@hooks/project-settings';
 import {
   SettingImage,
   SettingImageGroup,
@@ -23,8 +20,7 @@ const THEMES = [
 ] as const;
 
 export function ThemeRow({ isFirst = false }: { isFirst?: boolean }) {
-  const { mutate: updateProjectSettings } = useUpdateProjectSettingsMutation();
-  const projectSettings = useProjectSettingsQuery().data;
+  const { projectSettings, updateAppearance } = useProjectSettings();
 
   return (
     <SettingsRow
@@ -36,17 +32,7 @@ export function ThemeRow({ isFirst = false }: { isFirst?: boolean }) {
         aria-label="Theme"
         values={THEMES.map((theme) => theme.value)}
         value={projectSettings.appearance.theme}
-        onChange={(theme) => {
-          updateProjectSettings({
-            newProjectSettings: {
-              ...projectSettings,
-              appearance: {
-                ...projectSettings.appearance,
-                theme,
-              },
-            },
-          });
-        }}
+        onChange={(theme) => updateAppearance({ theme })}
       >
         {THEMES.map((theme) => (
           <SettingImage key={theme.value} {...theme} />

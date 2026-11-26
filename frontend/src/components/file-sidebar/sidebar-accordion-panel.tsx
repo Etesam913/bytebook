@@ -3,10 +3,7 @@ import { EyeSlash } from '@/icons/eye-slash';
 import type { SidebarReorderOptions } from '@/types';
 import { SIDEBAR_SECTION_OPTIONS } from '@utils/sidebar-panels';
 import { useSetAtom } from 'jotai';
-import {
-  useProjectSettingsQuery,
-  useUpdateProjectSettingsMutation,
-} from '@hooks/project-settings';
+import { useProjectSettings } from '@hooks/project-settings';
 import {
   type ComponentProps,
   type ReactNode,
@@ -53,8 +50,7 @@ export function SidebarAccordionPanel({
   const dragControls = useDragControls();
   const flexGrowMV = flexWeightMVs[panelKey];
   const setContextMenuData = useSetAtom(contextMenuDataAtom);
-  const { data: projectSettings } = useProjectSettingsQuery();
-  const { mutate: updateProjectSettings } = useUpdateProjectSettingsMutation();
+  const { projectSettings, updateAppearance } = useProjectSettings();
   const visibilityKey = SIDEBAR_SECTION_OPTIONS.find(
     ({ value }) => value === panelKey
   )?.hideKey;
@@ -122,20 +118,13 @@ export function SidebarAccordionPanel({
                     </span>
                   ),
                   value: 'hide-section',
-                  onChange: () => {
-                    updateProjectSettings({
-                      newProjectSettings: {
-                        ...projectSettings,
-                        appearance: {
-                          ...projectSettings.appearance,
-                          sidebarVisibility: {
-                            ...projectSettings.appearance.sidebarVisibility,
-                            [visibilityKey]: true,
-                          },
-                        },
+                  onChange: () =>
+                    updateAppearance({
+                      sidebarVisibility: {
+                        ...projectSettings.appearance.sidebarVisibility,
+                        [visibilityKey]: true,
                       },
-                    });
-                  },
+                    }),
                 },
               ],
             });

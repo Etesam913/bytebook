@@ -1,7 +1,4 @@
-import {
-  useProjectSettingsQuery,
-  useUpdateProjectSettingsMutation,
-} from '@hooks/project-settings';
+import { useProjectSettings } from '@hooks/project-settings';
 import { useState } from 'react';
 import { ComboBox, Input } from 'react-aria-components/ComboBox';
 import { Button } from 'react-aria-components/Button';
@@ -54,8 +51,8 @@ export function FontFamilyRow({
   setting: FontFamilySetting;
   isFirst?: boolean;
 }) {
-  const { mutate: updateProjectSettings } = useUpdateProjectSettingsMutation();
-  const projectSettings = useProjectSettingsQuery().data;
+  const { projectSettings, updateAppearance, updateCode } =
+    useProjectSettings();
   const { data: fontFamilies = [], isPending } = useFontFamiliesQuery();
   const copy = fontFamilyCopy[setting];
   const currentFontFamily =
@@ -76,30 +73,9 @@ export function FontFamilyRow({
   ];
 
   function updateFontFamily(value: string) {
-    if (setting === 'code-block') {
-      updateProjectSettings({
-        newProjectSettings: {
-          ...projectSettings,
-          code: {
-            ...projectSettings.code,
-            codeBlockFontFamily: value,
-          },
-        },
-      });
-      return;
-    }
-
-    updateProjectSettings({
-      newProjectSettings: {
-        ...projectSettings,
-        appearance: {
-          ...projectSettings.appearance,
-          ...(setting === 'ui'
-            ? { uiFontFamily: value }
-            : { editorFontFamily: value }),
-        },
-      },
-    });
+    if (setting === 'code-block') updateCode({ codeBlockFontFamily: value });
+    else if (setting === 'ui') updateAppearance({ uiFontFamily: value });
+    else updateAppearance({ editorFontFamily: value });
   }
 
   return (

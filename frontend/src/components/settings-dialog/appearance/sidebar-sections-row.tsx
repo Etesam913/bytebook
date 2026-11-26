@@ -1,7 +1,4 @@
-import {
-  useProjectSettingsQuery,
-  useUpdateProjectSettingsMutation,
-} from '@hooks/project-settings';
+import { useProjectSettings } from '@hooks/project-settings';
 import { CheckboxGroup } from 'react-aria-components/CheckboxGroup';
 import type { SidebarVisibility } from '@/types';
 import { SIDEBAR_SECTION_OPTIONS } from '@utils/sidebar-panels';
@@ -15,8 +12,7 @@ function visibilityToSelectedKeys(visibility: SidebarVisibility): string[] {
 }
 
 export function SidebarSectionsRow() {
-  const { mutate: updateProjectSettings } = useUpdateProjectSettingsMutation();
-  const projectSettings = useProjectSettingsQuery().data;
+  const { projectSettings, updateAppearance } = useProjectSettings();
   const visibility = projectSettings.appearance.sidebarVisibility;
   const selectedKeys = visibilityToSelectedKeys(visibility);
 
@@ -26,15 +22,7 @@ export function SidebarSectionsRow() {
     for (const { value, hideKey } of SIDEBAR_SECTION_OPTIONS) {
       nextVisibility[hideKey] = !selectedSet.has(value);
     }
-    updateProjectSettings({
-      newProjectSettings: {
-        ...projectSettings,
-        appearance: {
-          ...projectSettings.appearance,
-          sidebarVisibility: nextVisibility,
-        },
-      },
-    });
+    updateAppearance({ sidebarVisibility: nextVisibility });
   };
 
   return (

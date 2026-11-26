@@ -1,7 +1,4 @@
-import {
-  useProjectSettingsQuery,
-  useUpdateProjectSettingsMutation,
-} from '@hooks/project-settings';
+import { useProjectSettings } from '@hooks/project-settings';
 import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
 import { getDefaultButtonVariants } from '@/animations';
 import {
@@ -60,8 +57,8 @@ export function FontSizeRow({
   setting: FontSizeSetting;
   isFirst?: boolean;
 }) {
-  const { mutate: updateProjectSettings } = useUpdateProjectSettingsMutation();
-  const projectSettings = useProjectSettingsQuery().data;
+  const { projectSettings, updateAppearance, updateCode } =
+    useProjectSettings();
   const copy = fontSizeCopy[setting];
   const currentFontSize =
     setting === 'editor'
@@ -69,29 +66,9 @@ export function FontSizeRow({
       : projectSettings.code.codeBlockFontSize;
 
   function updateFontSize(nextFontSize: number) {
-    const validatedFontSize = copy.validate(nextFontSize);
-    if (setting === 'editor') {
-      updateProjectSettings({
-        newProjectSettings: {
-          ...projectSettings,
-          appearance: {
-            ...projectSettings.appearance,
-            editorFontSize: validatedFontSize,
-          },
-        },
-      });
-      return;
-    }
-
-    updateProjectSettings({
-      newProjectSettings: {
-        ...projectSettings,
-        code: {
-          ...projectSettings.code,
-          codeBlockFontSize: validatedFontSize,
-        },
-      },
-    });
+    const fontSize = copy.validate(nextFontSize);
+    if (setting === 'editor') updateAppearance({ editorFontSize: fontSize });
+    else updateCode({ codeBlockFontSize: fontSize });
   }
 
   return (

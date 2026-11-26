@@ -1,7 +1,4 @@
-import {
-  useProjectSettingsQuery,
-  useUpdateProjectSettingsMutation,
-} from '@hooks/project-settings';
+import { useProjectSettings } from '@hooks/project-settings';
 import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
 import { getDefaultButtonVariants } from '@/animations';
 import {
@@ -17,19 +14,11 @@ import { Tooltip } from '@components/tooltip';
 import { SettingsRow } from '../settings-row';
 
 export function LineHeightRow() {
-  const { mutate: updateProjectSettings } = useUpdateProjectSettingsMutation();
-  const projectSettings = useProjectSettingsQuery().data;
+  const { projectSettings, updateAppearance } = useProjectSettings();
 
   function updateLineHeight(nextLineHeight: number) {
-    const validatedLineHeight = validateEditorLineHeight(nextLineHeight);
-    updateProjectSettings({
-      newProjectSettings: {
-        ...projectSettings,
-        appearance: {
-          ...projectSettings.appearance,
-          editorLineHeight: validatedLineHeight,
-        },
-      },
+    updateAppearance({
+      editorLineHeight: validateEditorLineHeight(nextLineHeight),
     });
   }
 

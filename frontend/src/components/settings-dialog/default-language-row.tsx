@@ -1,7 +1,4 @@
-import {
-  useProjectSettingsQuery,
-  useUpdateProjectSettingsMutation,
-} from '@hooks/project-settings';
+import { useProjectSettings } from '@hooks/project-settings';
 import { LANGUAGES, type DropdownItem, type Languages } from '@/types';
 import { LANGUAGE_DISPLAY_NAMES } from '@utils/code';
 import { languageDisplayConfig } from '@components/code/language-config';
@@ -21,8 +18,7 @@ const languageItems: DropdownItem<Languages>[] = Object.values(LANGUAGES).map(
 );
 
 export function DefaultLanguageRow() {
-  const projectSettings = useProjectSettingsQuery().data;
-  const { mutate: updateProjectSettings } = useUpdateProjectSettingsMutation();
+  const { projectSettings, updateCode } = useProjectSettings();
 
   return (
     <SettingsRow
@@ -38,17 +34,9 @@ export function DefaultLanguageRow() {
             (item) =>
               item.value === projectSettings.code.codeBlockDefaultLanguage
           )}
-          onChange={(item) => {
-            updateProjectSettings({
-              newProjectSettings: {
-                ...projectSettings,
-                code: {
-                  ...projectSettings.code,
-                  codeBlockDefaultLanguage: item.value,
-                },
-              },
-            });
-          }}
+          onChange={(item) =>
+            updateCode({ codeBlockDefaultLanguage: item.value })
+          }
         />
       </div>
     </SettingsRow>

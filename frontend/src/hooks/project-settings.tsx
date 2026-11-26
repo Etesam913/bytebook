@@ -116,14 +116,11 @@ export function useProjectSettingsSync() {
 }
 
 // Preview through the same cache that readers observe, then use the persisted response.
-export function useUpdateProjectSettingsMutation({
-  inlineError = false,
-}: { inlineError?: boolean } = {}) {
+export function useUpdateProjectSettingsMutation() {
   const queryClient = useQueryClient();
   const queryKey = projectSettingsQueries.settings().queryKey;
 
   return useMutation({
-    meta: { inlineError },
     onMutate: async ({ newProjectSettings }) => {
       await queryClient.cancelQueries({ queryKey });
       const previousSettings = queryClient.getQueryData(queryKey);
@@ -161,4 +158,44 @@ export function useUpdateProjectSettingsMutation({
       queryClient.setQueryData(queryKey, settings);
     },
   });
+}
+
+type SettingsMutateOptions = Parameters<
+  ReturnType<typeof useUpdateProjectSettingsMutation>['mutate']
+>[1];
+
+// Reads settings and merges a partial patch into one section on update.
+export function useProjectSettings() {
+  const projectSettings = useProjectSettingsQuery().data;
+  const { mutate } = useUpdateProjectSettingsMutation();
+
+  return {
+    projectSettings,
+    updateAppearance: (
+      patch: Partial<ProjectSettings['appearance']>,
+      options?: SettingsMutateOptions
+    ) =>
+      mutate(
+        {
+          newProjectSettings: {
+            ...projectSettings,
+            appearance: { ...projectSettings.appearance, ...patch },
+          },
+        },
+        options
+      ),
+    updateCode: (
+      patch: Partial<ProjectSettings['code']>,
+      options?: SettingsMutateOptions
+    ) =>
+      mutate(
+        {
+          newProjectSettings: {
+            ...projectSettings,
+            code: { ...projectSettings.code, ...patch },
+          },
+        },
+        options
+      ),
+  };
 }

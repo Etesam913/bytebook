@@ -2,6 +2,16 @@
 
 - A beautiful fast note-taking app for developers
 
+## 🏗️ Architecture
+
+Bytebook is a local-first desktop app built with **Wails v3** (Go backend + React/TypeScript frontend):
+
+- **Local-first notes:** Notes live on disk as plain Markdown files alongside attachments and hidden tag sidecars. The filesystem is the source of truth—an `fsnotify` file watcher keeps the search index, cloud sync, and UI in sync with any disk change.
+- **Backend & UI bridge:** Go services expose typed RPC bindings to the frontend, while backend updates (file changes, search updates, sync status) are pushed to React over Wails events.
+- **Full-text search:** Bleve indexes notes and tags in the background on startup and folder imports.
+- **Frontend:** Built with React, `wouter` routing, **Lexical** for Markdown and code-block editing, **Pierre** (`@pierre/trees`) for the file tree, TanStack Query for backend state, and Jotai for UI state.
+- **Optional cloud sync:** Works 100% offline when signed out. Signing in uses Firebase Auth on the frontend solely to manage the user's ID token; the Go sync engine handles all Firestore reads/writes using revision numbers and a local `bbolt` cache, writing remote updates to disk so the file watcher refreshes the UI automatically.
+
 ## 📦 Installation
 
 ### Clone the repo

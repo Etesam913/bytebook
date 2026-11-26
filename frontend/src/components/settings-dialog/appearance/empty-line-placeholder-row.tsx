@@ -1,7 +1,4 @@
-import {
-  useProjectSettingsQuery,
-  useUpdateProjectSettingsMutation,
-} from '@hooks/project-settings';
+import { useProjectSettings } from '@hooks/project-settings';
 import { useAtomValue } from 'jotai/react';
 import { isDarkModeOnAtom } from '@/atoms';
 import { cn } from '@utils/string-formatting';
@@ -12,8 +9,7 @@ import lightImagePlaceholder from '@/assets/images/empty-line-placeholder-light.
 import darkImagePlaceholder from '@/assets/images/empty-line-placeholder-dark.jpg';
 
 export function EmptyLinePlaceholderRow() {
-  const { mutate: updateProjectSettings } = useUpdateProjectSettingsMutation();
-  const projectSettings = useProjectSettingsQuery().data;
+  const { projectSettings, updateAppearance } = useProjectSettings();
   const isDarkModeOn = useAtomValue(isDarkModeOnAtom);
   const isEnabled = projectSettings.appearance.showEmptyLinePlaceholder ?? true;
 
@@ -24,17 +20,9 @@ export function EmptyLinePlaceholderRow() {
     >
       <AppCheckbox
         isSelected={isEnabled}
-        onChange={(showEmptyLinePlaceholder) => {
-          updateProjectSettings({
-            newProjectSettings: {
-              ...projectSettings,
-              appearance: {
-                ...projectSettings.appearance,
-                showEmptyLinePlaceholder,
-              },
-            },
-          });
-        }}
+        onChange={(showEmptyLinePlaceholder) =>
+          updateAppearance({ showEmptyLinePlaceholder })
+        }
         className="flex-col gap-3 text-zinc-500 dark:text-zinc-400"
       >
         {({ isSelected, box }) => (

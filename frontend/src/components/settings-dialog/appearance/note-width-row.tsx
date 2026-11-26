@@ -1,7 +1,4 @@
-import {
-  useProjectSettingsQuery,
-  useUpdateProjectSettingsMutation,
-} from '@hooks/project-settings';
+import { useProjectSettings } from '@hooks/project-settings';
 import { useAtomValue } from 'jotai';
 import {
   SettingImage,
@@ -15,8 +12,7 @@ import readabilityWidthDark from '@/assets/images/readability-width-dark.avif';
 import readabilityWidthLight from '@/assets/images/readability-width-light.avif';
 
 export function NoteWidthRow() {
-  const { mutate: updateProjectSettings } = useUpdateProjectSettingsMutation();
-  const projectSettings = useProjectSettingsQuery().data;
+  const { projectSettings, updateAppearance } = useProjectSettings();
   const isDarkModeOn = useAtomValue(isDarkModeOnAtom);
 
   return (
@@ -25,17 +21,7 @@ export function NoteWidthRow() {
         aria-label="Note width"
         values={['fullWidth', 'readability']}
         value={projectSettings.appearance.noteWidth}
-        onChange={(noteWidth) => {
-          updateProjectSettings({
-            newProjectSettings: {
-              ...projectSettings,
-              appearance: {
-                ...projectSettings.appearance,
-                noteWidth,
-              },
-            },
-          });
-        }}
+        onChange={(noteWidth) => updateAppearance({ noteWidth })}
       >
         <SettingImage
           value="fullWidth"
