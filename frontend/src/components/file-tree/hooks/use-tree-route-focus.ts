@@ -1,6 +1,7 @@
 import type { FileTree as PierreFileTree } from '@pierre/trees';
 import { useEffect } from 'react';
 import {
+  clearStaleTreeSelection,
   getRenameInput,
   revealTreePath,
   scrollTreePathIntoView,
@@ -19,7 +20,11 @@ export function useTreeRouteFocus(
   const targetPath = useTreeRouteTargetPath();
 
   useEffect(() => {
-    if (!model || !targetPath || isTreeHidden) return;
+    if (!model || isTreeHidden) return;
+    if (!targetPath || !model.getItem(targetPath)) {
+      clearStaleTreeSelection(model, targetPath);
+    }
+    if (!targetPath) return;
     let shouldScrollIntoView = true;
 
     const tryReveal = () => {

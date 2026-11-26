@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
 import { createFilePath } from '@utils/path';
 import { cn } from '@utils/string-formatting';
@@ -9,7 +9,10 @@ import { FILE_TREE_ICONS } from './icons';
 import { addAncestorDirectoryPaths } from '@utils/search';
 import { Loader } from '@/icons/loader';
 import { RenderNoteIcon } from '@/icons/render-note-icon';
-import { navigateToTreePath } from '../model/model-utils';
+import {
+  clearStaleTreeSelection,
+  navigateToTreePath,
+} from '../model/model-utils';
 import { FILE_TREE_UNSAFE_CSS } from '../styles';
 import { useTreeRowHeight } from '../hooks/use-tree-row-height';
 import { TreeNameTooltip } from './tree-name-tooltip';
@@ -98,6 +101,10 @@ function FilteredTreeHost({
       if (path !== undefined) navigateToTreePath(path);
     },
   });
+
+  useEffect(() => {
+    clearStaleTreeSelection(model, routeTargetPath);
+  }, [model, routeTargetPath]);
 
   useTreeRowHeight(model);
   return (

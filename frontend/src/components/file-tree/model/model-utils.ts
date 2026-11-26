@@ -176,6 +176,26 @@ export function getRenameInput(
   );
 }
 
+// Following a broken note link leaves the previous note selected in the tree.
+// Pierre only fires onSelectionChange when the selection changes, so clicking
+// that row again would leave the missing-note page open. Clear the single
+// selection when it no longer matches the route so the next click can navigate.
+export function clearStaleTreeSelection(
+  model: PierreFileTree,
+  targetPath: string | null
+): void {
+  const selectedPaths = model.getSelectedPaths();
+  const [selectedPath] = selectedPaths;
+  if (
+    selectedPaths.length === 1 &&
+    selectedPath !== undefined &&
+    selectedPath !== targetPath &&
+    !getRenameInput(model)
+  ) {
+    model.getItem(selectedPath)?.deselect();
+  }
+}
+
 /**
  * Makes the row for `targetPath` the tree's highlighted row: expands collapsed
  * ancestors (focus/selection alone never do), moves selection and focus to it,
