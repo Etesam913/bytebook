@@ -1,14 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function Loader({
   width = '1.25rem',
   height = '1.25rem',
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

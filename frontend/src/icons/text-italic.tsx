@@ -1,16 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function TextItalic({
-  height = '1rem',
   width = '1rem',
-  fill = 'currentColor',
-  secondaryfill = 'currentColor',
+  height = '1rem',
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -18,11 +12,11 @@ export function TextItalic({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={secondaryfill} stroke={secondaryfill}>
+      <g fill="currentColor" stroke="currentColor">
         <polyline
           fill="none"
           points="8.25 14.25 10.75 5.75 8.25 5.75"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -30,7 +24,7 @@ export function TextItalic({
         <circle cx="12" cy="2" r="1" stroke="none" />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

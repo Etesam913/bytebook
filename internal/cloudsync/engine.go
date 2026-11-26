@@ -9,12 +9,9 @@ package cloudsync
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"log"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -287,15 +284,14 @@ func normalizePath(path string) string {
 
 // session is one signed-in user's sync run, from SetSession until Stop.
 type session struct {
-	engine   *Engine
-	uid      string
-	deviceID string
-	state    *State
-	remote   RemoteStore
-	tokens   *tokenHolder
-	ctx      context.Context
-	cancel   context.CancelFunc
-	queue    *taskQueue
+	engine *Engine
+	uid    string
+	state  *State
+	remote RemoteStore
+	tokens *tokenHolder
+	ctx    context.Context
+	cancel context.CancelFunc
+	queue  *taskQueue
 	// Closed once the worker has drained the queue and exited.
 	workerDone chan struct{}
 	// Tracks the listener goroutine.
@@ -331,16 +327,10 @@ func (e *Engine) startSession(uid, idToken string, expiry time.Time) (*session, 
 	if err != nil {
 		return nil, err
 	}
-	deviceID, err := loadDeviceID(e.projectPath)
-	if err != nil {
-		state.Close()
-		return nil, err
-	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &session{
 		engine:     e,
 		uid:        uid,
-		deviceID:   deviceID,
 		state:      state,
 		ctx:        ctx,
 		cancel:     cancel,
@@ -365,7 +355,7 @@ func (e *Engine) startSession(uid, idToken string, expiry time.Time) (*session, 
 		defer close(s.workerDone)
 		s.queue.run()
 	}()
-	log.Printf("[sync] session started for user %s on device %s", uid, deviceID)
+	log.Printf("[sync] session started for user %s", uid)
 	return s, nil
 }
 
@@ -625,22 +615,4 @@ func (q *taskQueue) close() {
 	defer q.mu.Unlock()
 	q.closed = true
 	q.wake.Broadcast()
-}
-
-// loadDeviceID reads this install's random id, creating it on first use.
-// Remote documents carry it so a device can recognise its own writes.
-func loadDeviceID(projectPath string) (string, error) {
-	path := filepath.Join(projectPath, "sync", "device-id")
-	if existing, err := os.ReadFile(path); err == nil && len(existing) > 0 {
-		return strings.TrimSpace(string(existing)), nil
-	}
-	raw := make([]byte, 8)
-	if _, err := rand.Read(raw); err != nil {
-		return "", fmt.Errorf("generating device id: %w", err)
-	}
-	deviceID := hex.EncodeToString(raw)
-	if err := os.WriteFile(path, []byte(deviceID), 0o600); err != nil {
-		return "", fmt.Errorf("saving device id: %w", err)
-	}
-	return deviceID, nil
 }

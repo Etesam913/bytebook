@@ -1,22 +1,21 @@
+import type { IconProps } from '@/types';
+
 export function Heading6({
-  fill = 'currentColor',
   width = '1.25rem',
   height = '1.25rem',
-}: {
-  fill?: string;
-  width?: string;
-  height?: string;
-}) {
+  className,
+}: IconProps) {
   return (
     <svg
+      className={className}
       style={{ width, height }}
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -27,7 +26,7 @@ export function Heading6({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -38,7 +37,7 @@ export function Heading6({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -50,7 +49,7 @@ export function Heading6({
         <path
           d="M16.101,5.232c-1.44-.828-3.554-.624-4.539,.883-.882,1.35-1.074,3.683-.435,5.32"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -61,7 +60,7 @@ export function Heading6({
           fill="none"
           rx="2.897"
           ry="2.75"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

@@ -1,12 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function TableColsMerge({
-  className,
   width = '1.25rem',
   height = '1.25rem',
-}: {
-  className?: string;
-  width?: string;
-  height?: string;
-}) {
+  className,
+}: IconProps) {
   return (
     <svg
       aria-hidden="true"

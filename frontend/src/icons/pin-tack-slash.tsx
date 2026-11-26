@@ -1,16 +1,11 @@
+import type { IconProps } from '@/types';
+
 export function PinTackSlash({
   width = '1.25rem',
   height = '1.25rem',
-  fill = 'currentColor',
-  strokeWidth = 1.5,
   className,
-}: {
-  className?: string;
-  width?: string;
-  height?: string;
-  fill?: string;
-  strokeWidth?: number;
-}) {
+  strokeWidth = 1.5,
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -18,10 +13,10 @@ export function PinTackSlash({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}
@@ -32,7 +27,7 @@ export function PinTackSlash({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}
@@ -44,7 +39,7 @@ export function PinTackSlash({
         <path
           d="M9,12.25h5.25c-.089-.699-.318-1.76-.969-2.875-.148-.254-.303-.484-.458-.693"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}
@@ -52,7 +47,7 @@ export function PinTackSlash({
         <path
           d="M12.25,5.75v-2c0-1.105-.895-2-2-2h-2.5c-1.105,0-2,.895-2,2v4.25c-.329,.347-.697,.801-1.031,1.375-.65,1.115-.88,2.176-.969,2.875h2"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}

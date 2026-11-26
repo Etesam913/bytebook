@@ -1,16 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function Trash({
   width = '1.25rem',
   height = '1.25rem',
-  fill = 'currentColor',
-  secondaryfill = 'currentColor',
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -18,7 +12,7 @@ export function Trash({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={secondaryfill} stroke={secondaryfill}>
+      <g fill="currentColor" stroke="currentColor">
         <line
           fill="none"
           strokeLinecap="round"
@@ -59,7 +53,7 @@ export function Trash({
         <path
           d="M13.75,6.75v7.5c0,1.105-.895,2-2,2H6.25c-1.105,0-2-.895-2-2V6.75"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.75"

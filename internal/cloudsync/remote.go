@@ -31,9 +31,6 @@ var (
 	PULL_PAGE_SIZE = 500
 )
 
-// KindNote is the only kind synced so far; folders exist implicitly through note paths.
-const KindNote = "note"
-
 var (
 	// ErrStale means another device wrote the document after this one last synced it.
 	ErrStale = errors.New("remote changed since last sync")
@@ -45,13 +42,11 @@ var (
 // (Deleted set, Content empty) so other devices learn about the delete.
 type Doc struct {
 	Path    string `firestore:"path"`
-	Kind    string `firestore:"kind"`
 	Content string `firestore:"content,omitempty"`
 	Hash    string `firestore:"contentHash"`
 	// Rev starts at 1 and goes up by one on every write, from any device.
-	Rev      int64  `firestore:"rev"`
-	Deleted  bool   `firestore:"deleted"`
-	DeviceID string `firestore:"deviceId"`
+	Rev     int64 `firestore:"rev"`
+	Deleted bool  `firestore:"deleted"`
 	// UpdatedAt is set by the server on every write and is what the pull cursor tracks.
 	UpdatedAt time.Time `firestore:"updatedAt,serverTimestamp"`
 }

@@ -1,22 +1,21 @@
+import type { IconProps } from '@/types';
+
 export function Heading4({
-  fill = 'currentColor',
   width = '1.25rem',
   height = '1.25rem',
-}: {
-  fill?: string;
-  width?: string;
-  height?: string;
-}) {
+  className,
+}: IconProps) {
   return (
     <svg
+      className={className}
       style={{ width, height }}
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -27,7 +26,7 @@ export function Heading4({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -38,7 +37,7 @@ export function Heading4({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -50,7 +49,7 @@ export function Heading4({
         <polyline
           fill="none"
           points="16.691 10.75 10.25 10.75 10.25 10.641 15 4.75 15 13.25"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

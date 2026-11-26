@@ -1,16 +1,11 @@
+import type { IconProps } from '@/types';
+
 export function TagPlus({
   width = '1.25rem',
   height = '1.25rem',
-  fill = 'currentColor',
-  strokeWidth = 1.5,
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  strokeWidth?: number;
-  className?: string;
-}) {
+  strokeWidth = 1.5,
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -18,11 +13,17 @@ export function TagPlus({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
-        <circle cx="6.25" cy="6.25" fill={fill} r="1.25" stroke="none" />
+      <g fill="currentColor">
+        <circle
+          cx="6.25"
+          cy="6.25"
+          fill="currentColor"
+          r="1.25"
+          stroke="none"
+        />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}
@@ -33,7 +34,7 @@ export function TagPlus({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}
@@ -45,7 +46,7 @@ export function TagPlus({
         <path
           d="M10.401,3.651l-.816-.816c-.375-.375-.884-.586-1.414-.586H3.25c-.552,0-1,.448-1,1v4.922c0,.53,.211,1.039,.586,1.414l5.75,5.75c.781,.781,2.047,.781,2.828,0l3.922-3.922c.364-.364,.551-.833,.576-1.31"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}

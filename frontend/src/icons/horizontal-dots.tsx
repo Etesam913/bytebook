@@ -1,15 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function HorizontalDots({
   width = '1.25rem',
   height = '1.25rem',
-  fill = 'currentColor',
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -21,9 +16,9 @@ export function HorizontalDots({
         <circle
           cx="9"
           cy="9"
-          fill={fill}
+          fill="currentColor"
           r=".5"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={1.5}
@@ -31,9 +26,9 @@ export function HorizontalDots({
         <circle
           cx="3.25"
           cy="9"
-          fill={fill}
+          fill="currentColor"
           r=".5"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={1.5}
@@ -41,9 +36,9 @@ export function HorizontalDots({
         <circle
           cx="14.75"
           cy="9"
-          fill={fill}
+          fill="currentColor"
           r=".5"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={1.5}

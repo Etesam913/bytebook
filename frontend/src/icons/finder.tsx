@@ -1,14 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function Finder({
   width = '1rem',
   height = '1rem',
-  fill = 'currentColor',
-  className = '',
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  className?: string;
-}) {
+  className,
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -16,11 +12,11 @@ export function Finder({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <path
           d="M9.792,2.75c-1.854,3.5-1.792,7-1.792,7h2.021"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={1.25}
@@ -28,14 +24,14 @@ export function Finder({
         <path
           d="M12,11.947c-.883,.511-1.907,.803-3,.803s-2.118-.292-3-.803"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={1.25}
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={1.25}
@@ -46,7 +42,7 @@ export function Finder({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={1.5}
@@ -61,7 +57,7 @@ export function Finder({
           fill="none"
           rx="2"
           ry="2"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={1.25}

@@ -105,7 +105,7 @@ export function NoteFindPanel({
               className="p-0.5 rounded text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-600"
               aria-label="Close search"
             >
-              <XMark width="1.125rem" height="1.125rem" fill="currentColor" />
+              <XMark width="1.125rem" height="1.125rem" />
             </AppIconButton>
           </Tooltip>
         </motion.div>

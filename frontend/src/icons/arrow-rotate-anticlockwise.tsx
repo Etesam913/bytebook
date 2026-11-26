@@ -1,14 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function ArrowRotateAnticlockwise({
-  height = '1.25rem',
   width = '1.25rem',
-  fill = 'currentColor',
+  height = '1.25rem',
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       style={{ width, height }}
@@ -16,11 +12,11 @@ export function ArrowRotateAnticlockwise({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <path
           d="M3,13.071c1.304,1.919,3.505,3.179,6,3.179,4.004,0,7.25-3.246,7.25-7.25S13.004,1.75,9,1.75c-3.031,0-5.627,1.86-6.71,4.5"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="2"
@@ -28,7 +24,7 @@ export function ArrowRotateAnticlockwise({
         <polyline
           fill="none"
           points="1.88 3.305 2.288 6.25 5.232 5.843"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="2"

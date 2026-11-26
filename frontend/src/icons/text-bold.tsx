@@ -1,16 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function TextBold({
   width = '1rem',
   height = '1rem',
-  fill = 'currentColor',
-  secondaryfill = 'currentColor',
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -18,11 +12,11 @@ export function TextBold({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={secondaryfill} stroke={secondaryfill}>
+      <g fill="currentColor" stroke="currentColor">
         <path
           d="M6.25,2.25h3.75c1.795,0,3.25,1.455,3.25,3.25h0c0,1.795-1.455,3.25-3.25,3.25h-3.75"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -30,7 +24,7 @@ export function TextBold({
         <path
           d="M6.25,8.75h4.5c1.933,0,3.5,1.567,3.5,3.5h0c0,1.933-1.567,3.5-3.5,3.5H6.25"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

@@ -1,18 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function PaperclipPlus({
   width = '1.125rem',
   height = '1.125rem',
-  fill = 'currentColor',
-  secondaryfill,
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  className?: string;
-}) {
-  const stroke = secondaryfill ?? fill;
-
+}: IconProps) {
   return (
     <svg
       style={{ width, height }}
@@ -20,10 +12,10 @@ export function PaperclipPlus({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <line
           fill="none"
-          stroke={stroke}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -34,7 +26,7 @@ export function PaperclipPlus({
         />
         <line
           fill="none"
-          stroke={stroke}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -46,7 +38,7 @@ export function PaperclipPlus({
         <path
           d="M5.75,5v6.75c0,.828,.672,1.5,1.5,1.5h0c.828,0,1.5-.672,1.5-1.5V4.75c0-1.657-1.343-3-3-3h0c-1.657,0-3,1.343-3,3v7c0,2.485,2.015,4.5,4.5,4.5h0c2.485,0,4.5-2.015,4.5-4.5v-3"
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

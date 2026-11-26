@@ -1,16 +1,11 @@
+import type { IconProps } from '@/types';
+
 export function ChevronDown({
   width = 13,
   height = 13,
-  fill = 'currentColor',
   className,
   strokeWidth = 1.5,
-}: {
-  width?: number;
-  height?: number;
-  fill?: string;
-  className?: string;
-  strokeWidth?: number;
-}) {
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -18,11 +13,11 @@ export function ChevronDown({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <polyline
           fill="none"
           points="15.25 6.5 9 12.75 2.75 6.5"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}

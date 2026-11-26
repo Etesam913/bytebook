@@ -1,16 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function Duplicate2({
   width = '1.25rem',
   height = '1.25rem',
-  fill = 'currentColor',
-  secondaryfill = 'currentColor',
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       style={{ width, height }}
@@ -18,14 +12,14 @@ export function Duplicate2({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <rect
           height="11"
           width="11"
           fill="none"
           rx="2"
           ry="2"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.75"
@@ -36,7 +30,7 @@ export function Duplicate2({
         <path
           d="M15.199,6.002l1.029,6.924c.162,1.093-.592,2.11-1.684,2.272l-6.924,1.029c-.933,.139-1.81-.39-2.148-1.228"
           fill="none"
-          stroke={secondaryfill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.75"

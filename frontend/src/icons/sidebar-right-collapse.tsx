@@ -1,17 +1,11 @@
+import type { IconProps } from '@/types';
+
 export function SidebarRightCollapse({
   width = '1.125rem',
   height = '1.125rem',
-  fill = 'currentColor',
-  strokeWidth = 1.5,
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  strokeWidth?: number;
-  className?: string;
-}) {
+  strokeWidth = 1.5,
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -19,10 +13,10 @@ export function SidebarRightCollapse({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}
@@ -34,7 +28,7 @@ export function SidebarRightCollapse({
         <polyline
           fill="none"
           points="7.75 6.5 5.25 9 7.75 11.5"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}
@@ -45,7 +39,7 @@ export function SidebarRightCollapse({
           fill="none"
           rx="2"
           ry="2"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}

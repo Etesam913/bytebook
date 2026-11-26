@@ -1,18 +1,11 @@
+import type { IconProps } from '@/types';
+
 export function Maximize({
   width = '1.125rem',
   height = '1.125rem',
-  fill = 'currentColor',
-  secondaryfill = 'currentColor',
-  strokeWidth = 1.25,
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  strokeWidth?: number;
-  className?: string;
-}) {
+  strokeWidth = 1.25,
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -20,11 +13,11 @@ export function Maximize({
       viewBox="0 0 12 12"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <polyline
           fill="none"
           points="10.25 5.75 10.25 1.75 6.25 1.75"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}
@@ -32,7 +25,7 @@ export function Maximize({
         <polyline
           fill="none"
           points="1.75 6.25 1.75 10.25 5.75 10.25"
-          stroke={secondaryfill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}

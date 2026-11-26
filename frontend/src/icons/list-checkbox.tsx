@@ -1,14 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function ListCheckbox({
   width = '1rem',
   height = '1rem',
-  fill = 'currentColor',
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -16,11 +12,11 @@ export function ListCheckbox({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <polyline
           fill="none"
           points="2.25 13.391 3.609 14.75 7.006 10.333"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -28,13 +24,13 @@ export function ListCheckbox({
         <polyline
           fill="none"
           points="2.25 5.891 3.609 7.25 7.006 2.833"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
         />
         <line
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -44,7 +40,7 @@ export function ListCheckbox({
           y2="5.25"
         />
         <line
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

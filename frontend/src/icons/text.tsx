@@ -1,22 +1,21 @@
+import type { IconProps } from '@/types';
+
 export function Text({
-  fill = 'currentColor',
   width = '1.125rem',
   height = '1.125rem',
-}: {
-  fill?: string;
-  width?: string;
-  height?: string;
-}) {
+  className,
+}: IconProps) {
   return (
     <svg
+      className={className}
       style={{ width, height }}
       viewBox="0 0 12 12"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -27,7 +26,7 @@ export function Text({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

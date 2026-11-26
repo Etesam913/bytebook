@@ -38,7 +38,6 @@ import { DraggableBlockPlugin } from './plugins/draggable-block';
 import { EmptyLinePlaceholderPlugin } from './plugins/empty-line-placeholder';
 import { FilesPlugin } from './plugins/file';
 import { FilePickerMenuPlugin } from './plugins/file-picker';
-import { FocusPlugin } from './plugins/focus';
 import { LinkedMentions } from './linked-mentions';
 import { Tags } from './tags';
 import { AutoLinkPlugin } from '@lexical/react/LexicalAutoLinkPlugin';
@@ -252,7 +251,6 @@ function LoadedNotesEditor({
                 overflowContainerRef={overflowContainerRef}
                 filePath={filePath}
               />
-              <FocusPlugin />
               <AutoLinkPlugin matchers={LINK_MATCHERS} />
               <LinkClickPlugin />
             </div>

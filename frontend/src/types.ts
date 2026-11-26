@@ -28,6 +28,14 @@ export type EditorBlockAction =
   | Exclude<EditorBlockTypes, undefined | 'code-block'>
   | 'attachment';
 
+// Icons draw in currentColor, so callers only size and position them.
+export type IconProps = {
+  width?: string | number;
+  height?: string | number;
+  className?: string;
+  strokeWidth?: number;
+};
+
 export type DropdownItem<Value extends string = string> = {
   value: Value;
   label: ReactNode;

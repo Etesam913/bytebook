@@ -32,7 +32,7 @@ func TestFirestoreSmoke(t *testing.T) {
 	require.NoError(t, err)
 	defer store.Close()
 	// A unique path per run, so a document left by a failed run cannot interfere.
-	doc := Doc{Path: fmt.Sprintf("smoke/%d.md", time.Now().UnixNano()), Kind: KindNote, Content: "# Smoke", Hash: "a", Rev: 1, DeviceID: "smoke-test"}
+	doc := Doc{Path: fmt.Sprintf("smoke/%d.md", time.Now().UnixNano()), Content: "# Smoke", Hash: "a", Rev: 1}
 	t.Cleanup(func() {
 		_, err := store.(*firestoreStore).files.Doc(DocID(doc.Path)).Delete(context.Background())
 		assert.NoError(t, err)
@@ -100,7 +100,7 @@ func TestFirestoreSmoke(t *testing.T) {
 				}
 			})
 		}()
-		tombstone := Doc{Path: doc.Path, Kind: KindNote, Rev: 2, Deleted: true, DeviceID: "smoke-test"}
+		tombstone := Doc{Path: doc.Path, Rev: 2, Deleted: true}
 
 		require.NoError(t, store.Write(ctx, tombstone))
 

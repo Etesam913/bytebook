@@ -1,20 +1,11 @@
+import type { IconProps } from '@/types';
+
 export function TableColNewLeft2({
-  fill = 'currentColor',
-  secondaryfill: initialSecondaryfill,
-  strokewidth = 1.75,
   width = '1.25rem',
   height = '1.25rem',
   className,
-}: {
-  fill?: string;
-  secondaryfill?: string;
-  strokewidth?: number;
-  width?: string;
-  height?: string;
-  className?: string;
-}) {
-  const secondaryfill = initialSecondaryfill || fill;
-
+  strokeWidth = 1.75,
+}: IconProps) {
   return (
     <svg
       style={{ width, height }}
@@ -22,26 +13,26 @@ export function TableColNewLeft2({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <rect
           height="10.5"
           width="4"
           fill="none"
           rx="1.5"
           ry="1.5"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth={strokewidth}
+          strokeWidth={strokeWidth}
           x="7.25"
           y=".75"
         />
         <line
           fill="none"
-          stroke={secondaryfill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth={strokewidth}
+          strokeWidth={strokeWidth}
           x1=".75"
           x2="4.75"
           y1="6"
@@ -49,10 +40,10 @@ export function TableColNewLeft2({
         />
         <line
           fill="none"
-          stroke={secondaryfill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth={strokewidth}
+          strokeWidth={strokeWidth}
           x1="2.75"
           x2="2.75"
           y1="4"

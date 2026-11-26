@@ -1,12 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function JavaLogo({
   width = '1.25rem',
   height = '1.25rem',
   className,
-}: {
-  width?: string;
-  height?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       className={className}

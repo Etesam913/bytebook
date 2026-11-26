@@ -1,14 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function Table({
-  fill = 'currentColor',
   width = '1.25rem',
   height = '1.25rem',
   className,
-}: {
-  fill?: string;
-  width?: string;
-  height?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       className={className}
@@ -16,10 +12,10 @@ export function Table({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -30,7 +26,7 @@ export function Table({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -41,7 +37,7 @@ export function Table({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -56,7 +52,7 @@ export function Table({
           fill="none"
           rx="2"
           ry="2"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

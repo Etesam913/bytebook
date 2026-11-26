@@ -47,7 +47,7 @@ function constructGhostElementForVideo(ghostElement: HTMLElement) {
 
   root.render(
     <div className="flex items-center gap-1">
-      <VideoIcon width="1.5rem" height="1.5rem" fill="currentColor" />
+      <VideoIcon width="1.5rem" height="1.5rem" />
       Video
     </div>
   );
@@ -63,7 +63,7 @@ function constructGhostElementForPdf(ghostElement: HTMLElement) {
 
   root.render(
     <div className="flex items-center gap-1">
-      <PDFIcon width="1.5rem" height="1.5rem" fill="currentColor" />
+      <PDFIcon width="1.5rem" height="1.5rem" />
       PDF
     </div>
   );

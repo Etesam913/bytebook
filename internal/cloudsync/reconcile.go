@@ -284,12 +284,10 @@ func (s *session) upload(c change) error {
 		return err
 	}
 	doc := Doc{
-		Path:     c.path,
-		Kind:     KindNote,
-		Content:  string(content),
-		Hash:     hashContent(content),
-		Rev:      c.remoteRevision() + 1,
-		DeviceID: s.deviceID,
+		Path:    c.path,
+		Content: string(content),
+		Hash:    hashContent(content),
+		Rev:     c.remoteRevision() + 1,
 	}
 	if err := s.remote.Write(s.ctx, doc); err != nil {
 		return err
@@ -320,7 +318,7 @@ func (s *session) download(c change) error {
 
 // tombstone replaces the note's document with a tombstone after a local delete.
 func (s *session) tombstone(c change) error {
-	doc := Doc{Path: c.path, Kind: KindNote, Rev: c.remoteRevision() + 1, Deleted: true, DeviceID: s.deviceID}
+	doc := Doc{Path: c.path, Rev: c.remoteRevision() + 1, Deleted: true}
 	if err := s.remote.Write(s.ctx, doc); err != nil {
 		return err
 	}

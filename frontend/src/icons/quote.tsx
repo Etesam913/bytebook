@@ -1,17 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function QuoteIcon({
   width = '1.25rem',
   height = '1.25rem',
-  fill = 'currentColor',
   className,
-  secondaryfill,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  className?: string;
-  secondaryfill?: string;
-}) {
-  const actualSecondaryFill = secondaryfill || fill;
+}: IconProps) {
   return (
     <svg
       style={{ width, height }}
@@ -19,10 +12,10 @@ export function QuoteIcon({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -33,7 +26,7 @@ export function QuoteIcon({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -44,7 +37,7 @@ export function QuoteIcon({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -55,7 +48,7 @@ export function QuoteIcon({
         />
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -67,7 +60,7 @@ export function QuoteIcon({
         <path
           d="M2.75,5.75h2v1.5H2.75v-1.5c0-1.793,.598-2.582,1.674-3"
           fill="none"
-          stroke={actualSecondaryFill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -75,7 +68,7 @@ export function QuoteIcon({
         <path
           d="M7.25,5.75h2v1.5h-2v-1.5c0-1.793,.598-2.582,1.674-3"
           fill="none"
-          stroke={actualSecondaryFill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

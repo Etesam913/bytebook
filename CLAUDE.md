@@ -35,29 +35,30 @@ The app is a Wails v3 desktop app. The Go process runs the backend; the frontend
 
 ### Go backend (`internal/`)
 
-| Package             | Responsibility                                                                                                                                                                                                 |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config/`           | Project path resolution, settings JSON R/W                                                                                                                                           |
-| `notes/`            | Markdown R/W, file tree queries, file watcher, attachment tags                                                                                                                                                 |
-| `search/`           | Bleve full-text index: creation, indexing all files, query construction, sorting, saved searches                                                                                                               |
-| `events/`           | Listens to Wails app events and updates the search index / triggers UI refreshes                                                                                                                               |
-| `services/`         | Wails service structs (`NoteService`, `FolderService`, `FileTreeService`, `SearchService`, `SettingsService`, `TagsService`, `CodeService`, `NodeService`) — these are the RPC surface exposed to the frontend |
-| `ui/`               | Window creation and native menus                                                                                                                                                                               |
-| `util/`             | Shared helpers: event name constants, file I/O, formatting, concurrency, SPA middleware                                                                                                                        |
+| Package      | Responsibility                                                                                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config/`    | Project path resolution, settings JSON R/W, backend response types                                                                                              |
+| `notes/`     | Markdown R/W, file tree queries, file watcher, attachment tags, trash                                                                                           |
+| `search/`    | Bleve full-text index: creation, indexing all files, query construction, sorting, saved searches                                                                |
+| `events/`    | Listens to Wails app events and updates the search index / triggers UI refreshes                                                                                |
+| `ingest/`    | Background bulk import of large folder trees: indexes files and adds watches progressively                                                                      |
+| `cloudsync/` | Optional Firestore sync while signed in: reconcile on start, push local changes, pull remote ones                                                               |
+| `services/`  | Wails service structs (`NoteService`, `FolderService`, `FileTreeService`, `SearchService`, `SettingsService`, `TagsService`, `NodeService`, `SyncService`) — the RPC surface exposed to the frontend |
+| `ui/`        | Window creation and native menus                                                                                                                                |
+| `fonts/`     | Lists installed font families for the settings dialog                                                                                                           |
+| `apperr/`    | Errors whose messages are safe to show users                                                                                                                    |
+| `util/`      | Shared helpers: event name constants, file I/O, formatting, concurrency, SPA middleware                                                                         |
+| `testutil/`  | Filesystem fixtures shared by backend tests                                                                                                                     |
 
 The data directory is `~/Library/Application Support/Bytebook/` (macOS only currently). Notes live in a `notes/` subdirectory, structured as `notes/<folder>/<note>.md`.
 
 ### React frontend (`frontend/src/`)
 
-**Routing:** `wouter` handles client-side routing. Routes are defined in `utils/routes.ts` (`routeUrls`). The main routes are:
-
-- `/notes/*` — note or folder view (dispatched by `EditorWrapper`)
-- `/search` — full-text search
-- `/saved-search/:searchQuery/*` — saved search / tag filter view
+**Routing:** `wouter` handles client-side routing. Routes are defined in `utils/routes.ts` (`routeUrls`). The only content route is `/notes/*` (note or folder view, dispatched by `EditorWrapper`); unknown paths fall back to `/404`. Full-text search runs in the command palette, and saved searches and tags filter the file tree, so neither has its own route.
 
 **State management:**
 
-- **Jotai atoms** (`atoms.ts`) — UI state: file tree data, sidebar selections, project settings, dialog/context-menu state. Most atoms use a custom `atomWithLogging` wrapper that logs state transitions.
+- **Jotai atoms** (`atoms.ts`) — UI state: sidebar selections and open panels, tree filter, dialog/context-menu state.
 - **TanStack Query** — server state (notes content, folder listings, search results). Query keys follow `['resource-name', ...identifiers]` conventions.
 
 **Editor:** Built on Lexical (`@lexical/react`). Key pieces:
@@ -68,9 +69,9 @@ The data directory is `~/Library/Application Support/Bytebook/` (macOS only curr
 - `components/editor/plugins/` — custom plugins (code blocks, file picker, draggable blocks, table of contents, etc.)
 - `components/editor/transformers/` — custom Markdown ↔ Lexical transformers
 
-**File tree:** `components/virtualized/virtualized-file-tree/` renders a lazy-loaded, virtualized tree using `react-virtuoso`. Tree state (a `Map<id, FileOrFolder>`) lives in `fileTreeDataAtom`.
+**File tree:** `components/file-tree/` is built on `@pierre/trees`. Updates flow through the tree model (`model.add/remove/move`) driven by Wails file watcher events.
 
-**FilePath / FolderPath:** `utils/path.ts` exports `createFilePath()` and `createFolderPath()` factory functions that return typed path objects (`FilePath` / `FolderPath`). These are used throughout instead of raw strings. (`LocalFilePath` class is the legacy version — prefer the `FilePath` interface going forward.)
+**FilePath / FolderPath:** `utils/path.ts` exports `createFilePath()` and `createFolderPath()` factory functions that return typed path objects (`FilePath` / `FolderPath`). These are used throughout instead of raw strings.
 
 **Backend response pattern:** All backend calls return `BackendResponseWithData<T>` or `BackendResponseWithoutData` (defined in `internal/config/project.go`):
 

@@ -1,16 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function CircleArrowLeft({
   width = '1.25rem',
   height = '1.25rem',
-  fill = 'currentColor',
-  secondaryfill = 'currentColor',
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       style={{ width, height }}
@@ -18,18 +12,18 @@ export function CircleArrowLeft({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <polyline
           fill="none"
           points="8.25 11.5 5.75 9 8.25 6.5"
-          stroke={secondaryfill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
         />
         <line
           fill="none"
-          stroke={secondaryfill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"
@@ -43,7 +37,7 @@ export function CircleArrowLeft({
           cy="9"
           fill="none"
           r="7.25"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

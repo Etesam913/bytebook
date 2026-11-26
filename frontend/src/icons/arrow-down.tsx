@@ -1,14 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function ArrowDown({
   width = '1.25rem',
   height = '1.25rem',
-  fill = 'currentColor',
   className,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       style={{ width, height }}
@@ -16,10 +12,10 @@ export function ArrowDown({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      <g fill={fill}>
+      <g fill="currentColor">
         <line
           fill="none"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="2"
@@ -31,7 +27,7 @@ export function ArrowDown({
         <polyline
           fill="none"
           points="5 12 10 17 15 12"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="2"

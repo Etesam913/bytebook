@@ -1,18 +1,11 @@
+import type { IconProps } from '@/types';
+
 export function Note({
   width = '1.25rem',
   height = '1.25rem',
-  fill = 'currentColor',
-  secondaryfill = 'currentColor',
   className,
   strokeWidth = 1.5,
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-  className?: string;
-  strokeWidth?: number;
-}) {
+}: IconProps) {
   return (
     <svg
       style={{ width, height }}
@@ -20,7 +13,7 @@ export function Note({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={secondaryfill} stroke={secondaryfill}>
+      <g fill="currentColor" stroke="currentColor">
         <line
           fill="none"
           strokeLinecap="round"
@@ -57,7 +50,7 @@ export function Note({
           fill="none"
           rx="2"
           ry="2"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={strokeWidth}

@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import {
   collection,
@@ -20,7 +19,6 @@ export type RemoteDoc = {
   // Goes up by one on every write, from any device.
   rev: number;
   deleted: boolean;
-  deviceId: string;
   updatedAtMs: number;
 };
 
@@ -34,21 +32,11 @@ export type DocWrite = { path: string; rev: number } & (
 const MAX_CONTENT_BYTES = 900 * 1024;
 // A rename is two writes, so an even size keeps each pair in one batch.
 const BATCH_SIZE = 400;
-const DEVICE_ID_KEY = 'bytebook.deviceId';
 
 const files = (uid: string) => collection(db, 'users', uid, 'files');
 
 const sha256 = (value: string) =>
   Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value);
-
-// This install's random id, created on first use.
-export async function loadDeviceId() {
-  const stored = await AsyncStorage.getItem(DEVICE_ID_KEY);
-  if (stored) return stored;
-  const created = Crypto.randomUUID();
-  await AsyncStorage.setItem(DEVICE_ID_KEY, created);
-  return created;
-}
 
 // Calls onDocs with every document now and after each change, local writes included.
 // Returns the function that stops listening.
@@ -74,7 +62,6 @@ export function subscribeToFiles({
             content: data.content ?? '',
             rev: data.rev,
             deleted: data.deleted === true,
-            deviceId: data.deviceId,
             updatedAtMs: data.updatedAt?.toMillis() ?? Date.now(),
           };
         })
@@ -98,14 +85,11 @@ export async function writeDocs({
   uid: string;
   writes: DocWrite[];
 }) {
-  const deviceId = await loadDeviceId();
   const prepared = await Promise.all(
     writes.map(async (write) => {
       const base = {
         path: write.path,
-        kind: 'note',
         rev: write.rev,
-        deviceId,
         updatedAt: serverTimestamp(),
       };
       const ref = doc(files(uid), await sha256(write.path));

@@ -10,3 +10,5 @@ node_modules/
 .agents/debug.log
 .DS_Store
 frontend/bindings/
+.antigravitycli/
+checksum/

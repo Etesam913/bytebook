@@ -1,27 +1,24 @@
+import type { IconProps } from '@/types';
+
 export function XMark({
   width = '1.25rem',
   height = '1.25rem',
-  fill = 'currentColor',
-  secondaryfill = 'currentColor',
-}: {
-  width?: string;
-  height?: string;
-  fill?: string;
-  secondaryfill?: string;
-}) {
+  className,
+}: IconProps) {
   return (
     <svg
+      className={className}
       style={{ width, height }}
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill={secondaryfill} stroke={secondaryfill}>
+      <g fill="currentColor" stroke="currentColor">
         <circle
           cx="9"
           cy="9"
           fill="none"
           r="7.25"
-          stroke={fill}
+          stroke="currentColor"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="1.5"

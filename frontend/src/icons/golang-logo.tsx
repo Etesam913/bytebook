@@ -1,12 +1,10 @@
+import type { IconProps } from '@/types';
+
 export function GolangLogo({
-  height = '1.25rem',
   width = '1.25rem',
+  height = '1.25rem',
   className,
-}: {
-  height?: string;
-  width?: string;
-  className?: string;
-}) {
+}: IconProps) {
   return (
     <svg
       className={className}
