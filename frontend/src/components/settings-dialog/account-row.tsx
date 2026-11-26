@@ -5,7 +5,7 @@ import { RectLogout } from '@/icons/rect-logout';
 import { MotionButton } from '@components/buttons';
 import { useLogOutMutation } from '@hooks/auth';
 import { useSyncStatusQuery } from '@hooks/sync';
-import { getSyncStatusText } from '@utils/sync';
+import { getSyncStatusDisplay } from '@utils/sync';
 import { SettingsRow } from './settings-row';
 
 export function AccountRow() {
@@ -21,7 +21,7 @@ export function AccountRow() {
       description={
         authUser.email ? `Signed in as ${authUser.email}` : 'Signed in'
       }
-      status={getSyncStatusText(syncStatus)}
+      status={getSyncStatusDisplay(syncStatus)?.detail ?? ''}
     >
       <MotionButton
         {...getDefaultButtonVariants({ disabled: isPending })}

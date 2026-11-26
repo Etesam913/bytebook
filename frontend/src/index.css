@@ -33,6 +33,17 @@
   --color-zinc-750: rgb(53, 53, 59);
   --color-zinc-825: rgb(38, 38, 42);
   --color-zinc-850: rgb(30, 30, 36);
+  --animate-sync-dot: sync-dot 1s infinite;
+
+  @keyframes sync-dot {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.1);
+    }
+  }
 }
 
 @layer utilities {

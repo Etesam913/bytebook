@@ -205,6 +205,9 @@ func (s *session) reconcileNote(notePath string, doc *Doc) {
 		remote = Remote{Rev: doc.Rev, Hash: doc.Hash, Deleted: doc.Deleted}
 	}
 	action := Decide(Local{Exists: local.exists, Hash: local.hash}, synced(entry), remote)
+	if action != ActionNone && action != ActionRecordOnly && !s.reconciling.Load() {
+		s.engine.setStatus(Status{State: StateSyncing})
+	}
 	s.apply(action, change{path: notePath, local: local, entry: entry, doc: doc})
 }
 
@@ -561,6 +564,7 @@ func (s *session) reconcile() {
 		s.reconcileFailed(err)
 		return
 	}
+	s.reconcileNeedsRetry = false
 	log.Printf("[sync] pulled %d changed documents from the server, checking local notes", pulled)
 
 	// Each path is handled by exactly one worker, and the engine's own worker
@@ -592,7 +596,7 @@ func (s *session) reconcileFailed(err error) {
 		return
 	}
 	log.Printf("Error reconciling notes: %v", err)
-	s.engine.setStatus(Status{State: StateError, Message: "Could not reach the sync server; retrying"})
+	s.reconcileNeedsRetry = true
 	time.AfterFunc(RETRY_DELAY, func() { s.enqueue(s.reconcile) })
 }
 

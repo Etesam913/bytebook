@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { getSyncStatusText } from './sync';
+import { getSyncStatusDisplay } from './sync';
 
 const base = { state: 'off', done: 0, total: 0, tooLarge: 0, message: '' };
 
-describe('getSyncStatusText', () => {
+describe('getSyncStatusDisplay', () => {
   it.each([
-    { name: 'no status yet', status: undefined, expected: '' },
-    { name: 'sync turned off', status: base, expected: '' },
+    { name: 'no status yet', status: undefined, expected: undefined },
+    { name: 'sync turned off', status: base, expected: undefined },
     {
       name: 'a sync with no known total',
       status: { ...base, state: 'syncing' },
@@ -51,9 +51,9 @@ describe('getSyncStatusText', () => {
       status: { ...base, state: 'auth-required' },
       expected: 'Sign-in expired. Reconnecting',
     },
-  ])('returns "$expected" for $name', ({ status, expected }) => {
-    const result = getSyncStatusText(status);
+  ])('formats $name', ({ status, expected }) => {
+    const display = getSyncStatusDisplay(status);
 
-    expect(result).toBe(expected);
+    expect(display?.detail).toBe(expected);
   });
 });

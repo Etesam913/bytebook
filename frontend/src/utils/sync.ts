@@ -1,31 +1,43 @@
-// Mirrors the state names in internal/cloudsync/engine.go.
-type SyncStatus = {
-  state: string;
-  done: number;
-  total: number;
-  tooLarge: number;
-  message: string;
-};
+import type { Status } from '@bindings/cloudsync/models';
 
-// Turns the backend's sync status into the line shown in Settings.
-// Returns an empty string when there is nothing to show.
-export function getSyncStatusText(status: SyncStatus | undefined): string {
-  if (!status) return '';
+const WARNING_DOT_CLASS = 'bg-amber-500';
+
+export function getSyncStatusDisplay(status: Status | undefined) {
+  if (!status) return null;
+
   switch (status.state) {
     case 'syncing':
-      return status.total > 0
-        ? `Syncing ${status.done.toLocaleString()} of ${status.total.toLocaleString()} notes`
-        : 'Syncing';
+      return {
+        detail:
+          status.total > 0
+            ? `Syncing ${status.done.toLocaleString()} of ${status.total.toLocaleString()} notes`
+            : 'Syncing',
+        dotClass: 'bg-sky-500',
+      };
     case 'synced': {
-      if (status.tooLarge === 0) return 'Notes synced';
+      if (status.tooLarge === 0) {
+        return {
+          detail: 'Notes synced',
+          dotClass: 'bg-emerald-500',
+        };
+      }
       const noun = status.tooLarge === 1 ? 'note is' : 'notes are';
-      return `Notes synced. ${status.tooLarge.toLocaleString()} ${noun} too large to sync`;
+      return {
+        detail: `Notes synced. ${status.tooLarge.toLocaleString()} ${noun} too large to sync`,
+        dotClass: WARNING_DOT_CLASS,
+      };
     }
     case 'error':
-      return status.message || 'Sync failed';
+      return {
+        detail: status.message || 'Sync failed',
+        dotClass: WARNING_DOT_CLASS,
+      };
     case 'auth-required':
-      return 'Sign-in expired. Reconnecting';
+      return {
+        detail: 'Sign-in expired. Reconnecting',
+        dotClass: WARNING_DOT_CLASS,
+      };
     default:
-      return '';
+      return null;
   }
 }

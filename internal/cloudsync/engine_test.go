@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -454,13 +455,29 @@ func TestEngineBulkSync(t *testing.T) {
 
 func TestEngineLiveChanges(t *testing.T) {
 	t.Run("Sends an edit to the other device after the debounce", func(t *testing.T) {
-		server, first, second := syncedPair(t)
+		setupEngineTest(t)
+		server := newFakeServer()
+		first, second := newDevice(t, server), newDevice(t, server)
+		var liveSyncs atomic.Int32
+		first.engine.onStatus = func(status Status) {
+			if status.State == StateSyncing && status.Total == 0 {
+				liveSyncs.Add(1)
+			}
+		}
+		first.write("folder/note.md", "original")
+		first.signIn()
+		second.signIn()
+		settle(t, server, first, second)
+		require.Equal(t, "original", second.notes()["folder/note.md"])
+		beforeEdit := liveSyncs.Load()
 		first.write("folder/note.md", "edited")
 
 		first.engine.NoteWritten("folder/note.md")
 		settle(t, server, first, second)
 
 		assert.Equal(t, "edited", second.notes()["folder/note.md"])
+		assert.Equal(t, beforeEdit+1, liveSyncs.Load())
+		assert.Equal(t, StateSynced, first.engine.Status().State)
 	})
 
 	t.Run("Does not upload a note again when the watcher reports its download", func(t *testing.T) {

@@ -306,6 +306,9 @@ type session struct {
 	timers   map[string]*time.Timer
 
 	// Worker-only state below: touched solely from queued tasks.
+	// Remembers a failed pull until the next successful reconcile.
+	reconcileNeedsRetry bool
+
 	// Notes that could not be synced, and notes skipped for being too large.
 	// Guarded by outcomesMu because a reconcile syncs several notes at once.
 	outcomesMu sync.Mutex
@@ -317,9 +320,9 @@ type session struct {
 	// Serialises moves to the trash, which pick a free name there before moving.
 	trashMu sync.Mutex
 
-	// Logging only: whether a reconcile is running, and how many times each
-	// action has succeeded since the last summary line.
-	reconciling  atomic.Bool
+	// Keeps per-note activity from replacing the overall reconcile progress.
+	reconciling atomic.Bool
+	// Counts successful actions since the last log summary.
 	actionCounts [ActionConflictCopy + 1]atomic.Int64
 }
 
@@ -512,6 +515,10 @@ func (s *session) reportStatus() {
 	if failed > 0 {
 		status.State = StateError
 		status.Message = fmt.Sprintf("%d notes could not be synced; retrying", failed)
+	}
+	if s.reconcileNeedsRetry {
+		status.State = StateError
+		status.Message = "Could not reach the sync server; retrying"
 	}
 	if s.refused.Load() {
 		status.State = StateError
