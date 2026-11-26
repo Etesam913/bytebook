@@ -1,4 +1,15 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useIsPresent,
+  useReducedMotion,
+} from 'motion/react';
+import {
+  CollectionRendererContext,
+  DefaultCollectionRenderer,
+  type CollectionRenderer,
+} from 'react-aria-components/CollectionBuilder';
 import { Button } from 'react-aria-components/Button';
 import {
   Tag,
@@ -9,20 +20,66 @@ import {
 import { cn } from '@utils/string-formatting';
 import { Xmark } from '@/icons/xmark';
 
+function AnimatedTagRow({
+  children,
+  ref,
+}: {
+  children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+}) {
+  const isPresent = useIsPresent();
+  return (
+    <motion.div
+      ref={ref}
+      inert={!isPresent}
+      layout="position"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{
+        opacity: { duration: 0.15 },
+        layout: { type: 'spring', damping: 16, stiffness: 125 },
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+// TagList builds its collection separately from the DOM. Track exits where
+// React Aria renders the keyed rows so removals still update its focus model.
+const animatedTagRenderer: CollectionRenderer = {
+  ...DefaultCollectionRenderer,
+  CollectionRoot({
+    collection,
+  }: ComponentProps<CollectionRenderer['CollectionRoot']>) {
+    return (
+      <AnimatePresence initial={false} mode="popLayout">
+        {Array.from(collection, (node) => (
+          <AnimatedTagRow key={node.key}>{node.render?.(node)}</AnimatedTagRow>
+        ))}
+      </AnimatePresence>
+    );
+  },
+};
+
 /** Keyboard-navigable chip list. Pass onRemove to show remove buttons and enable Backspace/Delete. */
 export function TagChips({
   tags,
   onRemove,
   listClassName,
   renderBadge,
+  animateLayout = false,
   ...props
 }: Omit<TagGroupProps, 'children' | 'onRemove'> & {
   tags: string[];
   onRemove?: (tagName: string) => void;
   listClassName?: string;
   renderBadge?: (tagName: string) => ReactNode;
+  animateLayout?: boolean;
 }) {
-  return (
+  const reduceMotion = useReducedMotion();
+  const group = (
     <TagGroup
       {...props}
       {...(onRemove
@@ -66,5 +123,11 @@ export function TagChips({
         )}
       </TagList>
     </TagGroup>
+  );
+  if (!animateLayout || reduceMotion) return group;
+  return (
+    <CollectionRendererContext.Provider value={animatedTagRenderer}>
+      {group}
+    </CollectionRendererContext.Provider>
   );
 }

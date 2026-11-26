@@ -30,10 +30,6 @@ export function SelectedTagsDisplay({
       isFullySelected: count === totalSelectedNotes && totalSelectedNotes > 0,
     }));
 
-  if (fullySelectedTags.length === 0) {
-    return null;
-  }
-
   /**
    * Clears a tag from the current selection (sets its count to 0) and also
    * removes it from the locally-created-but-not-yet-saved set if present.
@@ -48,12 +44,13 @@ export function SelectedTagsDisplay({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 not-has-[[role=row]]:hidden">
       <p className="text-sm text-zinc-500 dark:text-zinc-400">Selected tags:</p>
       <TagChips
+        animateLayout
         aria-label="Selected tags"
         tags={fullySelectedTags.map(({ tagName }) => tagName)}
-        listClassName="text-sm"
+        listClassName="relative min-h-6 text-sm"
         onRemove={handleRemoveTag}
         renderBadge={(tagName) => {
           const tag = fullySelectedTags.find((t) => t.tagName === tagName);

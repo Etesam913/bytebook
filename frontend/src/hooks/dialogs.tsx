@@ -216,7 +216,17 @@ export function useOpenEditTagsDialog() {
       title: 'Edit Tags',
       dialogClassName: 'w-[min(30rem,90vw)]',
       children: (errorText) => (
-        <Suspense fallback={<Loader />}>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-label="Loading tag editor"
+              className="flex h-48 items-center justify-center"
+            >
+              <Loader />
+            </div>
+          }
+        >
           <EditTagDialogChildren filePaths={filePaths} errorText={errorText} />
         </Suspense>
       ),
