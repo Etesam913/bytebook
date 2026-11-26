@@ -2,7 +2,6 @@ package services
 
 import (
 	"log"
-	"strconv"
 	"strings"
 
 	"github.com/blevesearch/bleve/v2"
@@ -19,15 +18,6 @@ type SearchService struct {
 
 // Upper bound on tree-filter hits; far above any realistic vault size.
 const TREE_FILTER_MAX_RESULTS = 10_000
-
-func buildSearchAfterFromHit(sortValues []string, score float64, docID string) []string {
-	if len(sortValues) >= 2 && sortValues[0] == "_score" {
-		// Bleve returns "_score" as a sentinel in hit.Sort for score sorting.
-		// SearchAfter needs the concrete score value for stable cursor pagination.
-		return []string{strconv.FormatFloat(score, 'g', -1, 64), docID}
-	}
-	return append([]string{}, sortValues...)
-}
 
 // LinkedMention is a single note that links to a queried note.
 type LinkedMention struct {
@@ -52,18 +42,15 @@ func splitNotePath(pathToNote string) (folder string, note string, ok bool) {
 	return trimmed[:slashIdx], trimmed[slashIdx+1:], true
 }
 
-func (s *SearchService) FullTextSearch(searchQuery string, searchAfter []string, pageSize *int, includeFolders bool) config.BackendResponseWithData[search.FullTextSearchPage] {
-	effectivePageSize := search.FULL_TEXT_SEARCH_PAGE_SIZE
-	if pageSize != nil && *pageSize > 0 {
-		effectivePageSize = *pageSize
-	}
-
-	// Build the boolean query and request using helpers for clarity
+// FullTextSearch returns the first pageSize matches for a user query.
+// Returns HasMore when further matches exist beyond the page.
+func (s *SearchService) FullTextSearch(searchQuery string, pageSize int, includeFolders bool) config.BackendResponseWithData[search.FullTextSearchPage] {
 	totalQuery, sortOption := search.BuildBooleanQueryFromUserInput(searchQuery)
-	request := search.CreateSearchRequest(search.ScopeSearchQuery(totalQuery, includeFolders), effectivePageSize+1, sortOption, searchAfter)
+	// One extra hit reveals whether more results exist.
+	request := search.CreateSearchRequest(search.ScopeSearchQuery(totalQuery, includeFolders), pageSize+1, sortOption)
 
 	// Small picker pages already bound highlight work; avoid a second search.
-	if effectivePageSize <= search.FULL_TEXT_HIGHLIGHT_LIMIT {
+	if pageSize <= search.FULL_TEXT_HIGHLIGHT_LIMIT {
 		request.Highlight = bleve.NewHighlightWithStyle("html")
 		request.Highlight.Fields = search.HIGHLIGHT_FIELDS
 	}
@@ -76,9 +63,9 @@ func (s *SearchService) FullTextSearch(searchQuery string, searchAfter []string,
 			return nil, err
 		}
 		if request.Highlight == nil {
-			// The extra hit is only a pagination sentinel and never needs a snippet.
+			// The extra hit only signals HasMore and never needs a snippet.
 			page := *res
-			page.Hits = res.Hits[:min(len(res.Hits), effectivePageSize)]
+			page.Hits = res.Hits[:min(len(res.Hits), pageSize)]
 			if err := search.HighlightSearchResults(idx, request.Query, &page); err != nil {
 				return nil, err
 			}
@@ -92,23 +79,15 @@ func (s *SearchService) FullTextSearch(searchQuery string, searchAfter []string,
 		}
 	}
 
-	hasMore := len(res.Hits) > effectivePageSize
+	hasMore := len(res.Hits) > pageSize
 	if hasMore {
-		res.Hits = res.Hits[:effectivePageSize]
+		res.Hits = res.Hits[:pageSize]
 	}
-
-	nextSearchAfter := []string{}
-	if hasMore && len(res.Hits) > 0 {
-		lastHit := res.Hits[len(res.Hits)-1]
-		nextSearchAfter = buildSearchAfterFromHit(lastHit.Sort, lastHit.Score, lastHit.ID)
-	}
-	processedResults := search.ProcessDocumentSearchResults(res)
 
 	page := search.FullTextSearchPage{
-		Results:         processedResults,
-		NextSearchAfter: nextSearchAfter,
-		HasMore:         hasMore,
-		Total:           res.Total,
+		Results: search.ProcessDocumentSearchResults(res),
+		HasMore: hasMore,
+		Total:   res.Total,
 	}
 	return config.BackendResponseWithData[search.FullTextSearchPage]{Success: true, Data: page}
 }

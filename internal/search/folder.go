@@ -22,17 +22,8 @@ func createFolderDocumentMapping() *mapping.DocumentMapping {
 	documentMapping := bleve.NewDocumentMapping()
 	documentMapping.Dynamic = false
 
-	typeFieldMapping := bleve.NewKeywordFieldMapping()
-	typeFieldMapping.Store = true
-
-	documentMapping.AddFieldMappingsAt(FieldType, typeFieldMapping)
-
-	for _, field := range []string{FieldFolder, FieldFileName} {
-		nameFieldMapping := bleve.NewTextFieldMapping()
-		nameFieldMapping.Analyzer = filenameAnalyzer
-		nameFieldMapping.Store = true
-		documentMapping.AddFieldMappingsAt(field, nameFieldMapping)
-	}
+	documentMapping.AddFieldMappingsAt(FieldType, bleve.NewKeywordFieldMapping())
+	addNameFields(documentMapping)
 	return documentMapping
 }
 

@@ -11,11 +11,9 @@ import (
 	"github.com/etesam913/bytebook/internal/util"
 )
 
-const FULL_TEXT_SEARCH_PAGE_SIZE = 100
-
 // CreateSearchRequest creates a search request with common options
 // used by the application without loading highlight locations or fragments.
-func CreateSearchRequest(q query.Query, limit int, sortOption *SearchSortOption, searchAfter []string) *bleve.SearchRequest {
+func CreateSearchRequest(q query.Query, limit int, sortOption *SearchSortOption) *bleve.SearchRequest {
 	req := bleve.NewSearchRequest(q)
 	req.Fields = []string{FieldType, FieldFolder, FieldFileName, FieldLastUpdated, FieldCreatedDate, FieldSize, FieldTags}
 	req.Size = limit
@@ -25,9 +23,6 @@ func CreateSearchRequest(q query.Query, limit int, sortOption *SearchSortOption,
 		}
 	} else {
 		req.SortBy([]string{"-_score", "_id"})
-	}
-	if len(searchAfter) > 0 {
-		req.SetSearchAfter(searchAfter)
 	}
 	return req
 }
@@ -71,13 +66,6 @@ type HighlightResult struct {
 	HighlightedTerm string `json:"highlightedTerm"`
 }
 
-// NoteFields contains extracted fields from a note search hit
-type NoteFields struct {
-	Tags        []string
-	LastUpdated string
-	Created     string
-}
-
 // SearchResult represents one search hit returned to the frontend
 type SearchResult struct {
 	Type        string            `json:"type"`
@@ -90,10 +78,9 @@ type SearchResult struct {
 }
 
 type FullTextSearchPage struct {
-	Results         []SearchResult `json:"results"`
-	NextSearchAfter []string       `json:"nextSearchAfter"`
-	HasMore         bool           `json:"hasMore"`
-	Total           uint64         `json:"total"`
+	Results []SearchResult `json:"results"`
+	HasMore bool           `json:"hasMore"`
+	Total   uint64         `json:"total"`
 }
 
 // hasHighlightContent checks if a fragment contains actual highlighted content
@@ -136,37 +123,10 @@ func extractTags(hit *blevesearch.DocumentMatch) []string {
 	return tags
 }
 
-// extractNoteFields extracts note-specific fields (tags, lastUpdated, created) from a search hit
-func extractNoteFields(hit *blevesearch.DocumentMatch) NoteFields {
-	tags := extractTags(hit)
-
-	// last_updated is stored as a datetime; retrieve as string if present
-	lastUpdated := ""
-	if lu, ok := hit.Fields[FieldLastUpdated]; ok {
-		switch t := lu.(type) {
-		case string:
-			lastUpdated = t
-		default:
-			lastUpdated = ""
-		}
-	}
-
-	// created date is stored as a datetime; retrieve as string if present
-	created := ""
-	if cd, ok := hit.Fields[FieldCreatedDate]; ok {
-		switch t := cd.(type) {
-		case string:
-			created = t
-		default:
-			created = ""
-		}
-	}
-
-	return NoteFields{
-		Tags:        tags,
-		LastUpdated: lastUpdated,
-		Created:     created,
-	}
+// stringField returns a stored string field from a hit, or "" when it is missing.
+func stringField(hit *blevesearch.DocumentMatch, key string) string {
+	value, _ := hit.Fields[key].(string)
+	return value
 }
 
 // extractHighlights extracts highlight fragments from a search hit
@@ -197,106 +157,43 @@ func extractHighlights(hit *blevesearch.DocumentMatch) []HighlightResult {
 	return highlights
 }
 
-// processNoteResult processes a note search hit
-func processNoteResult(hit *blevesearch.DocumentMatch) *SearchResult {
-	folder, folderOk := hit.Fields[FieldFolder].(string)
-	if !folderOk {
-		return nil
+// buildSearchResult converts a note, attachment or folder hit into a SearchResult.
+// Returns false for unknown types or hits missing their folder or name.
+func buildSearchResult(hit *blevesearch.DocumentMatch) (SearchResult, bool) {
+	docType := stringField(hit, FieldType)
+	if docType != NOTE_TYPE && docType != ATTACHMENT_TYPE && docType != FOLDER_TYPE {
+		return SearchResult{}, false
+	}
+	folder, folderOK := hit.Fields[FieldFolder].(string)
+	name, nameOK := hit.Fields[FieldFileName].(string)
+	if !folderOK || !nameOK {
+		return SearchResult{}, false
 	}
 
-	fileName, fileNameOk := hit.Fields[FieldFileName].(string)
-	if !fileNameOk {
-		return nil
+	result := SearchResult{Type: docType, Folder: folder, Name: name, Highlights: []HighlightResult{}}
+	if docType == FOLDER_TYPE {
+		return result, true
 	}
-
-	fields := extractNoteFields(hit)
-	highlights := extractHighlights(hit)
-
-	return &SearchResult{
-		Type:        NOTE_TYPE,
-		Folder:      folder,
-		Name:        fileName,
-		LastUpdated: fields.LastUpdated,
-		Created:     fields.Created,
-		Tags:        fields.Tags,
-		Highlights:  highlights,
-	}
-}
-
-// processAttachmentResult processes an attachment search hit
-func processAttachmentResult(hit *blevesearch.DocumentMatch) *SearchResult {
-	folder, folderOk := hit.Fields[FieldFolder].(string)
-	if !folderOk {
-		return nil
-	}
-
-	fileName, fileNameOk := hit.Fields[FieldFileName].(string)
-	if !fileNameOk {
-		return nil
-	}
-
-	tags := extractTags(hit)
-	highlights := extractHighlights(hit)
-	created := ""
-	if cd, ok := hit.Fields[FieldCreatedDate]; ok {
-		if createdDate, ok := cd.(string); ok {
-			created = createdDate
-		}
-	}
-
-	return &SearchResult{
-		Type:        ATTACHMENT_TYPE,
-		Folder:      folder,
-		Name:        fileName,
-		LastUpdated: "", // Attachments don't have lastUpdated
-		Created:     created,
-		Tags:        tags,
-		Highlights:  highlights,
-	}
+	// Attachments store no last_updated, so it reads as "".
+	result.LastUpdated = stringField(hit, FieldLastUpdated)
+	result.Created = stringField(hit, FieldCreatedDate)
+	result.Tags = extractTags(hit)
+	result.Highlights = extractHighlights(hit)
+	return result, true
 }
 
 // ProcessDocumentSearchResults converts Bleve search results into SearchResult structs
-// for frontend consumption. It extracts type, folder, file_name, last_updated fields
-// and highlight fragments from the search hits.
+// for frontend consumption. Returns an empty slice when there are no usable hits.
 func ProcessDocumentSearchResults(searchResult *bleve.SearchResult) []SearchResult {
-	if searchResult == nil {
-		return []SearchResult{}
-	}
-
 	results := []SearchResult{}
-
+	if searchResult == nil {
+		return results
+	}
 	for _, hit := range searchResult.Hits {
-		// Extract document type (note or attachment)
-		docType := ""
-		if typeField, ok := hit.Fields[FieldType]; ok {
-			if typeStr, ok := typeField.(string); ok {
-				docType = typeStr
-			}
-		}
-
-		var result *SearchResult
-
-		switch docType {
-		case NOTE_TYPE:
-			result = processNoteResult(hit)
-		case FOLDER_TYPE:
-			folder, folderOK := hit.Fields[FieldFolder].(string)
-			name, nameOK := hit.Fields[FieldFileName].(string)
-			if folderOK && nameOK {
-				result = &SearchResult{Type: FOLDER_TYPE, Folder: folder, Name: name, Highlights: []HighlightResult{}}
-			}
-		case ATTACHMENT_TYPE:
-			result = processAttachmentResult(hit)
-		default:
-			// Unknown type, skip
-			continue
-		}
-
-		if result != nil {
-			results = append(results, *result)
+		if result, ok := buildSearchResult(hit); ok {
+			results = append(results, result)
 		}
 	}
-
 	return results
 }
 

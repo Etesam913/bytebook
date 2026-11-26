@@ -16,6 +16,7 @@ import (
 	"github.com/blevesearch/bleve/v2/analysis/token/edgengram"
 	"github.com/blevesearch/bleve/v2/analysis/token/lowercase"
 	_ "github.com/blevesearch/bleve/v2/analysis/token/ngram"
+	"github.com/blevesearch/bleve/v2/mapping"
 	"github.com/etesam913/bytebook/internal/notes"
 	"github.com/etesam913/bytebook/internal/util"
 )
@@ -25,6 +26,19 @@ const INDEX_NAME = ".index.bleve"
 var filenameAnalyzer = "filename_analyzer"
 
 var DEFAULT_BATCH_SIZE = 750
+
+// textField returns a stored, indexed text mapping using the given analyzer.
+func textField(analyzer string) *mapping.FieldMapping {
+	fieldMapping := bleve.NewTextFieldMapping()
+	fieldMapping.Analyzer = analyzer
+	return fieldMapping
+}
+
+// addNameFields maps folder and file_name with the filename analyzer, which keeps apostrophes intact.
+func addNameFields(documentMapping *mapping.DocumentMapping) {
+	documentMapping.AddFieldMappingsAt(FieldFolder, textField(filenameAnalyzer))
+	documentMapping.AddFieldMappingsAt(FieldFileName, textField(filenameAnalyzer))
+}
 
 // MAX_BULK_LOOKUP_RESULTS is the upper bound on documents returned when
 // querying for folder contents to delete. Bleve defaults to 10 if unset.

@@ -1,6 +1,7 @@
 import { useAtom } from 'jotai/react';
 import {
   type HTMLAttributes,
+  type Ref,
   type RefObject,
   type ReactNode,
   useRef,
@@ -9,59 +10,40 @@ import { Components, Virtuoso } from 'react-virtuoso';
 import { sidebarSelectionAtom } from '@/atoms';
 import { useInteractOutside } from 'react-aria/useInteractOutside';
 import { cn } from '@utils/string-formatting';
-import type { SetSelectionUpdater } from '@utils/selection';
 import { SidebarListItem } from './sidebar-list-item';
 import { SidebarContentType } from '@/types';
 import { usePreventBoundaryOverscrollFlicker } from '@hooks/scroll';
+import { useAutoScrollDuringDrag } from '@hooks/draggable';
 import { isRegularMouseClick } from '@utils/mouse';
 
-export type SelectionOptions<T> =
-  | { disableSelection: true }
-  | {
-      disableSelection?: false;
-      dataItemToSelectionRangeEntry: (item: T) => string;
-    };
-
-function createListComponent() {
-  function ListComponent({
-    className,
-    ref,
-    ...rest
-  }: HTMLAttributes<HTMLDivElement> & {
-    ref?: React.Ref<HTMLDivElement> | undefined;
-  }) {
-    return <div {...rest} ref={ref} className={cn('mt-[2px]', className)} />;
-  }
-  ListComponent.displayName = 'SidebarVirtuosoList';
-  return ListComponent;
+function ListComponent({
+  className,
+  ref,
+  ...rest
+}: HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElement> | undefined }) {
+  return <div {...rest} ref={ref} className={cn('mt-[2px]', className)} />;
 }
 
-export type SidebarListProps<T> = {
-  data: T[] | null;
+type VirtualSidebarListProps<T> = {
+  data: T[];
   dataItemToKey: (item: T) => string;
-  selectionOptions: SelectionOptions<T>;
+  dataItemToSelectionRangeEntry: (item: T) => string;
   renderItem: (data: { dataItem: T; i: number }) => ReactNode;
   contentType: SidebarContentType;
-  scrollContainerRef?: RefObject<HTMLElement | null>;
 };
 
-export function SidebarList<T>({
+function VirtualSidebarList<T>({
   data,
   dataItemToKey,
-  selectionOptions,
+  dataItemToSelectionRangeEntry,
   renderItem,
   contentType,
   scrollContainerRef,
-}: SidebarListProps<T>) {
+}: VirtualSidebarListProps<T> & {
+  scrollContainerRef: RefObject<HTMLElement | null>;
+}) {
   const internalListRef = useRef<HTMLElement | null>(null);
   const [sidebarSelection, setSidebarSelection] = useAtom(sidebarSelectionAtom);
-  const selectionRange = sidebarSelection.selections;
-  const setSelectionRange: SetSelectionUpdater = (updater) => {
-    setSidebarSelection((prev) => ({
-      ...prev,
-      selections: updater(prev.selections),
-    }));
-  };
   usePreventBoundaryOverscrollFlicker({ scrollElementRef: internalListRef });
 
   useInteractOutside({
@@ -69,72 +51,80 @@ export function SidebarList<T>({
     onInteractOutside: (e) => {
       if (!isRegularMouseClick(e)) return;
 
-      // Check if the click is on a sidebar item button (including nested children like SVGs)
+      // Clicks on another sidebar item manage the selection themselves.
       const target = e.target;
       const clickedButton =
         target instanceof Element ? target.closest('button') : null;
-      const isSidebarItemClick =
-        clickedButton?.classList.contains('list-sidebar-item');
+      if (clickedButton?.classList.contains('list-sidebar-item')) return;
 
-      if (isSidebarItemClick) {
-        return;
-      }
-
-      if (selectionRange.size === 0 || contentType === undefined) return;
-      const selectionSetAsArray = Array.from(selectionRange);
-      /*
-			When a click is detected outside of the sidebar and the selection is of the same
-			type as the contentType, then you can clear the selection. You do not want a
-			file sidebar onClickOutside to clear the selection for a note valid click
-		*/
-      if (selectionSetAsArray[0]?.startsWith(contentType)) {
-        setSelectionRange(() => new Set());
+      // Only clear selections owned by this list, not ones from another sidebar section.
+      const [firstSelection] = sidebarSelection.selections;
+      if (firstSelection?.startsWith(contentType)) {
+        setSidebarSelection((prev) => ({ ...prev, selections: new Set() }));
       }
     },
   });
 
-  const items = data ?? [];
-  const ListComponent = createListComponent();
-
-  const components: Components<T, HTMLDivElement> = {
-    List: ListComponent,
-  };
-
-  const renderSidebarItem = (index: number, dataItem: T) => {
-    const node = renderItem({
-      dataItem,
-      i: index,
-    });
-
-    return (
-      <SidebarListItem
-        key={dataItemToKey(dataItem)}
-        dataItem={dataItem}
-        allData={items}
-        index={index}
-        selectionOptions={selectionOptions}
-        contentType={contentType}
-      >
-        {node}
-      </SidebarListItem>
-    );
-  };
+  const components: Components<T, HTMLDivElement> = { List: ListComponent };
 
   return (
     <Virtuoso
-      data={items}
+      data={data}
       style={{ height: 0, flexGrow: 1 }}
       scrollerRef={(node) => {
         const element = node instanceof HTMLElement ? node : null;
         internalListRef.current = element;
-        if (scrollContainerRef) {
-          scrollContainerRef.current = element;
-        }
+        scrollContainerRef.current = element;
       }}
       components={components}
-      totalCount={items.length}
+      totalCount={data.length}
       computeItemKey={(_, dataItem) => dataItemToKey(dataItem)}
-      itemContent={(index, dataItem) => renderSidebarItem(index, dataItem)}
+      itemContent={(index, dataItem) => (
+        <SidebarListItem
+          key={dataItemToKey(dataItem)}
+          dataItem={dataItem}
+          allData={data}
+          index={index}
+          dataItemToSelectionRangeEntry={dataItemToSelectionRangeEntry}
+          contentType={contentType}
+        >
+          {renderItem({ dataItem, i: index })}
+        </SidebarListItem>
+      )}
     />
+  );
+}
+
+export function SidebarList<T>({
+  isLoading,
+  loadingElement,
+  isError,
+  errorElement,
+  data,
+  emptyElement,
+  ...props
+}: Omit<VirtualSidebarListProps<T>, 'data'> & {
+  data: T[] | null;
+  emptyElement?: ReactNode;
+  isLoading?: boolean;
+  loadingElement?: ReactNode;
+  isError?: boolean;
+  errorElement?: ReactNode;
+}) {
+  const scrollContainerRef = useRef<HTMLElement | null>(null);
+  useAutoScrollDuringDrag(scrollContainerRef, { threshold: 60, speed: 20 });
+
+  if (isError) return errorElement;
+  if (isLoading) return loadingElement;
+  if (!data || data.length === 0) return <div>{emptyElement}</div>;
+
+  return (
+    <div className="flex flex-1 flex-col min-h-0 overflow-hidden [scrollbar-width:none]">
+      <VirtualSidebarList
+        {...props}
+        data={data}
+        scrollContainerRef={scrollContainerRef}
+      />
+    </div>
   );
 }

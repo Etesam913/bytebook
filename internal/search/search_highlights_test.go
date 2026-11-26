@@ -37,7 +37,7 @@ func TestHighlightSearchResults(t *testing.T) {
 	for _, input := range []string{"function", `"function"`} {
 		t.Run(input, func(t *testing.T) {
 			q, _ := BuildBooleanQueryFromUserInput(input)
-			request := CreateSearchRequest(q, 20, nil, nil)
+			request := CreateSearchRequest(q, 20, nil)
 			page, err := idx.Search(request)
 			require.NoError(t, err)
 			request.Highlight = bleve.NewHighlightWithStyle("html")
@@ -74,7 +74,7 @@ func BenchmarkSearchHighlighting(b *testing.B) {
 		for _, mode := range []string{"full", "optimized"} {
 			b.Run(fmt.Sprintf("%s/%d", mode, size), func(b *testing.B) {
 				q, _ := BuildBooleanQueryFromUserInput("function")
-				request := CreateSearchRequest(q, size, nil, nil)
+				request := CreateSearchRequest(q, size, nil)
 				if mode == "full" || size <= FULL_TEXT_HIGHLIGHT_LIMIT+1 {
 					request.IncludeLocations = mode == "full"
 					request.Highlight = bleve.NewHighlightWithStyle("html")

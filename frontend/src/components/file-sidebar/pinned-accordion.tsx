@@ -6,7 +6,7 @@ import { PinTack2 } from '@/icons/pin-tack-2';
 import { Folder as FolderIcon } from '@/icons/folder';
 import { RenderNoteIcon } from '@/icons/render-note-icon';
 import { AccordionItem } from '@components/accordion/accordion-item';
-import { SidebarListAccordion } from '@components/file-sidebar/sidebar-list/accordion';
+import { SidebarList } from '@components/file-sidebar/sidebar-list';
 import {
   createFilePath,
   createFolderPath,
@@ -65,13 +65,11 @@ export function PinnedAccordion() {
         title: `Pinned (${pinnedItems.length})`,
       }}
     >
-      <SidebarListAccordion<FileOrFolderPath>
+      <SidebarList<FileOrFolderPath>
         contentType="pinned-note"
         data={pinnedItems}
         dataItemToKey={(pinnedItem) => pinnedItem.fullPath}
-        selectionOptions={{
-          dataItemToSelectionRangeEntry: (pinnedItem) => pinnedItem.fullPath,
-        }}
+        dataItemToSelectionRangeEntry={(pinnedItem) => pinnedItem.fullPath}
         emptyElement={
           <li className="pl-2 list-none text-zinc-500 dark:text-zinc-300 text-xs py-2">
             No pinned items. Right click a note or folder to open the context

@@ -151,12 +151,7 @@ export type Frontmatter = {
   // Allow additional properties for extensibility
 } & RawFrontmatter;
 
-export type SidebarContentType =
-  | 'note'
-  | 'pinned-note'
-  | 'tag'
-  | 'saved-search'
-  | 'search-result';
+export type SidebarContentType = 'pinned-note' | 'tag' | 'saved-search';
 
 export type TrashRestoreInfo =
   import('@bindings/notes/trash/models').TrashRestoreInfo;

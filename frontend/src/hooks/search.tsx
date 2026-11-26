@@ -148,7 +148,7 @@ export const searchQueries = {
       }),
       queryFn: async () => {
         const data = await requireBackendResponseData(
-          FullTextSearch(query, [], limit, includeFolders)
+          FullTextSearch(query, limit, includeFolders)
         );
         const results = mapFullTextSearchResults(data.results);
         return {

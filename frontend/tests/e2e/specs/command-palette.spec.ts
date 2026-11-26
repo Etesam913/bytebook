@@ -125,7 +125,7 @@ test('recovers from a failed search and opens an indexed folder', async ({
   );
   await expect
     .poll(
-      async () => (await getMockBindingCalls(page, searchBinding)).at(-1)?.[3]
+      async () => (await getMockBindingCalls(page, searchBinding)).at(-1)?.[2]
     )
     .toBe(true);
   await dialog.getByRole('menuitem').first().click();

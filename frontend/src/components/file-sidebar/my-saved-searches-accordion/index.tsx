@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { SidebarListAccordion } from '@components/file-sidebar/sidebar-list/accordion';
+import { SidebarList } from '@components/file-sidebar/sidebar-list';
 import { useSavedSearchesQuery } from '@hooks/search';
 
 import { SavedSearchAccordionButton } from './saved-search-accordion-button';
@@ -41,7 +41,7 @@ export function MySavedSearchesAccordion() {
         ),
       }}
     >
-      <SidebarListAccordion<SavedSearch>
+      <SidebarList<SavedSearch>
         isError={isError}
         errorElement={
           <ErrorText
@@ -73,9 +73,7 @@ export function MySavedSearchesAccordion() {
         }
         contentType="saved-search"
         dataItemToKey={(search) => search.name}
-        selectionOptions={{
-          dataItemToSelectionRangeEntry: (search) => search.name,
-        }}
+        dataItemToSelectionRangeEntry={(search) => search.name}
         renderItem={({ dataItem: search, i }) => (
           <SavedSearchAccordionButton
             savedSearches={savedSearches}

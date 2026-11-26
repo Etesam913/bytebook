@@ -8,39 +8,33 @@ import {
   toggleSelection,
 } from '@utils/selection';
 import { SidebarContentType } from '@/types';
-import type { SelectionOptions } from './index';
 
 export function SidebarListItem<T>({
   dataItem,
   allData,
   index,
-  selectionOptions,
+  dataItemToSelectionRangeEntry,
   contentType,
   children,
 }: {
   dataItem: T;
   allData: T[];
   index: number;
-  selectionOptions: SelectionOptions<T>;
+  dataItemToSelectionRangeEntry: (item: T) => string;
   contentType: SidebarContentType;
   children: ReactNode;
 }) {
   const setSidebarSelection = useSetAtom(sidebarSelectionAtom);
-  const disableSelection = selectionOptions.disableSelection === true;
-  const dataItemToSelectionRangeEntry =
-    selectionOptions.disableSelection === true
-      ? undefined
-      : selectionOptions.dataItemToSelectionRangeEntry;
-  const selectionRangeEntry = disableSelection
-    ? ''
-    : createSelectionKey(contentType, dataItemToSelectionRangeEntry!(dataItem));
+  const selectionRangeEntry = createSelectionKey(
+    contentType,
+    dataItemToSelectionRangeEntry(dataItem)
+  );
 
   /**
    * Handles shift-click behavior for multi-selection by selecting a range of items
    * between the anchor index and the clicked index
    */
   function handleShiftClick(targetIndex: number) {
-    if (disableSelection || !dataItemToSelectionRangeEntry) return;
     if (!allData.length) return;
     setSidebarSelection((prev) => {
       const anchorSelectionEntry = prev.anchorSelection ?? selectionRangeEntry;
@@ -69,7 +63,6 @@ export function SidebarListItem<T>({
    * while preserving existing selections
    */
   function handleCommandClick() {
-    if (disableSelection || !dataItemToSelectionRangeEntry) return;
     setSidebarSelection((prev) => {
       return {
         ...prev,
@@ -86,7 +79,6 @@ export function SidebarListItem<T>({
     <div
       className={'relative flex items-center rounded-md'}
       onClick={(e) => {
-        if (disableSelection) return;
         if (e.shiftKey) handleShiftClick(index);
         else if (e.metaKey || e.ctrlKey) handleCommandClick();
         else {

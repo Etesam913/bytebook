@@ -91,7 +91,7 @@ export const MOCK_SUCCESS_RESPONSE = {
 
 /**
  * Mock response for SearchService.FullTextSearch.
- * Uses the FullTextSearchPage format with results, nextSearchAfter, hasMore, total.
+ * Uses the FullTextSearchPage format with results, hasMore, total.
  */
 export const MOCK_FULL_TEXT_SEARCH_RESPONSE = {
   success: true,
@@ -132,7 +132,6 @@ export const MOCK_FULL_TEXT_SEARCH_RESPONSE = {
         highlights: [],
       },
     ],
-    nextSearchAfter: [],
     hasMore: false,
     total: 3,
   },

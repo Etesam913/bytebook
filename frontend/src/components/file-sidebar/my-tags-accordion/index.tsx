@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import { useTagsQuery } from '@hooks/tags';
 import { TagIcon } from '@/icons/tag';
 import { Loader } from '@/icons/loader';
-import { SidebarListAccordion } from '@components/file-sidebar/sidebar-list/accordion';
+import { SidebarList } from '@components/file-sidebar/sidebar-list';
 import { TagAccordionButton } from './tag-accordion-button';
 import { ErrorText } from '@components/error-text';
 import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
@@ -32,7 +32,7 @@ export function MyTagsAccordion() {
         ),
       }}
     >
-      <SidebarListAccordion<string>
+      <SidebarList<string>
         isError={isError}
         errorElement={
           <ErrorText
@@ -64,9 +64,7 @@ export function MyTagsAccordion() {
         }
         contentType="tag"
         dataItemToKey={(tagName) => tagName}
-        selectionOptions={{
-          dataItemToSelectionRangeEntry: (tagName) => tagName,
-        }}
+        dataItemToSelectionRangeEntry={(tagName) => tagName}
         renderItem={({ dataItem: sidebarTagName, i }) => (
           <TagAccordionButton
             tags={tags}

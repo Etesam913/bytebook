@@ -48,35 +48,14 @@ func createAttachmentBleveDocument(projectPath, folder, fileName, fileExtension 
 	}, nil
 }
 
-// createAttachmentDocumentMapping creates a Bleve document mapping for attachments.
-// It defines field mappings for all the fields in attachmentBleveDocument to enable
-// proper indexing and searching of attachment metadata.
+// createAttachmentDocumentMapping creates the Bleve document mapping for attachments.
+// Returns a mapping covering every field in attachmentBleveDocument.
 func createAttachmentDocumentMapping() *mapping.DocumentMapping {
-	keywordTextFieldMapping := bleve.NewTextFieldMapping()
-	keywordTextFieldMapping.Analyzer = "keyword"
-
-	createdDateFieldMapping := bleve.NewDateTimeFieldMapping()
-	createdDateFieldMapping.Store = true
-	sizeFieldMapping := bleve.NewNumericFieldMapping()
-	sizeFieldMapping.Store = true
-
 	documentMapping := bleve.NewDocumentMapping()
-
-	// Use filename analyzer for attachments too
-	attachmentFileNameFieldMapping := bleve.NewTextFieldMapping()
-	attachmentFileNameFieldMapping.Analyzer = filenameAnalyzer
-	attachmentFileNameFieldMapping.Store = true
-
-	attachmentFolderFieldMapping := bleve.NewTextFieldMapping()
-	attachmentFolderFieldMapping.Analyzer = filenameAnalyzer
-	attachmentFolderFieldMapping.Store = true
-
-	documentMapping.AddFieldMappingsAt(FieldFolder, attachmentFolderFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldFileName, attachmentFileNameFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldFileExtension, keywordTextFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldTags, keywordTextFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldCreatedDate, createdDateFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldSize, sizeFieldMapping)
-
+	addNameFields(documentMapping)
+	documentMapping.AddFieldMappingsAt(FieldFileExtension, bleve.NewKeywordFieldMapping())
+	documentMapping.AddFieldMappingsAt(FieldTags, bleve.NewKeywordFieldMapping())
+	documentMapping.AddFieldMappingsAt(FieldCreatedDate, bleve.NewDateTimeFieldMapping())
+	documentMapping.AddFieldMappingsAt(FieldSize, bleve.NewNumericFieldMapping())
 	return documentMapping
 }

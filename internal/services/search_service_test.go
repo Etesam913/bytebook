@@ -263,7 +263,7 @@ func TestFullTextSearch(t *testing.T) {
 		service := SearchService{Index: search.NewIndexHolder(idx)}
 		require.NoError(t, idx.Close())
 
-		response := service.FullTextSearch("redis", nil, nil, false)
+		response := service.FullTextSearch("redis", 100, false)
 		encoded, err := json.Marshal(response)
 		require.NoError(t, err)
 		var body map[string]any
@@ -288,28 +288,22 @@ func TestFullTextSearchPages(t *testing.T) {
 	require.NoError(t, search.AddFolderToBatch(batch, "Projects/Redis"))
 	require.NoError(t, idx.Batch(batch))
 	service := SearchService{Index: search.NewIndexHolder(idx)}
-	size := 3
 
-	first := service.FullTextSearch("redis", nil, &size, true)
-	require.True(t, first.Success)
-	require.Len(t, first.Data.Results, 3)
-	second := service.FullTextSearch("redis", first.Data.NextSearchAfter, &size, true)
-	empty := service.FullTextSearch("zzzzzzzzzzzzzz", nil, &size, false)
+	partial := service.FullTextSearch("redis", 3, true)
+	full := service.FullTextSearch("redis", 5, true)
+	empty := service.FullTextSearch("zzzzzzzzzzzzzz", 3, false)
 
-	assert.True(t, first.Data.HasMore)
-	assert.Equal(t, uint64(5), first.Data.Total)
-	require.True(t, second.Success)
-	require.Len(t, second.Data.Results, 2)
-	seen := make(map[string]bool)
+	require.True(t, partial.Success)
+	assert.Len(t, partial.Data.Results, 3)
+	assert.True(t, partial.Data.HasMore)
+	assert.Equal(t, uint64(5), partial.Data.Total)
+	require.True(t, full.Success)
 	types := make([]string, 0, 5)
-	for _, result := range append(first.Data.Results, second.Data.Results...) {
-		id := result.Type + ":" + result.Folder + "/" + result.Name
-		assert.False(t, seen[id], "pagination must not duplicate %s", id)
-		seen[id] = true
+	for _, result := range full.Data.Results {
 		types = append(types, result.Type)
 	}
 	assert.ElementsMatch(t, []string{"note", "note", "note", "folder", "folder"}, types)
-	assert.False(t, second.Data.HasMore)
+	assert.False(t, full.Data.HasMore)
 	assert.True(t, empty.Success)
 	assert.Empty(t, empty.Data.Results)
 }
@@ -330,7 +324,7 @@ func TestFullTextSearchSyntax(t *testing.T) {
 	service := SearchService{ProjectPath: project, Index: search.NewIndexHolder(idx)}
 	assertNames := func(t *testing.T, query string, expected []string) {
 		t.Helper()
-		page := service.FullTextSearch(query, nil, nil, false)
+		page := service.FullTextSearch(query, 100, false)
 
 		require.True(t, page.Success)
 		names := make([]string, 0, len(page.Data.Results))
@@ -348,8 +342,8 @@ func TestFullTextSearchSyntax(t *testing.T) {
 	t.Run("Link syntax", func(t *testing.T) { assertNames(t, "@work/redis.md", []string{"alpha.md"}) })
 	t.Run("Language syntax", func(t *testing.T) { assertNames(t, "lang:python", []string{"redis.md"}) })
 	t.Run("Folders require opt-in and match case-insensitive paths", func(t *testing.T) {
-		page := service.FullTextSearch("t:folder AND f:PROJECTS/REDIS", nil, nil, true)
-		excluded := service.FullTextSearch("t:folder", nil, nil, false)
+		page := service.FullTextSearch("t:folder AND f:PROJECTS/REDIS", 100, true)
+		excluded := service.FullTextSearch("t:folder", 100, false)
 
 		require.True(t, page.Success)
 		require.Len(t, page.Data.Results, 1)
@@ -359,13 +353,13 @@ func TestFullTextSearchSyntax(t *testing.T) {
 		assert.Empty(t, excluded.Data.Results)
 	})
 	t.Run("Folder filters preserve negation and do not inherit note content", func(t *testing.T) {
-		page := service.FullTextSearch("t:folder AND -f:REDIS", nil, nil, true)
+		page := service.FullTextSearch("t:folder AND -f:REDIS", 100, true)
 
 		require.True(t, page.Success)
 		require.Len(t, page.Data.Results, 1)
 		assert.Equal(t, "Unrelated", page.Data.Results[0].Name)
 		for _, query := range []string{"t:folder AND cache", "t:folder AND #work", "t:folder AND l:go", "t:folder AND @Redis", `t:folder AND "Redis"`, "f:missing"} {
-			result := service.FullTextSearch(query, nil, nil, true)
+			result := service.FullTextSearch(query, 100, true)
 			require.True(t, result.Success)
 			assert.Empty(t, result.Data.Results, query)
 		}

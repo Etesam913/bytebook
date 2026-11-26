@@ -59,65 +59,22 @@ func createNoteBleveDocument(markdown, folder, fileName string) NoteBleveDocumen
 	}
 }
 
-// createNoteDocumentMapping creates a Bleve document mapping for notes.
-// It defines field mappings for all the fields in NoteBleveDocument to enable
-// proper indexing and searching of note content.
+// createNoteDocumentMapping creates the Bleve document mapping for notes.
+// Returns a mapping covering every field in NoteBleveDocument.
 func createNoteDocumentMapping() *mapping.DocumentMapping {
 	documentMapping := bleve.NewDocumentMapping()
-
-	textFieldMapping := bleve.NewTextFieldMapping()
-	textFieldMapping.Analyzer = "simple"
-	textFieldMapping.Store = true
-	textFieldMapping.Index = true
-	textFieldMapping.IncludeTermVectors = true
-
-	textNgramFieldMapping := bleve.NewTextFieldMapping()
-	textNgramFieldMapping.Analyzer = nGramAnalyzer
-	textNgramFieldMapping.Store = true
-	textNgramFieldMapping.Index = true
-	textNgramFieldMapping.IncludeTermVectors = true
-
-	keywordTextFieldMapping := bleve.NewTextFieldMapping()
-	keywordTextFieldMapping.Analyzer = "keyword"
-
-	storedKeywordTextFieldMapping := bleve.NewTextFieldMapping()
-	storedKeywordTextFieldMapping.Analyzer = "keyword"
-	storedKeywordTextFieldMapping.Store = true
-
-	folderLowerFieldMapping := bleve.NewTextFieldMapping()
-	folderLowerFieldMapping.Analyzer = filenameAnalyzer // Use custom analyzer that doesn't split on apostrophes
-	folderLowerFieldMapping.Store = true
-
-	// Use the new analyzer for filename field to handle apostrophes correctly
-	// This will store lowercase but enable proper searching
-	fileNameFieldMapping := bleve.NewTextFieldMapping()
-	fileNameFieldMapping.Analyzer = filenameAnalyzer // Use custom analyzer that doesn't split on apostrophes
-	fileNameFieldMapping.Store = true
-
-	// Set store = true for last_updated
-	lastUpdatedFieldMapping := bleve.NewDateTimeFieldMapping()
-	lastUpdatedFieldMapping.Store = true
-	createdDateFieldMapping := bleve.NewDateTimeFieldMapping()
-	createdDateFieldMapping.Store = true
-	sizeFieldMapping := bleve.NewNumericFieldMapping()
-	sizeFieldMapping.Store = true
-
-	documentMapping.AddFieldMappingsAt(FieldFolder, folderLowerFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldFileName, fileNameFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldFileExtension, keywordTextFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldTextContent, textFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldTextContentNgram, textNgramFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldCodeContent, storedKeywordTextFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldHasCode, bleve.NewBooleanFieldMapping())
-	documentMapping.AddFieldMappingsAt(FieldHasGoCode, bleve.NewBooleanFieldMapping())
-	documentMapping.AddFieldMappingsAt(FieldHasJavaCode, bleve.NewBooleanFieldMapping())
-	documentMapping.AddFieldMappingsAt(FieldHasPythonCode, bleve.NewBooleanFieldMapping())
-	documentMapping.AddFieldMappingsAt(FieldHasJavascriptCode, bleve.NewBooleanFieldMapping())
-	documentMapping.AddFieldMappingsAt(FieldTags, keywordTextFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldLinks, keywordTextFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldLastUpdated, lastUpdatedFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldCreatedDate, createdDateFieldMapping)
-	documentMapping.AddFieldMappingsAt(FieldSize, sizeFieldMapping)
-
+	addNameFields(documentMapping)
+	documentMapping.AddFieldMappingsAt(FieldFileExtension, bleve.NewKeywordFieldMapping())
+	documentMapping.AddFieldMappingsAt(FieldTextContent, textField("simple"))
+	documentMapping.AddFieldMappingsAt(FieldTextContentNgram, textField(nGramAnalyzer))
+	documentMapping.AddFieldMappingsAt(FieldCodeContent, bleve.NewKeywordFieldMapping())
+	for _, field := range []string{FieldHasCode, FieldHasGoCode, FieldHasJavaCode, FieldHasPythonCode, FieldHasJavascriptCode} {
+		documentMapping.AddFieldMappingsAt(field, bleve.NewBooleanFieldMapping())
+	}
+	documentMapping.AddFieldMappingsAt(FieldTags, bleve.NewKeywordFieldMapping())
+	documentMapping.AddFieldMappingsAt(FieldLinks, bleve.NewKeywordFieldMapping())
+	documentMapping.AddFieldMappingsAt(FieldLastUpdated, bleve.NewDateTimeFieldMapping())
+	documentMapping.AddFieldMappingsAt(FieldCreatedDate, bleve.NewDateTimeFieldMapping())
+	documentMapping.AddFieldMappingsAt(FieldSize, bleve.NewNumericFieldMapping())
 	return documentMapping
 }

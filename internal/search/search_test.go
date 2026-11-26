@@ -303,7 +303,7 @@ func TestCreateSearchRequestSort(t *testing.T) {
 	t.Parallel()
 
 	t.Run("defaults with no sort option", func(t *testing.T) {
-		req := CreateSearchRequest(bleve.NewMatchAllQuery(), 25, nil, nil)
+		req := CreateSearchRequest(bleve.NewMatchAllQuery(), 25, nil)
 		assert.Equal(t, 25, req.Size)
 		assert.Equal(t, search.ParseSortOrderStrings([]string{"-_score", "_id"}), req.Sort)
 	})
@@ -312,7 +312,7 @@ func TestCreateSearchRequestSort(t *testing.T) {
 		req := CreateSearchRequest(bleve.NewMatchAllQuery(), 10, &SearchSortOption{
 			Field:     UserSortFieldCreated,
 			Direction: SortDirectionDesc,
-		}, nil)
+		})
 		assert.Equal(t, search.ParseSortOrderStrings([]string{"-" + FieldCreatedDate, "_id"}), req.Sort)
 	})
 
@@ -320,7 +320,7 @@ func TestCreateSearchRequestSort(t *testing.T) {
 		req := CreateSearchRequest(bleve.NewMatchAllQuery(), 10, &SearchSortOption{
 			Field:     UserSortFieldUpdated,
 			Direction: SortDirectionAsc,
-		}, nil)
+		})
 		assert.Equal(t, search.ParseSortOrderStrings([]string{"+" + FieldLastUpdated, "_id"}), req.Sort)
 	})
 
@@ -328,14 +328,7 @@ func TestCreateSearchRequestSort(t *testing.T) {
 		req := CreateSearchRequest(bleve.NewMatchAllQuery(), 10, &SearchSortOption{
 			Field:     UserSortFieldSize,
 			Direction: SortDirectionAsc,
-		}, nil)
+		})
 		assert.Equal(t, search.ParseSortOrderStrings([]string{"+" + FieldSize, "_id"}), req.Sort)
-	})
-
-	t.Run("sets search after values", func(t *testing.T) {
-		searchAfter := []string{"0.75", "doc-2"}
-		req := CreateSearchRequest(bleve.NewMatchAllQuery(), 10, nil, searchAfter)
-
-		assert.Equal(t, searchAfter, req.SearchAfter)
 	})
 }
