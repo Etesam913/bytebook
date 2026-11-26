@@ -157,9 +157,7 @@ export function Toolbar({
         <span className="flex items-center gap-1.5">
           <MaximizeNoteButton animationControls={animationControls} />
           <Dropdown
-            controlledValueIndex={blockTypesDropdownItems.findIndex(
-              (v) => v.value === currentBlockType
-            )}
+            value={currentBlockType}
             onChange={({ value }) =>
               changeSelectedBlocksType({
                 editor,

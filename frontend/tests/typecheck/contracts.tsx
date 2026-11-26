@@ -48,6 +48,7 @@ export function checkContracts(context: BrowserContext, page: Page) {
   const dropdown = (
     <Dropdown
       items={[{ value: 'python', label: 'Python' }]}
+      value="python"
       onChange={(item) => {
         const language: Languages = item.value;
         // @ts-expect-error The selected value remains the literal python.

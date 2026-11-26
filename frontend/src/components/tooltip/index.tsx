@@ -16,8 +16,6 @@ import { UNSAFE_PortalProvider } from '@react-aria/overlays';
 
 type Placement = 'top' | 'bottom' | 'left' | 'right';
 
-type LegacyDelay = number | { open?: number; close?: number };
-
 export function Tooltip({
   content,
   shortcut,
@@ -26,7 +24,6 @@ export function Tooltip({
   delay = { open: 250, close: 100 },
   disabled = false,
   showWhenDisabled = false,
-  withArrow = true,
   className,
   root,
 }: {
@@ -34,25 +31,22 @@ export function Tooltip({
   shortcut?: string | undefined;
   children: ReactElement;
   placement?: Placement;
-  delay?: LegacyDelay;
+  delay?: { open?: number; close?: number };
   disabled?: boolean;
   // Wrap the trigger so a natively disabled child still gets hover and focus.
   // Disabled form controls emit no pointer events and are not focusable, so
   // without this the tooltip can never open.
   showWhenDisabled?: boolean | undefined;
-  withArrow?: boolean;
   className?: string | undefined;
   /** Optional portal container. Pass an element ref to render the tooltip inside that element (e.g. inside an open dialog). */
   root?: HTMLElement | RefObject<HTMLElement | null> | null | undefined;
 }) {
-  const openDelay = typeof delay === 'number' ? delay : (delay.open ?? 250);
-  const closeDelay = typeof delay === 'number' ? 0 : (delay.close ?? 0);
   const triggerRef = useRef<HTMLElement>(null);
 
   const trigger = (
     <TooltipTrigger
-      delay={openDelay}
-      closeDelay={closeDelay}
+      delay={delay.open ?? 250}
+      closeDelay={delay.close ?? 0}
       isDisabled={disabled}
     >
       <Focusable ref={triggerRef} isDisabled={disabled}>
@@ -64,11 +58,7 @@ export function Tooltip({
           (children as Parameters<typeof Focusable>[0]['children'])
         )}
       </Focusable>
-      <TooltipContent
-        placement={placement}
-        withArrow={withArrow}
-        className={className}
-      >
+      <TooltipContent placement={placement} className={className}>
         {content}
         {shortcut && (
           <>
@@ -98,18 +88,14 @@ export function Tooltip({
   return trigger;
 }
 
-Tooltip.displayName = 'Tooltip';
-
 // Share the presentation with overlays anchored to elements outside React.
 export function TooltipContent({
   children,
   placement = 'top',
-  withArrow = true,
   className,
   ...props
 }: Omit<ComponentProps<typeof RACTooltip>, 'children' | 'className'> & {
   children: ReactNode;
-  withArrow?: boolean;
   className?: string | undefined;
 }) {
   return (
@@ -136,18 +122,16 @@ export function TooltipContent({
         );
       }}
     >
-      {withArrow && (
-        <OverlayArrow>
-          <svg
-            width={10}
-            height={10}
-            viewBox="0 0 10 10"
-            className="block fill-zinc-50 dark:fill-zinc-750 stroke-zinc-300 dark:stroke-zinc-600 group-data-[placement=bottom]:rotate-180 group-data-[placement=left]:-rotate-90 group-data-[placement=right]:rotate-90"
-          >
-            <path d="M0 0 L5 5 L10 0" />
-          </svg>
-        </OverlayArrow>
-      )}
+      <OverlayArrow>
+        <svg
+          width={10}
+          height={10}
+          viewBox="0 0 10 10"
+          className="block fill-zinc-50 dark:fill-zinc-750 stroke-zinc-300 dark:stroke-zinc-600 group-data-[placement=bottom]:rotate-180 group-data-[placement=left]:-rotate-90 group-data-[placement=right]:rotate-90"
+        >
+          <path d="M0 0 L5 5 L10 0" />
+        </svg>
+      </OverlayArrow>
       {children}
     </RACTooltip>
   );

@@ -1,6 +1,6 @@
 import { omitUndefined } from '@utils/optional';
 import { motion } from 'motion/react';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components/Button';
 import { ListBox, ListBoxItem } from 'react-aria-components/ListBox';
 import { Select, SelectValue } from 'react-aria-components/Select';
@@ -15,7 +15,7 @@ export function Dropdown<const Value extends string>({
   items,
   className,
   buttonClassName,
-  controlledValueIndex,
+  value,
   onChange,
   disabled,
   'aria-label': ariaLabel,
@@ -26,7 +26,8 @@ export function Dropdown<const Value extends string>({
   items: readonly DropdownItem<Value>[];
   className?: string;
   buttonClassName?: string;
-  controlledValueIndex?: number;
+  // Falls back to the first item when the value is not one of the items.
+  value: string | undefined;
   onChange?: (v: DropdownItem<Value>) => void;
   disabled?: boolean;
   'aria-label'?: string;
@@ -34,29 +35,14 @@ export function Dropdown<const Value extends string>({
   disabledTooltipContent?: ReactNode;
   id?: string;
 }) {
-  const [uncontrolledValueIndex, setUncontrolledValueIndex] = useState(0);
-  const isControlled = controlledValueIndex !== undefined;
-
-  const derivedControlledIndex =
-    controlledValueIndex !== undefined && controlledValueIndex > -1
-      ? controlledValueIndex
-      : 0;
-
-  const currentValueIndex = isControlled
-    ? derivedControlledIndex
-    : uncontrolledValueIndex;
-
-  const selectedKey = items[currentValueIndex]?.value ?? null;
+  const selectedKey =
+    items.find((item) => item.value === value)?.value ??
+    items[0]?.value ??
+    null;
 
   function handleSelectionChange(key: Key | null) {
-    if (key === null) return;
     const item = items.find((i) => i.value === key);
-    if (!item) return;
-    if (!isControlled) {
-      const newIndex = items.indexOf(item);
-      if (newIndex !== -1) setUncontrolledValueIndex(newIndex);
-    }
-    onChange?.(item);
+    if (item) onChange?.(item);
   }
 
   const dropdown = (

@@ -30,10 +30,7 @@ export function DefaultLanguageRow() {
           items={languageItems}
           className="w-40"
           aria-label="Default code block language"
-          controlledValueIndex={languageItems.findIndex(
-            (item) =>
-              item.value === projectSettings.code.codeBlockDefaultLanguage
-          )}
+          value={projectSettings.code.codeBlockDefaultLanguage}
           onChange={(item) =>
             updateCode({ codeBlockDefaultLanguage: item.value })
           }

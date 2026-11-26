@@ -23,13 +23,12 @@ export function AppMenuTrigger(props: MenuTriggerProps) {
   return <MenuTrigger {...props} />;
 }
 
-/** Animated popover container for menu content. Uses a spring height animation by default; pass `skipAnimation` to render children immediately. */
+/** Animated popover container for menu content, opened with a spring height animation. */
 export function AppMenuPopover({
   className,
   children,
-  skipAnimation,
   ...props
-}: PopoverProps & { children: ReactNode; skipAnimation?: boolean }) {
+}: PopoverProps & { children: ReactNode }) {
   return (
     <Popover
       {...props}
@@ -44,19 +43,17 @@ export function AppMenuPopover({
         )
       }
     >
-      {skipAnimation
-        ? children
-        : ({ isExiting }) => (
-            <motion.div
-              initial={{ height: 0 }}
-              animate={{
-                height: isExiting ? 0 : 'auto',
-                transition: SPRING_TRANSITION,
-              }}
-            >
-              {children}
-            </motion.div>
-          )}
+      {({ isExiting }) => (
+        <motion.div
+          initial={{ height: 0 }}
+          animate={{
+            height: isExiting ? 0 : 'auto',
+            transition: SPRING_TRANSITION,
+          }}
+        >
+          {children}
+        </motion.div>
+      )}
     </Popover>
   );
 }

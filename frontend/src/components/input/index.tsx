@@ -1,7 +1,6 @@
 import { omitUndefined } from '@utils/optional';
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
 import { Button } from 'react-aria-components/Button';
-import { FieldError } from 'react-aria-components/FieldError';
 import { Input as RACInput } from 'react-aria-components/Input';
 import { Label } from 'react-aria-components/Label';
 import {
@@ -53,7 +52,6 @@ type SharedExtras = {
   label?: string;
   placeholder?: string;
   inputClassName?: string;
-  errorMessage?: ReactNode;
   inputAttrs?: ExtraInputAttrs;
   /** Routed to the underlying input element. */
   autoCapitalize?: string;
@@ -75,7 +73,6 @@ export function AppTextField({
   label,
   placeholder,
   inputClassName,
-  errorMessage,
   className,
   maxLength = 75,
   inputAttrs,
@@ -99,11 +96,6 @@ export function AppTextField({
         {...omitUndefined({ ...inputAttrs, autoCapitalize, placeholder })}
         className={cn(inputStyles, inputClassName)}
       />
-      {errorMessage && (
-        <FieldError className="text-red-500 text-xs pt-1">
-          {errorMessage}
-        </FieldError>
-      )}
     </TextField>
   );
 }
@@ -113,7 +105,6 @@ export function AppSearchField({
   label,
   placeholder,
   inputClassName,
-  errorMessage,
   className,
   maxLength = 75,
   inputAttrs,
@@ -151,11 +142,6 @@ export function AppSearchField({
         />
         {suffix}
       </div>
-      {errorMessage && (
-        <FieldError className="text-red-500 text-xs pt-1">
-          {errorMessage}
-        </FieldError>
-      )}
     </SearchField>
   );
 }
@@ -164,24 +150,17 @@ export function AppSearchField({
 export function AppNumberField({
   label,
   inputClassName,
-  errorMessage,
   className,
   ...props
 }: Omit<NumberFieldProps, 'className'> & {
   className?: string | undefined;
   label?: string;
   inputClassName?: string;
-  errorMessage?: ReactNode;
 }) {
   return (
     <NumberField {...props} className={cn('flex flex-col', className)}>
       {label && <Label className={labelStyles}>{label}</Label>}
       <RACInput className={cn(inputStyles, inputClassName)} />
-      {errorMessage && (
-        <FieldError className="text-red-500 text-xs pt-1">
-          {errorMessage}
-        </FieldError>
-      )}
     </NumberField>
   );
 }
