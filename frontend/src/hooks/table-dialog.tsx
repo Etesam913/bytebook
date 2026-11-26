@@ -1,7 +1,6 @@
 import { useSetAtom } from 'jotai/react';
-import { getDefaultButtonVariants } from '@/animations';
 import { dialogDataAtom } from '@/atoms';
-import { MotionButton } from '@components/buttons';
+import { DialogSubmitButton } from './dialogs';
 import { DialogErrorText } from '@components/dialog';
 import { AppNumberField } from '@components/input';
 import type { LexicalEditor, RangeSelection } from 'lexical';
@@ -58,19 +57,10 @@ export function useCreateTableDialog(): (
             />
             <DialogErrorText errorText={errorText} />
           </fieldset>
-          <MotionButton
-            {...getDefaultButtonVariants({
-              disabled: false,
-              whileHover: 1.05,
-              whileTap: 0.95,
-              whileFocus: 1.05,
-            })}
-            className="w-[calc(100%-1.5rem)] mx-auto text-center justify-center"
-            type="submit"
-          >
+          <DialogSubmitButton>
             <span>Create Table</span>
             <Table width="1.25rem" height="1.25rem" />
-          </MotionButton>
+          </DialogSubmitButton>
         </>
       ),
       onSubmit: (formData, setErrorText) => {

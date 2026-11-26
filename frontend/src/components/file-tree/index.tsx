@@ -1,6 +1,5 @@
 import { prepareFileTreeInput } from '@pierre/trees';
 import { FileTree as PierreFileTree, useFileTree } from '@pierre/trees/react';
-import { FILE_TREE_ICONS } from './components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { isDarkModeOnAtom } from '@/atoms';
@@ -15,14 +14,14 @@ import {
   useTreeRenameItemMutation,
 } from './hooks/use-tree-item-mutations';
 import { useAllPaths } from '@hooks/all-paths';
-import { useAddTreeItemMutation } from '@hooks/tree-items';
+import { useAddTreeItemMutation, type TreeItemType } from '@hooks/tree-items';
 import { toast } from 'sonner';
 import { DEFAULT_SONNER_OPTIONS } from '@utils/general';
 import { cn } from '@utils/string-formatting';
 import {
   applyTreeCreate,
   getPlaceholderPath,
-  type TreeItemType,
+  removeItemIfPresent,
 } from './model/create';
 import { FilteredFileTree } from './components/filtered-file-tree';
 import { useTreeRouteFocus } from './hooks/use-tree-route-focus';
@@ -34,12 +33,14 @@ import { useTreeRouteTargetPath } from './hooks/use-tree-route-target-path';
 import { useTreeSyncAllPaths } from './hooks/use-tree-sync-all-paths';
 import { useTreeFilter } from './hooks/use-tree-filter';
 import {
+  afterTwoFrames,
   getRenameInput,
   getTreeHost,
   navigateToTreePath,
 } from './model/model-utils';
 import { applyTreeRename } from './model/rename';
-import { FILE_TREE_HOST_STYLE, FILE_TREE_UNSAFE_CSS } from './styles';
+import { FILE_TREE_HOST_STYLE } from './styles';
+import { SHARED_TREE_OPTIONS } from './tree-options';
 import {
   TreeBackgroundContextMenu,
   TreeContextMenu,
@@ -116,6 +117,26 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
   } | null>(null);
   const pendingCreatePathsRef = useRef(new Set<string>());
 
+  // Releases the pending create; only cancel and failure remove the placeholder.
+  function clearPendingCreate({
+    removePlaceholder,
+  }: {
+    removePlaceholder: boolean;
+  }) {
+    const pending = pendingCreateRef.current;
+    if (!pending) return;
+    pending.unsubscribe();
+    pendingCreatePathsRef.current.delete(pending.placeholderPath);
+    pendingCreateRef.current = null;
+    if (removePlaceholder) {
+      removeItemIfPresent({
+        model,
+        path: pending.placeholderPath,
+        isFolder: pending.placeholderPath.endsWith('/'),
+      });
+    }
+  }
+
   // ── Tree model ───────────────────────────────────────────────────────
   const dragSession = useTreeDragSession();
   const preparedInput = useTreePreparedInput(initialPaths);
@@ -125,16 +146,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
     initialExpansion: 'closed',
     initialExpandedPaths: getInitialExpandedPaths(routeTargetPath),
     initialSelectedPaths: routeTargetPath ? [routeTargetPath] : [],
-    // Keep every folder as its own row instead of merging single-child chains.
-    flattenEmptyDirectories: false,
-    stickyFolders: true,
-    icons: FILE_TREE_ICONS,
-    unsafeCSS: FILE_TREE_UNSAFE_CSS,
-    composition: {
-      contextMenu: {
-        triggerMode: 'both',
-      },
-    },
+    ...SHARED_TREE_OPTIONS,
     onSelectionChange: (selectedPaths) => {
       if (dragSession.draggedPathsRef.current) return;
       if (selectedPaths.length !== 1) return;
@@ -161,9 +173,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
         ) {
           // A committed placeholder is moved, not removed, so the removal
           // listener would never fire — release it here.
-          pending.unsubscribe();
-          pendingCreatePathsRef.current.delete(pending.placeholderPath);
-          pendingCreateRef.current = null;
+          clearPendingCreate({ removePlaceholder: false });
           // Pierre selects the committed placeholder before it exists on disk.
           // Let the create mutation populate the path cache and navigate on success.
           lastNavigatedRef.current = event.isFolder
@@ -200,21 +210,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
         applyTreeRename({ model, event, renameTreeItem });
       },
       onError: (error) => {
-        // Remove failed create placeholders from the model.
-        const pending = pendingCreateRef.current;
-        if (pending) {
-          pending.unsubscribe();
-          pendingCreatePathsRef.current.delete(pending.placeholderPath);
-        }
-        if (pending && model.getItem(pending.placeholderPath)) {
-          model.remove(
-            pending.placeholderPath,
-            pending.placeholderPath.endsWith('/')
-              ? { recursive: true }
-              : undefined
-          );
-        }
-        pendingCreateRef.current = null;
+        clearPendingCreate({ removePlaceholder: true });
         toast.error(error, DEFAULT_SONNER_OPTIONS);
       },
     },
@@ -249,13 +245,11 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
   function handleStartRename(path: string) {
     if (!model.startRenaming(path)) return;
     // Select the name while preserving the file extension.
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const input = getRenameInput(model);
-        if (!input) return;
-        const dotIndex = input.value.lastIndexOf('.');
-        if (dotIndex > 0) input.setSelectionRange(0, dotIndex);
-      });
+    afterTwoFrames(() => {
+      const input = getRenameInput(model);
+      if (!input) return;
+      const dotIndex = input.value.lastIndexOf('.');
+      if (dotIndex > 0) input.setSelectionRange(0, dotIndex);
     });
   }
 
@@ -294,13 +288,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
     pendingCreatePathsRef.current.add(placeholderPath);
     model.add(placeholderPath);
     if (!model.startRenaming(placeholderPath, { removeIfCanceled: true })) {
-      unsubscribe();
-      pendingCreateRef.current = null;
-      pendingCreatePathsRef.current.delete(placeholderPath);
-      model.remove(
-        placeholderPath,
-        placeholderPath.endsWith('/') ? { recursive: true } : undefined
-      );
+      clearPendingCreate({ removePlaceholder: true });
       return;
     }
     // Typing can begin before the deferred seed-name reset. Never erase input
@@ -311,22 +299,20 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
       hasTyped = true;
     };
     host?.addEventListener('input', onInput, { capture: true, once: true });
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        host?.removeEventListener('input', onInput, true);
-        if (
-          hasTyped ||
-          pendingCreateRef.current?.placeholderPath !== placeholderPath
-        )
-          return;
-        const input = getRenameInput(model);
-        if (!input) return;
-        // Start empty because unchanged seed names do not trigger onRename.
-        // Notify the controlled input after clearing the DOM value.
-        input.value = '';
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.select();
-      });
+    afterTwoFrames(() => {
+      host?.removeEventListener('input', onInput, true);
+      if (
+        hasTyped ||
+        pendingCreateRef.current?.placeholderPath !== placeholderPath
+      )
+        return;
+      const input = getRenameInput(model);
+      if (!input) return;
+      // Start empty because unchanged seed names do not trigger onRename.
+      // Notify the controlled input after clearing the DOM value.
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.select();
     });
   }
 

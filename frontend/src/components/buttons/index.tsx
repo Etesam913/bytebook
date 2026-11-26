@@ -66,65 +66,59 @@ type AppButtonProps = Omit<ButtonProps, 'onClick' | 'className'> & {
   className?: string | undefined;
 };
 
+const ICON_BUTTON_CLASSES =
+  'bg-transparent border-0 focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-md h-auto p-1.5 disabled:opacity-30 will-change-transform';
+
 /** Transparent icon-only button with hover/focus background. */
 export function AppIconButton({ className, ...props }: AppButtonProps) {
   return (
     <Button
       {...props}
       className={cn(
-        'bg-transparent border-0 focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-md h-auto p-1.5 disabled:opacity-30 will-change-transform',
+        ICON_BUTTON_CLASSES,
         typeof className === 'string' ? className : undefined
+      )}
+    />
+  );
+}
+
+// RAC Button rendered as a motion.button, with motion props split off first.
+function MotionButtonBase({
+  baseClassName,
+  className,
+  ...allProps
+}: AppButtonProps & MotionOwnProps & { baseClassName: string }) {
+  const { motionProps, buttonProps } = splitMotionProps(
+    allProps as unknown as Record<string, unknown>
+  );
+  return (
+    <Button
+      {...(buttonProps as ButtonProps)}
+      className={cn(
+        baseClassName,
+        typeof className === 'string' ? className : undefined
+      )}
+      render={(domProps) => (
+        <motion.button
+          {...stripConflictingProps(domProps)}
+          {...(motionProps as MotionOwnProps)}
+        />
       )}
     />
   );
 }
 
 /** Motion-animated styled button. Accepts motion props like whileHover, whileTap, initial, animate, etc. */
-export function MotionButton({
-  className,
-  ...allProps
-}: AppButtonProps & MotionOwnProps) {
-  const { motionProps, buttonProps } = splitMotionProps(
-    allProps as unknown as Record<string, unknown>
-  );
+export function MotionButton(props: AppButtonProps & MotionOwnProps) {
   return (
-    <Button
-      {...(buttonProps as ButtonProps)}
-      className={cn(
-        'bg-zinc-50 dark:bg-zinc-700 rounded-md text-left p-[6px] border-[1.25px] border-zinc-300 dark:border-zinc-600 flex gap-x-1.5 items-center disabled:bg-opacity-75 select-none will-change-transform',
-        typeof className === 'string' ? className : undefined
-      )}
-      render={(domProps) => (
-        <motion.button
-          {...stripConflictingProps(domProps)}
-          {...(motionProps as MotionOwnProps)}
-        />
-      )}
+    <MotionButtonBase
+      {...props}
+      baseClassName="bg-zinc-50 dark:bg-zinc-700 rounded-md text-left p-[6px] border-[1.25px] border-zinc-300 dark:border-zinc-600 flex gap-x-1.5 items-center disabled:bg-opacity-75 select-none will-change-transform"
     />
   );
 }
 
 /** Motion-animated icon button. Accepts motion props like whileHover, whileTap, initial, animate, etc. */
-export function MotionIconButton({
-  className,
-  ...allProps
-}: AppButtonProps & MotionOwnProps) {
-  const { motionProps, buttonProps } = splitMotionProps(
-    allProps as unknown as Record<string, unknown>
-  );
-  return (
-    <Button
-      {...(buttonProps as ButtonProps)}
-      className={cn(
-        'bg-transparent border-0 focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-md h-auto p-1.5 disabled:opacity-30 will-change-transform',
-        typeof className === 'string' ? className : undefined
-      )}
-      render={(domProps) => (
-        <motion.button
-          {...stripConflictingProps(domProps)}
-          {...(motionProps as MotionOwnProps)}
-        />
-      )}
-    />
-  );
+export function MotionIconButton(props: AppButtonProps & MotionOwnProps) {
+  return <MotionButtonBase {...props} baseClassName={ICON_BUTTON_CLASSES} />;
 }

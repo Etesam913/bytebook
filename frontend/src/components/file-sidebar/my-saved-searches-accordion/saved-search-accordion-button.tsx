@@ -1,17 +1,14 @@
-import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
+import { useAtomValue, useSetAtom } from 'jotai/react';
 import { Button } from 'react-aria-components/Button';
 import {
   contextMenuDataAtom,
   dialogDataAtom,
   focusTreeFilterInputAtom,
-  sidebarSelectionAtom,
   treeFilterQueryAtom,
 } from '@/atoms';
 import { Magnifier } from '@/icons/magnifier';
-import {
-  handleContextMenuSelection,
-  type SetSelectionUpdater,
-} from '@utils/selection';
+import { handleContextMenuSelection } from '@utils/selection';
+import { useSidebarSelectionRange } from '@components/file-sidebar/sidebar-list/use-sidebar-selection-range';
 import { cn } from '@utils/string-formatting';
 import { SavedSearch } from '@bindings/search/models';
 import { MagnifierSlash } from '@/icons/magnifier-slash';
@@ -20,38 +17,23 @@ import { useDeleteSavedSearchMutation } from '@hooks/search';
 import { Tooltip } from '@components/tooltip';
 
 export function SavedSearchAccordionButton({
-  savedSearches,
-  i,
-  sidebarSearchName,
+  savedSearch,
 }: {
-  savedSearches: SavedSearch[] | undefined;
-  i: number;
-  sidebarSearchName: string;
+  savedSearch: SavedSearch;
 }) {
-  const [sidebarSelection, setSidebarSelection] = useAtom(sidebarSelectionAtom);
-  const selectionRange = sidebarSelection.selections;
-  const setSelectionRange: SetSelectionUpdater = (updater) => {
-    setSidebarSelection((prev) => ({
-      ...prev,
-      selections: updater(prev.selections),
-    }));
-  };
+  const { selectionRange, setSelectionRange } = useSidebarSelectionRange();
   const { mutateAsync: deleteSavedSearch } = useDeleteSavedSearchMutation();
 
-  const savedSearch = savedSearches?.at(i);
-  const isSelected =
-    savedSearch !== undefined &&
-    selectionRange.has(`saved-search:${savedSearch.name}`);
+  const isSelected = selectionRange.has(`saved-search:${savedSearch.name}`);
   const setContextMenuData = useSetAtom(contextMenuDataAtom);
   const setDialogData = useSetAtom(dialogDataAtom);
   const treeFilterQuery = useAtomValue(treeFilterQueryAtom);
   const setTreeFilterQuery = useSetAtom(treeFilterQueryAtom);
   const focusTreeFilterInput = useSetAtom(focusTreeFilterInputAtom);
-  const activeSearch = savedSearches?.at(i);
-  const isActive = activeSearch?.query === treeFilterQuery;
+  const isActive = savedSearch.query === treeFilterQuery;
 
   return (
-    <Tooltip content={savedSearches?.at(i)?.query} placement="right">
+    <Tooltip content={savedSearch.query} placement="right">
       <Button
         className={cn(
           'list-sidebar-item text-sm transition-none',
@@ -60,19 +42,14 @@ export function SavedSearchAccordionButton({
         )}
         onPress={(e) => {
           if (e.metaKey || e.shiftKey) return;
-          const search = savedSearches?.at(i);
-          if (search) {
-            setTreeFilterQuery(search.query);
-            focusTreeFilterInput();
-          }
+          setTreeFilterQuery(savedSearch.query);
+          focusTreeFilterInput();
         }}
         onContextMenu={(e) => {
-          const search = savedSearches?.at(i);
-          const searchName = search ? search.name : sidebarSearchName;
           const newSelectionRange = handleContextMenuSelection({
             setSelectionRange,
             itemType: 'saved-search',
-            itemName: searchName,
+            itemName: savedSearch.name,
           });
           setContextMenuData({
             x: e.clientX,
@@ -131,7 +108,7 @@ export function SavedSearchAccordionButton({
           className="will-change-transform"
         />
         <p className="whitespace-nowrap text-ellipsis overflow-hidden">
-          {sidebarSearchName}
+          {savedSearch.name}
         </p>
       </Button>
     </Tooltip>

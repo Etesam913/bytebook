@@ -72,27 +72,23 @@ export function keepSelectionWithPrefix(
 /*
  * Handles selection range logic for context menus across different sidebar components.
  * Creates or updates the selection range when right-clicking on an item.
- * Optionally allows only one item in the selection set.
  * Returns the new selection range Set
  */
 export function handleContextMenuSelection({
   setSelectionRange,
   itemType,
   itemName,
-  onlyOne = false,
 }: {
   setSelectionRange: SetSelectionUpdater;
   itemType: SidebarContentType;
   itemName: string;
-  onlyOne?: boolean;
 }): Set<string> {
   let newSelectionRange: Set<string> = new Set([
     createSelectionKey(itemType, itemName),
   ]);
 
   setSelectionRange((prev) => {
-    if (onlyOne || prev.size === 0) {
-      // Only allow one item in the selection set
+    if (prev.size === 0) {
       newSelectionRange = new Set([createSelectionKey(itemType, itemName)]);
       return newSelectionRange;
     }

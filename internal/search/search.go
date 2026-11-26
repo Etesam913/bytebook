@@ -18,9 +18,7 @@ func CreateSearchRequest(q query.Query, limit int, sortOption *SearchSortOption)
 	req.Fields = []string{FieldType, FieldFolder, FieldFileName, FieldLastUpdated, FieldCreatedDate, FieldSize, FieldTags}
 	req.Size = limit
 	if sortOption != nil {
-		if sortFields, ok := sortOption.ToBleveSortFields(); ok {
-			req.SortBy(sortFields)
-		}
+		req.SortBy(sortOption.ToBleveSortFields())
 	} else {
 		req.SortBy([]string{"-_score", "_id"})
 	}

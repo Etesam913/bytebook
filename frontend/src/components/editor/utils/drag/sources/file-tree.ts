@@ -18,8 +18,8 @@ export const fileTreeInternal = {
   },
 
   drop(event: DragEvent, ctx: DragContext): boolean {
-    const { editor, noteContainer, draggedGhostElement } = ctx;
-    if (!noteContainer) return false;
+    const { editor, noteContainerRef, draggedGhostElement } = ctx;
+    if (!noteContainerRef?.current) return false;
     const { target, pageY, clientX, clientY } = event;
     if (!target || !isHTMLElement(target)) return false;
 

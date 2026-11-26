@@ -253,7 +253,7 @@ func TestGetTagsFromFrontmatter(t *testing.T) {
 	t.Run("should extract tags from valid frontmatter", func(t *testing.T) {
 		// Test array format
 		markdown := "---\ntags:\n  - golang\n  - testing\ntitle: Test\n---\n# Content"
-		result, exists := GetTagsFromFrontmatter(markdown)
+		result, exists := getTagsFromFrontmatter(markdown)
 		assert.True(t, exists)
 		assert.Len(t, result, 2)
 		assert.Contains(t, result, "golang")
@@ -261,7 +261,7 @@ func TestGetTagsFromFrontmatter(t *testing.T) {
 
 		// Test single string format
 		markdown = "---\ntags: single-tag\n---\n# Content"
-		result, exists = GetTagsFromFrontmatter(markdown)
+		result, exists = getTagsFromFrontmatter(markdown)
 		assert.True(t, exists)
 		assert.Len(t, result, 1)
 		assert.Contains(t, result, "single-tag")
@@ -269,24 +269,24 @@ func TestGetTagsFromFrontmatter(t *testing.T) {
 
 	t.Run("should handle missing or invalid cases", func(t *testing.T) {
 		// No frontmatter
-		result, exists := GetTagsFromFrontmatter("# Content without frontmatter")
+		result, exists := getTagsFromFrontmatter("# Content without frontmatter")
 		assert.False(t, exists)
 		assert.Len(t, result, 0)
 
 		// No tags field
-		result, exists = GetTagsFromFrontmatter("---\ntitle: Test\n---\n# Content")
+		result, exists = getTagsFromFrontmatter("---\ntitle: Test\n---\n# Content")
 		assert.False(t, exists)
 		assert.Len(t, result, 0)
 
 		// Invalid YAML
-		result, exists = GetTagsFromFrontmatter("---\ninvalid: yaml: content:\n---\n# Content")
+		result, exists = getTagsFromFrontmatter("---\ninvalid: yaml: content:\n---\n# Content")
 		assert.False(t, exists)
 		assert.Len(t, result, 0)
 	})
 
 	t.Run("should filter non-string tags", func(t *testing.T) {
 		markdown := "---\ntags:\n  - golang\n  - 123\n  - testing\n---\n# Content"
-		result, exists := GetTagsFromFrontmatter(markdown)
+		result, exists := getTagsFromFrontmatter(markdown)
 		assert.True(t, exists)
 		assert.Len(t, result, 2)
 		assert.Contains(t, result, "golang")
@@ -324,7 +324,7 @@ func TestUpdateFrontmatterWithTags(t *testing.T) {
 
 		result := updateFrontmatterWithTags(markdown, tags)
 
-		actualTags, exists := GetTagsFromFrontmatter(result)
+		actualTags, exists := getTagsFromFrontmatter(result)
 		assert.True(t, exists)
 		assert.Equal(t, tags, actualTags)
 		assert.Contains(t, result, "title: $HOME")
@@ -399,7 +399,7 @@ func TestAddTagsToNote(t *testing.T) {
 		assert.NoError(t, err)
 
 		content, _ = os.ReadFile(testFile2)
-		tags, exists := GetTagsFromFrontmatter(string(content))
+		tags, exists := getTagsFromFrontmatter(string(content))
 		assert.True(t, exists)
 		assert.Equal(t, []string{"existing", "new"}, tags)
 	})
@@ -429,7 +429,7 @@ func TestDeleteTagsFromNote(t *testing.T) {
 		assert.Contains(t, updatedTags, "keep")
 
 		content, _ := os.ReadFile(testFile1)
-		tags, exists := GetTagsFromFrontmatter(string(content))
+		tags, exists := getTagsFromFrontmatter(string(content))
 		assert.True(t, exists)
 		assert.Len(t, tags, 1)
 		assert.Contains(t, tags, "keep")
@@ -468,7 +468,7 @@ func TestDeleteTagsFromNote(t *testing.T) {
 		assert.Len(t, updatedTags, 1)
 		assert.Contains(t, updatedTags, "existing")
 
-		tags, exists := GetTagsFromFrontmatter(string(content2))
+		tags, exists := getTagsFromFrontmatter(string(content2))
 		assert.True(t, exists)
 		assert.Contains(t, tags, "existing")
 	})

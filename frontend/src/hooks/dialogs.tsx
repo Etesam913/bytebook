@@ -34,6 +34,28 @@ const SettingsDialog = lazy(() =>
   }))
 );
 
+// The full-width submit button shared by the form dialogs opened from hooks.
+export function DialogSubmitButton({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <MotionButton
+      {...getDefaultButtonVariants({
+        disabled: false,
+        whileHover: 1.05,
+        whileTap: 0.95,
+        whileFocus: 1.05,
+      })}
+      className="w-[calc(100%-1.5rem)] mx-auto text-center justify-center"
+      type="submit"
+    >
+      {children}
+    </MotionButton>
+  );
+}
+
 /*
  * Custom hook that returns a function to open a "Save Search" dialog.
  *
@@ -70,19 +92,10 @@ export function useSaveSearchDialog(): (searchQuery: string) => void {
             </div>
             <DialogErrorText errorText={errorText} />
           </fieldset>
-          <MotionButton
-            {...getDefaultButtonVariants({
-              disabled: false,
-              whileHover: 1.05,
-              whileTap: 0.95,
-              whileFocus: 1.05,
-            })}
-            className="w-[calc(100%-1.5rem)] mx-auto text-center justify-center"
-            type="submit"
-          >
+          <DialogSubmitButton>
             <span>Save Search</span>
             <BookBookmark height="1.25rem" width="1.25rem" />
-          </MotionButton>
+          </DialogSubmitButton>
         </>
       ),
       onSubmit: async (formData, setErrorText) => {

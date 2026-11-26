@@ -20,15 +20,6 @@ func (s Set[T]) Has(value T) bool {
 	return exists
 }
 
-// Convert a slice to a set
-func SliceToSet[T comparable](slice []T) Set[T] {
-	set := make(Set[T])
-	for _, value := range slice {
-		set.Add(value)
-	}
-	return set
-}
-
 // UniqueTrimmed trims strings and removes empty values and duplicates.
 // Returns values in first-occurrence order without modifying the input.
 func UniqueTrimmed(values []string) []string {

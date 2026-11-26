@@ -162,7 +162,7 @@ func TestCopyFile(t *testing.T) {
 	defer os.Remove(srcFile) // Clean up
 
 	// Copy file when destination does not exist
-	err = CopyFile(srcFile, dstFile, false)
+	err = CopyFile(srcFile, dstFile)
 	if err != nil {
 		t.Errorf("CopyFile failed: %v", err)
 	}
@@ -177,16 +177,10 @@ func TestCopyFile(t *testing.T) {
 		t.Errorf("Destination file content mismatch. Expected 'Hello, world!', got '%s'", string(dstContent))
 	}
 
-	// Now test copying when destination exists and shouldOverride is false
-	err = CopyFile(srcFile, dstFile, false)
+	// Copying onto an existing destination fails
+	err = CopyFile(srcFile, dstFile)
 	if err == nil {
-		t.Error("Expected error when destination exists and shouldOverride is false")
-	}
-
-	// Now test copying when destination exists and shouldOverride is true
-	err = CopyFile(srcFile, dstFile, true)
-	if err != nil {
-		t.Errorf("CopyFile failed with shouldOverride=true: %v", err)
+		t.Error("Expected error when destination exists")
 	}
 }
 

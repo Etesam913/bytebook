@@ -23,36 +23,16 @@ const labelStyles =
 const inputStyles =
   'bg-zinc-50 dark:bg-zinc-700 py-1 px-2 rounded-md border-2 border-zinc-150 dark:border-zinc-600 w-full outline-none focus:border-(--accent-color)';
 
-type ExtraInputAttrs = Omit<
-  InputHTMLAttributes<HTMLInputElement>,
-  | 'value'
-  | 'defaultValue'
-  | 'onChange'
-  | 'onKeyDown'
-  | 'onKeyUp'
-  | 'name'
-  | 'type'
-  | 'autoFocus'
-  | 'autoComplete'
-  | 'autoCorrect'
-  | 'maxLength'
-  | 'minLength'
-  | 'pattern'
-  | 'placeholder'
-  | 'className'
-  | 'id'
-  | 'disabled'
-  | 'readOnly'
-  | 'required'
->;
-
 type SharedExtras = {
   className?: string | undefined;
   maxLength?: number | undefined;
   label?: string;
   placeholder?: string;
   inputClassName?: string;
-  inputAttrs?: ExtraInputAttrs;
+  inputAttrs?: Pick<
+    InputHTMLAttributes<HTMLInputElement>,
+    'onClick' | 'onFocus'
+  >;
   /** Routed to the underlying input element. */
   autoCapitalize?: string;
   /** Accepts boolean or string; coerced to react-aria's string form. */

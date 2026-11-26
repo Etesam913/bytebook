@@ -1,31 +1,100 @@
 import { useProjectSettingsQuery } from '@hooks/project-settings';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { type RefObject, useEffect } from 'react';
+import {
+  $getSelection,
+  $isParagraphNode,
+  $isRangeSelection,
+  $isTextNode,
+  type ElementNode,
+  type LexicalEditor,
+} from 'lexical';
+import { type RefObject, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Dispatch, SetStateAction } from 'react';
-import type { PlaceholderLineData } from '../types';
 import { useRefState } from '../hooks/ref-state';
+import { $isNodeInsideTable } from '../utils/table/table';
 
-/**
- * Plugin that shows a placeholder hint when the user is on an empty line
- * with an empty range selection.
- */
+type PlaceholderLineData = {
+  show: boolean;
+  position: { top: number; left: number };
+  parentKey: string | null;
+};
+
+const HIDDEN_PLACEHOLDER_LINE: PlaceholderLineData = {
+  show: false,
+  position: { top: 0, left: 0 },
+  parentKey: null,
+};
+
+function isValidEmptyParagraph(parentNode: ElementNode): boolean {
+  if (!$isParagraphNode(parentNode) || $isNodeInsideTable(parentNode))
+    return false;
+  return (
+    parentNode.getChildrenSize() === 0 && parentNode.getTextContent() === ''
+  );
+}
+
+function getRelativePosition(element: HTMLElement, container: HTMLElement) {
+  const rect = element.getBoundingClientRect();
+  const containerRect = container.getBoundingClientRect();
+  return {
+    top: rect.top - containerRect.top,
+    left: rect.left - containerRect.left,
+  };
+}
+
+// Returns null unless the caret sits alone on an empty paragraph.
+function readPlaceholderLine(
+  editor: LexicalEditor,
+  container: HTMLElement | null
+): PlaceholderLineData | null {
+  return editor.getEditorState().read(() => {
+    const selection = $getSelection();
+    if (!$isRangeSelection(selection) || !selection.isCollapsed()) return null;
+
+    const anchorNode = selection.anchor.getNode();
+    const parentNode = $isTextNode(anchorNode)
+      ? anchorNode.getParent()
+      : anchorNode;
+    if (!parentNode || !isValidEmptyParagraph(parentNode)) return null;
+
+    const parentKey = parentNode.getKey();
+    const parentDOM = editor.getElementByKey(parentKey);
+    if (!parentDOM || !container) return null;
+
+    return {
+      show: true,
+      parentKey,
+      position: getRelativePosition(parentDOM, container),
+    };
+  });
+}
+
+// Shows a hint when the caret is on an empty line with a collapsed selection.
 export function EmptyLinePlaceholderPlugin({
   noteContainerRef,
-  placeholderLineData,
-  setPlaceholderLineData,
 }: {
   noteContainerRef: RefObject<HTMLDivElement | null>;
-  placeholderLineData: PlaceholderLineData;
-  setPlaceholderLineData: Dispatch<SetStateAction<PlaceholderLineData>>;
 }) {
   const [editor] = useLexicalComposerContext();
+  const [placeholderLineData, setPlaceholderLineData] =
+    useState<PlaceholderLineData>(HIDDEN_PLACEHOLDER_LINE);
   const {
     data: {
       appearance: { showEmptyLinePlaceholder, editorFontFamily },
     },
   } = useProjectSettingsQuery();
   const noteContainerElement = useRefState(noteContainerRef);
+
+  // Read DOM geometry after Lexical reconciles the current selection.
+  useEffect(() => {
+    return editor.registerUpdateListener(() => {
+      const next = readPlaceholderLine(editor, noteContainerRef.current);
+      setPlaceholderLineData((prev) => {
+        if (next) return next;
+        return prev.show ? HIDDEN_PLACEHOLDER_LINE : prev;
+      });
+    });
+  }, [editor, noteContainerRef]);
 
   function updatePlaceholderPosition() {
     const { parentKey } = placeholderLineData;
@@ -39,18 +108,8 @@ export function EmptyLinePlaceholderPlugin({
       return;
     }
 
-    // Get the bounding rect of the parent element and the container
-    const rect = parentDOM.getBoundingClientRect();
-    const containerRect = noteContainerElement.getBoundingClientRect();
-
-    // Calculate position relative to the container
-    setPlaceholderLineData((prev) => ({
-      ...prev,
-      position: {
-        top: rect.top - containerRect.top,
-        left: rect.left - containerRect.left,
-      },
-    }));
+    const position = getRelativePosition(parentDOM, noteContainerElement);
+    setPlaceholderLineData((prev) => ({ ...prev, position }));
   }
 
   // Watch for layout changes in the note container
@@ -68,17 +127,12 @@ export function EmptyLinePlaceholderPlugin({
     return () => {
       resizeObserver.disconnect();
     };
-  }, [
-    noteContainerElement,
-    placeholderLineData.parentKey,
-    editor,
-    setPlaceholderLineData,
-  ]);
+  }, [noteContainerElement, placeholderLineData.parentKey, editor]);
 
   if (
     !placeholderLineData.show ||
     !noteContainerElement ||
-    !(showEmptyLinePlaceholder ?? true)
+    !showEmptyLinePlaceholder
   ) {
     return null;
   }

@@ -2,14 +2,12 @@ import type {
   FileTree as PierreFileTree,
   FileTreeBatchOperation,
 } from '@pierre/trees';
-import { useWailsEvent } from '@hooks/events';
+import { useRenameEvents, useWailsEvent } from '@hooks/events';
 import {
   FILE_CREATE,
   FILE_DELETE,
-  FILE_RENAME,
   FOLDER_CREATE,
   FOLDER_DELETE,
-  FOLDER_RENAME,
 } from '@bindings/util/event-names';
 
 /**
@@ -27,7 +25,7 @@ function toPierrePath(rawPath: string): string {
  * visible tree stays in sync with disk state. Uses the pierre model api
  * to make optimistic updates.
  */
-export function useTreeEvents(model: PierreFileTree | null) {
+export function useTreeEvents(model: PierreFileTree) {
   useWailsEvent(FOLDER_CREATE, (body) =>
     handleCreate({
       model,
@@ -51,22 +49,15 @@ export function useTreeEvents(model: PierreFileTree | null) {
       recursive: false,
     })
   );
-  useWailsEvent(FOLDER_RENAME, (body) =>
+  useRenameEvents(({ renames, isFolder }) =>
     handleRename({
       model,
-      renames: body.data.map((item) => ({
-        oldPath: toPierrePath(item.oldFolderPath),
-        newPath: toPierrePath(item.newFolderPath),
-      })),
-    })
-  );
-  useWailsEvent(FILE_RENAME, (body) =>
-    handleRename({
-      model,
-      renames: body.data.map((item) => ({
-        oldPath: item.oldFilePath,
-        newPath: item.newFilePath,
-      })),
+      renames: isFolder
+        ? renames.map(({ oldPath, newPath }) => ({
+            oldPath: toPierrePath(oldPath),
+            newPath: toPierrePath(newPath),
+          }))
+        : renames,
     })
   );
 }
@@ -75,10 +66,9 @@ function handleCreate({
   model,
   paths,
 }: {
-  model: PierreFileTree | null;
+  model: PierreFileTree;
   paths: string[];
 }) {
-  if (!model) return;
   const ops = paths
     .filter((path) => path && !model.getItem(path))
     .map((path) => ({ type: 'add' as const, path }));
@@ -93,11 +83,10 @@ function handleDelete({
   paths,
   recursive,
 }: {
-  model: PierreFileTree | null;
+  model: PierreFileTree;
   paths: string[];
   recursive: boolean;
 }) {
-  if (!model) return;
   const ops = paths
     .filter((path) => path && model.getItem(path))
     .map((path) => ({
@@ -113,10 +102,9 @@ function handleRename({
   model,
   renames,
 }: {
-  model: PierreFileTree | null;
+  model: PierreFileTree;
   renames: Array<{ oldPath: string; newPath: string }>;
 }) {
-  if (!model) return;
   const ops: FileTreeBatchOperation[] = [];
   for (const { oldPath, newPath } of renames) {
     if (!oldPath || !newPath) continue;

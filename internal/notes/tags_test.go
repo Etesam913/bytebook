@@ -29,7 +29,7 @@ func TestTagsFacadeDispatch(t *testing.T) {
 		assert.Equal(t, []string{"b", "a"}, repeated)
 		after, err := os.ReadFile(notePath)
 		require.NoError(t, err)
-		persistedTags, exists := GetTagsFromFrontmatter(string(after))
+		persistedTags, exists := getTagsFromFrontmatter(string(after))
 		assert.True(t, exists)
 		assert.Equal(t, []string{"b", "a"}, persistedTags)
 

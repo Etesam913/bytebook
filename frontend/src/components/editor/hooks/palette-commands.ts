@@ -26,27 +26,19 @@ export function useNotePaletteCommands({
       isPinned,
       isTocVisible,
       run: (command) => {
-        switch (command) {
-          case 'find-in-note':
-            openFind();
-            break;
-          case 'rename-note': {
-            const input = document.getElementById('note-title');
-            if (input instanceof HTMLInputElement) {
-              input.focus();
-              input.select();
-            }
-            break;
-          }
-          case 'edit-tags':
-          case 'pin-note':
-          case 'unpin-note':
-          case 'show-table-of-contents':
-          case 'hide-table-of-contents':
-          case 'open-in-new-window':
-          case 'reveal-in-finder':
-            handleAction(command);
+        if (command === 'find-in-note') {
+          openFind();
+          return;
         }
+        if (command === 'rename-note') {
+          const input = document.getElementById('note-title');
+          if (input instanceof HTMLInputElement) {
+            input.focus();
+            input.select();
+          }
+          return;
+        }
+        handleAction(command);
       },
     });
     return () => setCommands(null);

@@ -2,8 +2,7 @@ import { atom } from 'jotai';
 import type { NotePaletteCommand } from '@/types';
 import type { RefObject } from 'react';
 
-// Drag and drop atoms
-export { draggedGhostElementAtom } from '@/atoms';
+// Element currently hovered by the draggable-block handle
 export const draggableBlockElementAtom = atom<HTMLElement | null>(null);
 
 // Editor toolbar state atom

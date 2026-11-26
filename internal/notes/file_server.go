@@ -51,17 +51,9 @@ func LocalFileMiddleware(projectPath string) application.Middleware {
 					return
 				}
 
-				// Set appropriate headers
 				w.Header().Set("Content-Type", getContentType(fullPath))
-				// Note: Content-Length will be set automatically by http.ServeFile
 
-				// Handle range requests for video streaming
-				if r.Header.Get("Range") != "" {
-					serveRangeRequest(w, r, fullPath, info)
-					return
-				}
-
-				// Serve the file
+				// ServeFile sets Content-Length and answers Range requests for video streaming.
 				http.ServeFile(w, r, fullPath)
 				return
 			}
@@ -101,21 +93,4 @@ func getContentType(filePath string) string {
 	default:
 		return "application/octet-stream"
 	}
-}
-
-// serveRangeRequest handles HTTP range requests for video streaming
-func serveRangeRequest(w http.ResponseWriter, r *http.Request, filePath string, info os.FileInfo) {
-	file, err := os.Open(filePath)
-	if err != nil {
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-	defer file.Close()
-
-	// Set headers for partial content support
-	w.Header().Set("Accept-Ranges", "bytes")
-	w.Header().Set("Content-Type", getContentType(filePath))
-
-	// Use http.ServeContent which handles range requests automatically
-	http.ServeContent(w, r, filepath.Base(filePath), info.ModTime(), file)
 }

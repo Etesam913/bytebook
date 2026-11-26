@@ -11,7 +11,8 @@ import {
   isHTMLElement,
 } from 'lexical';
 import { type RefObject, useEffect } from 'react';
-import { draggableBlockElementAtom, draggedGhostElementAtom } from '../atoms';
+import { draggableBlockElementAtom } from '../atoms';
+import { draggedGhostElementAtom } from '@/atoms';
 import { useCurrentWindowWailsEvent } from '@hooks/events';
 import { EDITOR_CONTENT_DROP } from '@bindings/util/event-names';
 import type { Events } from '@wailsio/runtime';
@@ -163,7 +164,6 @@ export function useNodeDragEvents({
   dragAndDropCaretMotionValues: DragAndDropCaretMotionValues;
 }) {
   const setDraggableBlockElement = useSetAtom(draggableBlockElementAtom);
-  const noteContainer = noteContainerRef?.current;
   const draggedGhostElement = useAtomValue(draggedGhostElementAtom);
 
   useInsertFilesOnEditorDrop({
@@ -177,6 +177,7 @@ export function useNodeDragEvents({
 
     const updateBlockTargetLine = throttle((event: DragEvent) => {
       const { pageY, target } = event;
+      const noteContainer = noteContainerRef?.current;
       if (!target || !isHTMLElement(target) || !noteContainer) return false;
       const targetBlockElem = getBlockElement({
         event,
@@ -196,7 +197,6 @@ export function useNodeDragEvents({
 
     const ctx: DragContext = {
       editor,
-      noteContainer,
       noteContainerRef,
       draggedGhostElement,
       isEditorContentDragging,

@@ -4,8 +4,6 @@
 const LOG_STYLES = {
   EVENT:
     'color: #a855f7; font-weight: bold; background: #faf5ff; padding: 2px 6px; border-radius: 3px;',
-  STATE:
-    'color: #14b8a6; font-weight: bold; background: #f0fdfa; padding: 2px 6px; border-radius: 3px;',
 } as const;
 
 type LogLevel = keyof typeof LOG_STYLES;
@@ -31,14 +29,6 @@ class CustomLogger {
    */
   event(message: string, ...args: unknown[]): void {
     logWithStyle('EVENT', message, args);
-  }
-
-  /**
-   * Log a message at the STATE level with teal styling.
-   * Use this for logging state changes and transitions.
-   */
-  state(message: string, ...args: unknown[]): void {
-    logWithStyle('STATE', message, args);
   }
 }
 

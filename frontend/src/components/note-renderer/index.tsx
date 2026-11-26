@@ -4,8 +4,7 @@ import { IMAGE_FILE_EXTENSIONS, VIDEO_FILE_EXTENSIONS } from '@/types';
 import { FilePath } from '@utils/path';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { RouteFallback } from '@components/route-fallback';
-import { ImageRenderer } from './image-renderer';
-import { VideoRenderer } from './video-renderer';
+import { MediaRenderer } from './media-renderer';
 import { NonMarkdownToolbar } from '@components/note-renderer/non-markdown-toolbar';
 
 const NotesEditor = lazy(() =>
@@ -52,7 +51,7 @@ export function NoteRenderer({ filePath }: { filePath: FilePath }) {
     content = (
       <>
         {toolbar}
-        <ImageRenderer filePath={filePath} />
+        <MediaRenderer filePath={filePath} kind="image" />
       </>
     );
   } else if (extension && VIDEO_FILE_EXTENSIONS.includes(extension)) {
@@ -60,7 +59,7 @@ export function NoteRenderer({ filePath }: { filePath: FilePath }) {
       <>
         {toolbar}
         <div className="w-full min-h-0 min-w-0 flex-1 flex flex-col items-center justify-center bg-black">
-          <VideoRenderer filePath={filePath} />
+          <MediaRenderer filePath={filePath} kind="video" />
         </div>
       </>
     );

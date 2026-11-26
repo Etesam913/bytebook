@@ -3,6 +3,7 @@ import { FOLDER_CONTENT_CLASS_NAME } from './styles';
 import { useAtomValue, useSetAtom } from 'jotai';
 import type { Key } from 'react-aria-components';
 import { Button } from 'react-aria-components/Button';
+import { MenuTrigger } from 'react-aria-components/Menu';
 import {
   focusTreeFilterInputAtom,
   isFileMaximizedAtom,
@@ -10,12 +11,7 @@ import {
 } from '@/atoms';
 import { MaximizeNoteButton } from '@components/buttons/maximize-note';
 import { useContextMenuItems } from '@components/context-menu/items';
-import {
-  AppMenu,
-  AppMenuItem,
-  AppMenuPopover,
-  AppMenuTrigger,
-} from '@components/menu';
+import { AppMenu, AppMenuItem, AppMenuPopover } from '@components/menu';
 import { Tooltip } from '@components/tooltip';
 import { HorizontalDots } from '@/icons/horizontal-dots';
 import { Magnifier } from '@/icons/magnifier';
@@ -71,7 +67,7 @@ export function FolderRendererHeader({
         <MaximizeNoteButton animationControls={animationControls} />
       </div>
       <div className="absolute top-0 right-3 flex h-(--app-header-height) items-center">
-        <AppMenuTrigger>
+        <MenuTrigger>
           <Tooltip
             content="Folder settings"
             placement="left"
@@ -99,7 +95,7 @@ export function FolderRendererHeader({
               ))}
             </AppMenu>
           </AppMenuPopover>
-        </AppMenuTrigger>
+        </MenuTrigger>
       </div>
       <div className={cn(FOLDER_CONTENT_CLASS_NAME, 'pt-3 pb-5')}>
         <div

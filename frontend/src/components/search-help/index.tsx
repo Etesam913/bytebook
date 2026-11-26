@@ -1,5 +1,3 @@
-import { cn } from '@utils/string-formatting';
-
 export const SEARCH_HELP_SECTIONS: {
   label: string;
   examples: { query: string; description: string }[];
@@ -70,13 +68,11 @@ export const SEARCH_HELP_SECTIONS: {
 
 export function SearchHelpSections({
   sections,
-  className,
 }: {
   sections: typeof SEARCH_HELP_SECTIONS;
-  className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col gap-3', className)}>
+    <div className="flex flex-col gap-3">
       {sections.map((section) => (
         <div key={section.label} className="flex flex-col gap-1.5">
           <p className="text-[0.7rem] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">

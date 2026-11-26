@@ -1,5 +1,6 @@
 import { SearchExcerpt } from '@components/search-excerpt';
 import { MenuOption } from '@lexical/react/LexicalTypeaheadMenuPlugin';
+import type { LexicalEditor, TextNode } from 'lexical';
 import type { JSX } from 'react';
 import { mergeProps } from 'react-aria/mergeProps';
 import { useHover } from 'react-aria/useHover';
@@ -29,6 +30,22 @@ export class TypeaheadOption extends MenuOption {
     if (options.icon !== undefined) this.icon = options.icon;
     this.onSelect = options.onSelect.bind(this);
   }
+}
+
+// Removes the trigger text and runs the option in one editor update.
+export function createTypeaheadSelectHandler(editor: LexicalEditor) {
+  return (
+    selectedOption: TypeaheadOption,
+    nodeToRemove: TextNode | null,
+    closeMenu: () => void,
+    matchingString: string
+  ) => {
+    editor.update(() => {
+      nodeToRemove?.remove();
+      selectedOption.onSelect(matchingString);
+      closeMenu();
+    });
+  };
 }
 
 function useTypeaheadOptionProps({
@@ -94,23 +111,13 @@ export function ComponentPickerMenuItem({
   );
 }
 
-export type FilePickerMenuItemData =
-  | {
-      kind: 'file';
-      filePath: FilePath;
-    }
-  | {
-      kind: 'folder';
-      folder: string;
-    };
-
 export function FilePickerMenuItem({
   index,
   isSelected,
   onClick,
   onMouseEnter,
   option,
-  item,
+  filePath,
   highlightHtml,
 }: {
   index: number;
@@ -118,17 +125,11 @@ export function FilePickerMenuItem({
   onClick: () => void;
   onMouseEnter: () => void;
   option: TypeaheadOption;
-  item: FilePickerMenuItemData;
+  filePath: FilePath;
   highlightHtml?: string | undefined;
 }) {
   const iconElement = option.icon;
-  const ariaLabel =
-    item.kind === 'file'
-      ? `${item.filePath.note} in ${item.filePath.folder} folder`
-      : `${item.folder} folder`;
-  const primaryText = item.kind === 'file' ? item.filePath.note : item.folder;
-  const secondaryText =
-    item.kind === 'file' ? `${item.filePath.folder}/` : 'Folder';
+  const ariaLabel = `${filePath.note} in ${filePath.folder} folder`;
   const optionProps = useTypeaheadOptionProps({
     index,
     isSelected,
@@ -155,13 +156,13 @@ export function FilePickerMenuItem({
         )}
         <div className="min-w-0 flex-1">
           <span className="block truncate text-sm leading-5">
-            {primaryText}
+            {filePath.note}
           </span>
           <p
             className="block truncate text-xs leading-4 text-zinc-500 dark:text-zinc-400"
             aria-hidden="true"
           >
-            {secondaryText}
+            {`${filePath.folder}/`}
           </p>
           {highlightHtml && (
             <div className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-0.5 whitespace-normal break-words">

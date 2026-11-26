@@ -40,7 +40,7 @@ export function CodeBlockPage() {
 
   return (
     <>
-      <FontFamilyRow setting="code-block" isFirst />
+      <FontFamilyRow setting="code-block" />
       <FontSizeRow setting="code-block" />
       {CODE_BLOCK_TOGGLES.map(({ key, title, description, ariaLabel }) => (
         <SettingsRow key={key} title={title} description={description}>

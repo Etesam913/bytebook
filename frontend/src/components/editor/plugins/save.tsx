@@ -104,38 +104,24 @@ export function SavePlugin({
         },
         COMMAND_PRIORITY_EDITOR
       ),
-      editor.registerCommand(
-        UNDO_COMMAND,
-        () => {
-          // Defer to the microtask queue so save runs after the undo state is committed.
-          queueMicrotask(() => {
-            editor.update(
-              () => {
-                // Ensures that an undo that re-adds an image will have its markdown updated.
-                editor.dispatchCommand(SAVE_MARKDOWN_CONTENT, undefined);
-              },
-              { tag: 'note:write-from-external' }
-            );
-          });
-          return false;
-        },
-        COMMAND_PRIORITY_LOW
-      ),
-      editor.registerCommand(
-        REDO_COMMAND,
-        () => {
-          // Defer to the microtask queue so save runs after the redo state is committed.
-          queueMicrotask(() => {
-            editor.update(
-              () => {
-                editor.dispatchCommand(SAVE_MARKDOWN_CONTENT, undefined);
-              },
-              { tag: 'note:write-from-external' }
-            );
-          });
-          return false;
-        },
-        COMMAND_PRIORITY_LOW
+      ...[UNDO_COMMAND, REDO_COMMAND].map((command) =>
+        editor.registerCommand(
+          command,
+          () => {
+            // Defer to the microtask queue so save runs after the history state is committed.
+            queueMicrotask(() => {
+              editor.update(
+                () => {
+                  // An undo or redo that re-adds an image must update its markdown.
+                  editor.dispatchCommand(SAVE_MARKDOWN_CONTENT, undefined);
+                },
+                { tag: 'note:write-from-external' }
+              );
+            });
+            return false;
+          },
+          COMMAND_PRIORITY_LOW
+        )
       )
     );
   }, [editor, filePath, setFrontmatter, queryClient, store]);

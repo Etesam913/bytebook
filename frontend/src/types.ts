@@ -123,7 +123,6 @@ export type ContextMenuData = {
   x: number;
   y: number;
   targetId: string | null;
-  showSelectionCount?: boolean;
   selectionCount?: number;
 };
 

@@ -16,32 +16,25 @@ type SearchSortOption struct {
 	Direction string
 }
 
-func isValidUserSortField(field string) bool {
-	switch field {
-	case UserSortFieldCreated, UserSortFieldUpdated, UserSortFieldSize:
-		return true
-	default:
-		return false
-	}
+// Index field each user-facing sort field orders by.
+var sortIndexFields = map[string]string{
+	UserSortFieldCreated: FieldCreatedDate,
+	UserSortFieldUpdated: FieldLastUpdated,
+	UserSortFieldSize:    FieldSize,
 }
 
-func (s SearchSortOption) ToBleveSortFields() ([]string, bool) {
-	var indexField string
-	switch s.Field {
-	case UserSortFieldCreated:
-		indexField = FieldCreatedDate
-	case UserSortFieldUpdated:
-		indexField = FieldLastUpdated
-	case UserSortFieldSize:
-		indexField = FieldSize
-	default:
-		return nil, false
-	}
+func isValidUserSortField(field string) bool {
+	_, ok := sortIndexFields[field]
+	return ok
+}
 
+// ToBleveSortFields returns the Bleve sort order for the option, with the document ID as tiebreaker.
+// The field is assumed valid; extractSortPrefix rejects unknown ones.
+func (s SearchSortOption) ToBleveSortFields() []string {
 	prefix := "-"
 	if s.Direction == SortDirectionAsc {
 		prefix = "+"
 	}
 
-	return []string{prefix + indexField, "_id"}, true
+	return []string{prefix + sortIndexFields[s.Field], "_id"}
 }

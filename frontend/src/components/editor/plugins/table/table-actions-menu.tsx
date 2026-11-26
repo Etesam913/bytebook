@@ -33,6 +33,7 @@ import { ReactPortal, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Key } from 'react-aria-components';
 import { Button } from 'react-aria-components/Button';
+import { MenuTrigger } from 'react-aria-components/Menu';
 import { ChevronDown } from '@/icons/chevron-down';
 import { TableColNewLeft2 } from '@/icons/table-col-new-left-2';
 import { TableColNewRight2 } from '@/icons/table-col-new-right-2';
@@ -42,18 +43,80 @@ import { TableRowNewBottom2 } from '@/icons/table-row-new-bottom-2';
 import { TableRowNewTop2 } from '@/icons/table-row-new-top-2';
 import { TableRowsMinus2 } from '@/icons/table-rows-minus-2';
 import { Trash } from '@/icons/trash';
-import {
-  AppMenu,
-  AppMenuItem,
-  AppMenuPopover,
-  AppMenuTrigger,
-} from '@components/menu';
+import type { IconProps } from '@/types';
+import { AppMenu, AppMenuItem, AppMenuPopover } from '@components/menu';
+import { cn } from '@utils/string-formatting';
+import { TABLE_SCROLLABLE_WRAPPER_CLASS } from '../../editor-config';
 import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from '../../utils/table/table';
 import {
   $canUnmerge,
   $tableActions,
   isTableAction,
 } from '../../utils/table/table-actions';
+
+// `needs` names the insert limit that hides the item once the table is full.
+const TABLE_MENU_ITEMS: {
+  id: string;
+  Icon: (props: IconProps) => JSX.Element;
+  label: string;
+  iconSize: string;
+  gap: 'gap-2' | 'gap-3';
+  needs?: 'row' | 'column';
+}[] = [
+  {
+    id: 'insert-row-above',
+    Icon: TableRowNewTop2,
+    label: 'Insert row above',
+    iconSize: '0.875rem',
+    gap: 'gap-3',
+    needs: 'row',
+  },
+  {
+    id: 'insert-row-below',
+    Icon: TableRowNewBottom2,
+    label: 'Insert row below',
+    iconSize: '0.875rem',
+    gap: 'gap-3',
+    needs: 'row',
+  },
+  {
+    id: 'insert-column-left',
+    Icon: TableColNewLeft2,
+    label: 'Insert column left',
+    iconSize: '0.875rem',
+    gap: 'gap-3',
+    needs: 'column',
+  },
+  {
+    id: 'insert-column-right',
+    Icon: TableColNewRight2,
+    label: 'Insert column right',
+    iconSize: '0.875rem',
+    gap: 'gap-3',
+    needs: 'column',
+  },
+  {
+    id: 'delete-column',
+    Icon: TableColsMinus2,
+    label: 'Delete column',
+    iconSize: '1.125rem',
+    gap: 'gap-2',
+  },
+  {
+    id: 'delete-row',
+    Icon: TableRowsMinus2,
+    label: 'Delete row',
+    iconSize: '1.125rem',
+    gap: 'gap-2',
+  },
+  {
+    id: 'delete-table',
+    Icon: Trash,
+    label: 'Delete table',
+    iconSize: '1.125rem',
+    gap: 'gap-2',
+  },
+];
 
 function TableCellActionMenuContainer({
   anchorElem,
@@ -126,7 +189,7 @@ function TableCellActionMenuContainer({
     tableCellParentNodeDOM: HTMLElement
   ): boolean => {
     const scrollableContainer = tableCellParentNodeDOM.closest(
-      '.PlaygroundEditorTheme__tableScrollableWrapper'
+      `.${TABLE_SCROLLABLE_WRAPPER_CLASS}`
     );
     if (scrollableContainer) {
       const containerRect = (
@@ -318,95 +381,11 @@ function TableCellActionMenuContainer({
   const canInsertRow = rowCount < MAX_TABLE_ROWS;
   const canInsertColumn = columnCount < MAX_TABLE_COLUMNS;
 
-  const dropdownItems = [
-    canInsertRow && {
-      id: 'insert-row-above',
-      label: (
-        <span className="flex items-center gap-3 px-1 py-0.5">
-          <TableRowNewTop2
-            className="shrink-0"
-            width="0.875rem"
-            height="0.875rem"
-          />
-          Insert row above
-        </span>
-      ),
-    },
-    canInsertRow && {
-      id: 'insert-row-below',
-      label: (
-        <span className="flex items-center gap-3 px-1 py-0.5">
-          <TableRowNewBottom2
-            className="shrink-0"
-            width="0.875rem"
-            height="0.875rem"
-          />
-          Insert row below
-        </span>
-      ),
-    },
-    canInsertColumn && {
-      id: 'insert-column-left',
-      label: (
-        <span className="flex items-center gap-3 px-1 py-0.5">
-          <TableColNewLeft2
-            className="shrink-0"
-            width="0.875rem"
-            height="0.875rem"
-          />
-          Insert column left
-        </span>
-      ),
-    },
-    canInsertColumn && {
-      id: 'insert-column-right',
-      label: (
-        <span className="flex items-center gap-3 px-1 py-0.5">
-          <TableColNewRight2
-            className="shrink-0"
-            width="0.875rem"
-            height="0.875rem"
-          />
-          Insert column right
-        </span>
-      ),
-    },
-    {
-      id: 'delete-column',
-      label: (
-        <span className="flex items-center gap-2 px-1 py-0.5">
-          <TableColsMinus2
-            className="shrink-0"
-            width="1.125rem"
-            height="1.125rem"
-          />
-          Delete column
-        </span>
-      ),
-    },
-    {
-      id: 'delete-row',
-      label: (
-        <span className="flex items-center gap-2 px-1 py-0.5">
-          <TableRowsMinus2
-            className="shrink-0"
-            width="1.125rem"
-            height="1.125rem"
-          />
-          Delete row
-        </span>
-      ),
-    },
-    {
-      id: 'delete-table',
-      label: (
-        <span className="flex items-center gap-2 px-1 py-0.5">
-          <Trash className="shrink-0" height="1.125rem" width="1.125rem" />
-          Delete table
-        </span>
-      ),
-    },
-  ].filter((item): item is { id: string; label: JSX.Element } => Boolean(item));
+  const visibleMenuItems = TABLE_MENU_ITEMS.filter(({ needs }) => {
+    if (needs === 'row') return canInsertRow;
+    if (needs === 'column') return canInsertColumn;
+    return true;
+  });
 
   function handleAction(key: Key) {
     const action = isTableAction(key) ? $tableActions[key] : undefined;
@@ -419,7 +398,7 @@ function TableCellActionMenuContainer({
   return (
     <div className="table-cell-action-button-container" ref={menuButtonRef}>
       {tableCellNode != null && (
-        <AppMenuTrigger isOpen={isMenuOpen} onOpenChange={handleOpenChange}>
+        <MenuTrigger isOpen={isMenuOpen} onOpenChange={handleOpenChange}>
           <Button
             aria-label="Table cell actions"
             className="table-cell-action-button outline-hidden"
@@ -449,14 +428,21 @@ function TableCellActionMenuContainer({
                   <span className="text">Unmerge cells</span>
                 </AppMenuItem>
               )}
-              {dropdownItems.map((item) => (
-                <AppMenuItem key={item.id} id={item.id}>
-                  {item.label}
+              {visibleMenuItems.map(({ id, Icon, label, iconSize, gap }) => (
+                <AppMenuItem key={id} id={id}>
+                  <span className={cn('flex items-center px-1 py-0.5', gap)}>
+                    <Icon
+                      className="shrink-0"
+                      width={iconSize}
+                      height={iconSize}
+                    />
+                    {label}
+                  </span>
                 </AppMenuItem>
               ))}
             </AppMenu>
           </AppMenuPopover>
-        </AppMenuTrigger>
+        </MenuTrigger>
       )}
     </div>
   );

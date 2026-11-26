@@ -1,6 +1,11 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { REDO_COMMAND, type TextFormatType, UNDO_COMMAND } from 'lexical';
-import { type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import {
+  type Dispatch,
+  type ReactElement,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import { Button } from 'react-aria-components/Button';
 import { ToggleButton } from 'react-aria-components/ToggleButton';
 import { Toolbar } from 'react-aria-components/Toolbar';
@@ -21,6 +26,8 @@ import {
 import { Link } from '@/icons/link';
 import { OPEN_LINK_EDITOR_COMMAND } from '@components/editor/nodes/link';
 import { Tooltip } from '@components/tooltip';
+
+const DISABLED_FORMATTING_MESSAGE = 'Click inside note text to format';
 
 const buttonClasses =
   'p-1.5 rounded-md relative z-10 outline-none focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-650 hover:bg-zinc-100 dark:hover:bg-zinc-650 disabled:opacity-50 disabled:cursor-not-allowed bg-transparent border-0';
@@ -52,8 +59,7 @@ export function ToolbarButtons({
   setCurrentBlockType,
   currentSelectionFormat,
   setCurrentSelectionFormat,
-  shouldShowUndoRedo,
-  shouldShowLinkAction,
+  variant,
 }: {
   canUndo: boolean;
   canRedo: boolean;
@@ -63,8 +69,8 @@ export function ToolbarButtons({
   setCurrentBlockType: Dispatch<SetStateAction<EditorBlockTypes>>;
   currentSelectionFormat: TextFormatType[];
   setCurrentSelectionFormat: Dispatch<SetStateAction<TextFormatType[]>>;
-  shouldShowUndoRedo?: boolean;
-  shouldShowLinkAction?: boolean;
+  // 'toolbar' adds undo/redo; 'floating' adds the link action.
+  variant: 'toolbar' | 'floating';
 }) {
   const [editor] = useLexicalComposerContext();
 
@@ -143,86 +149,80 @@ export function ToolbarButtons({
       }),
   }));
 
-  const linkAction: ActionItem | null = shouldShowLinkAction
-    ? {
-        icon: <Link />,
-        key: 'link',
-        tooltip: 'Insert Link',
-        shortcut: '⌘K',
-        onPress: () => {
-          editor.dispatchCommand(OPEN_LINK_EDITOR_COMMAND, undefined);
-        },
-      }
-    : null;
+  const linkAction: ActionItem = {
+    icon: <Link />,
+    key: 'link',
+    tooltip: 'Insert Link',
+    shortcut: '⌘K',
+    onPress: () => {
+      editor.dispatchCommand(OPEN_LINK_EDITOR_COMMAND, undefined);
+    },
+  };
 
-  const DISABLED_FORMATTING_MESSAGE = 'Click inside note text to format';
-
-  function renderAction({
-    icon,
-    key,
-    tooltip,
-    shortcut,
-    onPress,
+  // Tooltip and aria-label are the same for action and toggle buttons.
+  function renderWithTooltip({
+    item,
     isDisabled,
-  }: ActionItem) {
-    const itemDisabled = disabled || isDisabled;
-    const tooltipContent = disabled
-      ? `${tooltip} — ${DISABLED_FORMATTING_MESSAGE}`
-      : tooltip;
+    renderButton,
+  }: {
+    item: { key: string; tooltip: string; shortcut?: string };
+    isDisabled: boolean;
+    renderButton: (ariaLabel: string) => ReactElement;
+  }) {
+    const { key, tooltip, shortcut } = item;
 
     return (
       <Tooltip
         key={key}
-        content={tooltipContent}
+        content={
+          disabled ? `${tooltip} — ${DISABLED_FORMATTING_MESSAGE}` : tooltip
+        }
         shortcut={shortcut}
         delay={{ open: 450 }}
-        showWhenDisabled={itemDisabled}
+        showWhenDisabled={isDisabled}
       >
-        <Button
-          onPress={onPress}
-          isDisabled={itemDisabled ?? false}
-          aria-label={shortcut ? `${tooltip} (${shortcut})` : tooltip}
-          className={buttonClasses}
-        >
-          {icon}
-        </Button>
+        {renderButton(shortcut ? `${tooltip} (${shortcut})` : tooltip)}
       </Tooltip>
     );
   }
 
-  function renderToggle({
-    icon,
-    key,
-    tooltip,
-    shortcut,
-    isSelected,
-    onToggle,
-  }: ToggleItem) {
-    const tooltipContent = disabled
-      ? `${tooltip} — ${DISABLED_FORMATTING_MESSAGE}`
-      : tooltip;
+  function renderAction(item: ActionItem) {
+    const isDisabled = disabled || (item.isDisabled ?? false);
 
-    return (
-      <Tooltip
-        key={key}
-        content={tooltipContent}
-        shortcut={shortcut}
-        delay={{ open: 450 }}
-        showWhenDisabled={disabled}
-      >
+    return renderWithTooltip({
+      item,
+      isDisabled,
+      renderButton: (ariaLabel) => (
+        <Button
+          onPress={item.onPress}
+          isDisabled={isDisabled}
+          aria-label={ariaLabel}
+          className={buttonClasses}
+        >
+          {item.icon}
+        </Button>
+      ),
+    });
+  }
+
+  function renderToggle(item: ToggleItem) {
+    return renderWithTooltip({
+      item,
+      isDisabled: disabled,
+      renderButton: (ariaLabel) => (
         <ToggleButton
-          isSelected={isSelected && !disabled}
-          onChange={onToggle}
-          isDisabled={disabled ?? false}
-          aria-label={shortcut ? `${tooltip} (${shortcut})` : tooltip}
-          className={({ isSelected: selected, isDisabled }) =>
-            cn(buttonClasses, selected && !isDisabled && 'button-invert')
+          isSelected={item.isSelected && !disabled}
+          onChange={item.onToggle}
+          isDisabled={disabled}
+          aria-label={ariaLabel}
+          className={({ isSelected, isDisabled }) =>
+            cn(buttonClasses, isSelected && !isDisabled && 'button-invert')
           }
         >
-          {icon}
+          {item.icon}
         </ToggleButton>
-      </Tooltip>
-    );
+      ),
+    });
   }
 
   return (
@@ -230,10 +230,10 @@ export function ToolbarButtons({
       aria-label="Editor formatting"
       className="flex overflow-hidden items-center gap-[0.15rem]"
     >
-      {shouldShowUndoRedo && undoRedoActions.map(renderAction)}
+      {variant === 'toolbar' && undoRedoActions.map(renderAction)}
       {textFormatItems.map(renderToggle)}
       {blockTypeItems.map(renderToggle)}
-      {linkAction && renderAction(linkAction)}
+      {variant === 'floating' && renderAction(linkAction)}
     </Toolbar>
   );
 }

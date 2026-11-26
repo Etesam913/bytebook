@@ -1,11 +1,7 @@
-import { motion } from 'motion/react';
 import { useTagsQuery } from '@hooks/tags';
 import { TagIcon } from '@/icons/tag';
-import { Loader } from '@/icons/loader';
 import { SidebarList } from '@components/file-sidebar/sidebar-list';
 import { TagAccordionButton } from './tag-accordion-button';
-import { ErrorText } from '@components/error-text';
-import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
 import { SidebarAccordionPanel } from '../sidebar-accordion-panel';
 
 export function MyTagsAccordion() {
@@ -33,30 +29,12 @@ export function MyTagsAccordion() {
       }}
     >
       <SidebarList<string>
-        isError={isError}
-        errorElement={
-          <ErrorText
-            message="Something went wrong when fetching your tags"
-            onRetry={() => void refetch()}
-            icon={
-              <ArrowRotateAnticlockwise
-                className="will-change-transform"
-                width="0.75rem"
-                height="0.75rem"
-              />
-            }
-          />
-        }
+        errorState={{
+          isError,
+          message: 'Something went wrong when fetching your tags',
+          onRetry: () => void refetch(),
+        }}
         isLoading={isLoading}
-        loadingElement={
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.35 }}
-          >
-            <Loader width="1.25rem" height="1.25rem" className="mx-auto my-3" />
-          </motion.div>
-        }
         emptyElement={
           <li className="text-left list-none text-zinc-500 dark:text-zinc-300 text-xs">
             Type #tagName in a note to create a tag
@@ -65,12 +43,8 @@ export function MyTagsAccordion() {
         contentType="tag"
         dataItemToKey={(tagName) => tagName}
         dataItemToSelectionRangeEntry={(tagName) => tagName}
-        renderItem={({ dataItem: sidebarTagName, i }) => (
-          <TagAccordionButton
-            tags={tags}
-            i={i}
-            sidebarTagName={sidebarTagName}
-          />
+        renderItem={({ dataItem: sidebarTagName }) => (
+          <TagAccordionButton sidebarTagName={sidebarTagName} />
         )}
         data={tags ?? null}
       />

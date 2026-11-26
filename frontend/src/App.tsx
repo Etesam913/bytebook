@@ -16,8 +16,7 @@ import { FileSidebar } from '@components/file-sidebar';
 import { LoadingModal } from '@components/loading-modal';
 import { useTagEvents } from '@hooks/tags';
 import { useThemeSetting } from '@hooks/theme';
-import { disableBackspaceNavigation } from '@utils/routing';
-import { routeUrls } from '@utils/routes';
+import { disableBackspaceNavigation, routeUrls } from '@utils/routes';
 import { useZoom, useFullscreen } from '@hooks/resize';
 import {
   useHistoryNavigationEvents,

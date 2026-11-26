@@ -1,6 +1,4 @@
 import { useProjectSettings } from '@hooks/project-settings';
-import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
-import { getDefaultButtonVariants } from '@/animations';
 import {
   DEFAULT_EDITOR_LINE_HEIGHT,
   EDITOR_LINE_HEIGHT_STEP,
@@ -8,68 +6,32 @@ import {
   MIN_EDITOR_LINE_HEIGHT,
   validateEditorLineHeight,
 } from '@utils/project-settings';
-import { MotionIconButton } from '@components/buttons';
-import { AppNumberField } from '@components/input';
-import { Tooltip } from '@components/tooltip';
+import { NumberSettingField } from '../number-setting-field';
 import { SettingsRow } from '../settings-row';
 
 export function LineHeightRow() {
   const { projectSettings, updateAppearance } = useProjectSettings();
-
-  function updateLineHeight(nextLineHeight: number) {
-    updateAppearance({
-      editorLineHeight: validateEditorLineHeight(nextLineHeight),
-    });
-  }
 
   return (
     <SettingsRow
       title="Editor Line Height"
       description="Controls the line height as a multiple of the font size."
     >
-      <div className="flex items-center gap-1.5">
-        <AppNumberField
-          aria-label="Editor line height"
-          value={projectSettings.appearance.editorLineHeight}
-          minValue={MIN_EDITOR_LINE_HEIGHT}
-          maxValue={MAX_EDITOR_LINE_HEIGHT}
-          step={EDITOR_LINE_HEIGHT_STEP}
-          formatOptions={{ maximumFractionDigits: 1 }}
-          onChange={(nextLineHeight) => {
-            if (
-              Number.isFinite(nextLineHeight) &&
-              nextLineHeight !== projectSettings.appearance.editorLineHeight
-            ) {
-              updateLineHeight(nextLineHeight);
-            }
-          }}
-          inputClassName="bg-zinc-150 dark:bg-zinc-700 border-zinc-300 dark:border-zinc-600 w-20 h-8 text-sm my-auto"
-        />
-        <Tooltip
-          content={
-            projectSettings.appearance.editorLineHeight ===
-            DEFAULT_EDITOR_LINE_HEIGHT
-              ? 'Already set to default'
-              : 'Reset to default'
-          }
-          showWhenDisabled={
-            projectSettings.appearance.editorLineHeight ===
-            DEFAULT_EDITOR_LINE_HEIGHT
-          }
-        >
-          <MotionIconButton
-            {...getDefaultButtonVariants()}
-            aria-label="Reset editor line height"
-            isDisabled={
-              projectSettings.appearance.editorLineHeight ===
-              DEFAULT_EDITOR_LINE_HEIGHT
-            }
-            onPress={() => updateLineHeight(DEFAULT_EDITOR_LINE_HEIGHT)}
-          >
-            <ArrowRotateAnticlockwise width="0.75rem" height="0.75rem" />
-          </MotionIconButton>
-        </Tooltip>
-      </div>
+      <NumberSettingField
+        ariaLabel="Editor line height"
+        resetAriaLabel="Reset editor line height"
+        value={projectSettings.appearance.editorLineHeight}
+        defaultValue={DEFAULT_EDITOR_LINE_HEIGHT}
+        minValue={MIN_EDITOR_LINE_HEIGHT}
+        maxValue={MAX_EDITOR_LINE_HEIGHT}
+        step={EDITOR_LINE_HEIGHT_STEP}
+        maximumFractionDigits={1}
+        onCommit={(nextLineHeight) =>
+          updateAppearance({
+            editorLineHeight: validateEditorLineHeight(nextLineHeight),
+          })
+        }
+      />
     </SettingsRow>
   );
 }

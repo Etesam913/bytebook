@@ -37,39 +37,35 @@ var STATE_FLUSH_INTERVAL = 500
 // How many notes a reconcile finishes between progress lines in the log.
 var LOG_INTERVAL = 1000
 
-// The actions worth a log line, in the order a reconcile summary lists them.
+// Log labels of the actions worth a log line.
 // ActionNone and ActionRecordOnly transfer nothing, so they stay silent.
-var loggedActions = []struct {
-	action Action
-	label  string
-}{
-	{ActionUpload, "uploaded"},
-	{ActionDownload, "downloaded"},
-	{ActionTombstoneRemote, "deleted on server"},
-	{ActionTrashLocal, "moved to trash"},
-	{ActionConflictCopy, "kept as conflict copy"},
+var actionLabels = map[Action]string{
+	ActionUpload:          "uploaded",
+	ActionDownload:        "downloaded",
+	ActionTombstoneRemote: "deleted on server",
+	ActionTrashLocal:      "moved to trash",
+	ActionConflictCopy:    "kept as conflict copy",
 }
 
 // logAction counts a finished action and logs it. A reconcile can touch
 // thousands of notes, so it logs the counts once at the end instead.
 func (s *session) logAction(action Action, notePath string) {
-	for _, logged := range loggedActions {
-		if logged.action != action {
-			continue
-		}
-		s.actionCounts[action].Add(1)
-		if !s.reconciling.Load() {
-			log.Printf("[sync] %s: %s", logged.label, notePath)
-		}
+	label, logged := actionLabels[action]
+	if !logged {
+		return
+	}
+	s.actionCounts[action].Add(1)
+	if !s.reconciling.Load() {
+		log.Printf("[sync] %s: %s", label, notePath)
 	}
 }
 
 // actionSummary describes the actions counted since the last call, and resets them.
 func (s *session) actionSummary() string {
 	var parts []string
-	for _, logged := range loggedActions {
-		if count := s.actionCounts[logged.action].Swap(0); count > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", count, logged.label))
+	for action := range s.actionCounts {
+		if count := s.actionCounts[action].Swap(0); count > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", count, actionLabels[Action(action)]))
 		}
 	}
 	if len(parts) == 0 {
@@ -141,12 +137,25 @@ func (s *session) readLocal(notePath string, entry Entry) (localNote, error) {
 		local.hash = entry.Hash
 		return local, nil
 	}
-	local.content, err = notes.ReadMarkdown(absolute)
+	local.content, err = s.readContent(notePath)
 	if err != nil {
-		return localNote{}, fmt.Errorf("reading %q: %w", notePath, err)
+		return localNote{}, err
 	}
 	local.hash = hashContent(local.content)
 	return local, nil
+}
+
+// readContent reads a note's bytes from disk.
+func (s *session) readContent(notePath string) ([]byte, error) {
+	absolute, err := config.NotesPath(s.engine.projectPath, notePath)
+	if err != nil {
+		return nil, err
+	}
+	content, err := notes.ReadMarkdown(absolute)
+	if err != nil {
+		return nil, fmt.Errorf("reading %q: %w", notePath, err)
+	}
+	return content, nil
 }
 
 // content returns the note's bytes, reading the file if readLocal skipped it.
@@ -154,15 +163,17 @@ func (s *session) content(c change) ([]byte, error) {
 	if c.local.content != nil {
 		return c.local.content, nil
 	}
-	absolute, err := config.NotesPath(s.engine.projectPath, c.path)
-	if err != nil {
-		return nil, err
-	}
-	content, err := notes.ReadMarkdown(absolute)
-	if err != nil {
-		return nil, fmt.Errorf("reading %q: %w", c.path, err)
-	}
-	return content, nil
+	return s.readContent(c.path)
+}
+
+// liveEntry is the synced state of a note that exists on both sides.
+func liveEntry(hash string, rev, modTime, size int64) Entry {
+	return Entry{Hash: hash, Rev: rev, ModTime: modTime, Size: size}
+}
+
+// deletedEntry is the synced state of a note whose document is a tombstone.
+func deletedEntry(rev int64) Entry {
+	return Entry{Rev: rev, Deleted: true}
 }
 
 // syncPath handles a local event for one note. No remote document was pulled,
@@ -292,7 +303,7 @@ func (s *session) upload(c change) error {
 	if err := s.remote.Write(s.ctx, doc); err != nil {
 		return err
 	}
-	return s.state.Put(c.path, Entry{Hash: doc.Hash, Rev: doc.Rev, ModTime: c.local.modTime, Size: c.local.size})
+	return s.state.Put(c.path, liveEntry(doc.Hash, doc.Rev, c.local.modTime, c.local.size))
 }
 
 func (s *session) download(c change) error {
@@ -313,7 +324,7 @@ func (s *session) download(c change) error {
 	}
 	// The watcher reports this write next; the entry recorded here is what
 	// makes that event a no-op instead of an upload.
-	return s.state.Put(c.path, Entry{Hash: hashContent(content), Rev: c.doc.Rev, ModTime: info.ModTime().UnixNano(), Size: info.Size()})
+	return s.state.Put(c.path, liveEntry(hashContent(content), c.doc.Rev, info.ModTime().UnixNano(), info.Size()))
 }
 
 // tombstone replaces the note's document with a tombstone after a local delete.
@@ -322,7 +333,7 @@ func (s *session) tombstone(c change) error {
 	if err := s.remote.Write(s.ctx, doc); err != nil {
 		return err
 	}
-	return s.state.Put(c.path, Entry{Rev: doc.Rev, Deleted: true})
+	return s.state.Put(c.path, deletedEntry(doc.Rev))
 }
 
 // trashLocal applies a remote delete by moving the note to the system trash,
@@ -333,7 +344,7 @@ func (s *session) trashLocal(c change) error {
 	if _, err := trash.MoveNotesToTrash(s.engine.projectPath, []string{c.path}); err != nil {
 		return fmt.Errorf("moving %q to trash: %w", c.path, err)
 	}
-	return s.state.Put(c.path, Entry{Rev: c.doc.Rev, Deleted: true})
+	return s.state.Put(c.path, deletedEntry(c.doc.Rev))
 }
 
 // recordOnly notes that both sides already agree, without transferring anything.
@@ -342,9 +353,9 @@ func (s *session) recordOnly(c change) error {
 		return nil
 	}
 	if c.doc.Deleted || !c.local.exists {
-		return s.state.Put(c.path, Entry{Rev: c.doc.Rev, Deleted: true})
+		return s.state.Put(c.path, deletedEntry(c.doc.Rev))
 	}
-	return s.state.Put(c.path, Entry{Hash: c.local.hash, Rev: c.doc.Rev, ModTime: c.local.modTime, Size: c.local.size})
+	return s.state.Put(c.path, liveEntry(c.local.hash, c.doc.Rev, c.local.modTime, c.local.size))
 }
 
 // keepBoth resolves two differing edits: the local version is saved beside the
@@ -421,6 +432,13 @@ func setMembership(set util.Set[string], value string, member bool) {
 // syncFolder syncs every note under a folder, whether it is on disk or only
 // in the sync state (as after the folder was deleted or renamed away).
 func (s *session) syncFolder(folder string) {
+	for notePath := range s.notePathsUnder(folder) {
+		s.syncPath(notePath)
+	}
+}
+
+// notePathsUnder is every note inside folder that is on disk or in the sync state; "" means all notes.
+func (s *session) notePathsUnder(folder string) util.Set[string] {
 	notePaths := util.Set[string]{}
 	for _, notePath := range s.trackedUnder(folder) {
 		notePaths.Add(notePath)
@@ -428,9 +446,7 @@ func (s *session) syncFolder(folder string) {
 	for _, notePath := range s.notesOnDisk(folder) {
 		notePaths.Add(notePath)
 	}
-	for notePath := range notePaths {
-		s.syncPath(notePath)
-	}
+	return notePaths
 }
 
 // trackedUnder lists the note paths in the sync state inside folder; "" means all of them.
@@ -485,13 +501,7 @@ func (s *session) reconcile() {
 		s.reconcileFailed(err)
 		return
 	}
-	notePaths := util.Set[string]{}
-	for _, notePath := range s.notesOnDisk("") {
-		notePaths.Add(notePath)
-	}
-	for _, notePath := range s.trackedUnder("") {
-		notePaths.Add(notePath)
-	}
+	notePaths := s.notePathsUnder("")
 	// Every write to the sync state forces a flush to disk, so they are
 	// buffered here and saved once per STATE_FLUSH_INTERVAL notes.
 	s.state.StartBuffering()

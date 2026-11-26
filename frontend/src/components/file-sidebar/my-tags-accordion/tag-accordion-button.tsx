@@ -1,41 +1,27 @@
-import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
+import { useAtomValue, useSetAtom } from 'jotai/react';
 import { Button } from 'react-aria-components/Button';
 import {
   contextMenuDataAtom,
   dialogDataAtom,
-  sidebarSelectionAtom,
   treeFilterQueryAtom,
 } from '@/atoms';
 import { useDeleteTagsMutation } from '@hooks/tags';
 import { TagIcon } from '@/icons/tag';
 import { TagSlash } from '@/icons/tag-slash';
-import {
-  handleContextMenuSelection,
-  type SetSelectionUpdater,
-} from '@utils/selection';
+import { handleContextMenuSelection } from '@utils/selection';
+import { useSidebarSelectionRange } from '@components/file-sidebar/sidebar-list/use-sidebar-selection-range';
 import { cn, getTagNameFromSelectionRange } from '@utils/string-formatting';
 import { TagDialogChildren } from './tag-dialog-children';
 
 export function TagAccordionButton({
-  tags,
-  i,
   sidebarTagName,
 }: {
-  tags: string[] | undefined;
-  i: number;
   sidebarTagName: string;
 }) {
-  const [sidebarSelection, setSidebarSelection] = useAtom(sidebarSelectionAtom);
-  const selectionRange = sidebarSelection.selections;
-  const setSelectionRange: SetSelectionUpdater = (updater) => {
-    setSidebarSelection((prev) => ({
-      ...prev,
-      selections: updater(prev.selections),
-    }));
-  };
+  const { selectionRange, setSelectionRange } = useSidebarSelectionRange();
   const { mutateAsync: deleteTags } = useDeleteTagsMutation();
 
-  const isSelected = tags?.at(i) && selectionRange.has(`tag:${tags[i]}`);
+  const isSelected = selectionRange.has(`tag:${sidebarTagName}`);
   const setContextMenuData = useSetAtom(contextMenuDataAtom);
   const setDialogData = useSetAtom(dialogDataAtom);
   const treeFilterQuery = useAtomValue(treeFilterQueryAtom);

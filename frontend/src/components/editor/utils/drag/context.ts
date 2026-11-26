@@ -17,7 +17,6 @@ import {
  */
 export type DragContext = {
   editor: LexicalEditor;
-  noteContainer: HTMLElement | null | undefined;
   noteContainerRef: RefObject<HTMLElement | null> | null;
   draggedGhostElement: HTMLElement | null;
   isEditorContentDragging: boolean;
@@ -35,7 +34,7 @@ export function updateFileTreeDropCaret(
   clientY: number,
   ctx: DragContext
 ): void {
-  const container = ctx.noteContainerRef?.current ?? ctx.noteContainer;
+  const container = ctx.noteContainerRef?.current;
   if (!container) return;
   const layout = getFileTreeDropCaretLayoutInNoteContainer(
     clientX,
@@ -60,7 +59,8 @@ export function placeSelectionAtBlockEdge(
   mouseY: number,
   ctx: DragContext
 ): void {
-  const { editor, noteContainer } = ctx;
+  const { editor } = ctx;
+  const noteContainer = ctx.noteContainerRef?.current;
   if (!noteContainer) return;
   const targetBlockElem = getBlockElement({
     event,

@@ -2,14 +2,10 @@ import { useProjectSettingsQuery } from '@hooks/project-settings';
 import { useAtomValue } from 'jotai';
 import type { Key } from 'react-aria-components';
 import { Button } from 'react-aria-components/Button';
+import { MenuTrigger } from 'react-aria-components/Menu';
 import { isFullscreenAtom, isFileMaximizedAtom } from '@/atoms';
 import { MaximizeNoteButton } from '@components/buttons/maximize-note';
-import {
-  AppMenu,
-  AppMenuItem,
-  AppMenuPopover,
-  AppMenuTrigger,
-} from '@components/menu';
+import { AppMenu, AppMenuItem, AppMenuPopover } from '@components/menu';
 import { Tooltip } from '@components/tooltip';
 import { useContextMenuItems } from '@components/context-menu/items';
 import { HorizontalDots } from '@/icons/horizontal-dots';
@@ -58,7 +54,7 @@ export function NonMarkdownToolbar({
       <MaximizeNoteButton animationControls={animationControls} />
       <MediaMetadata filePath={filePath} path={filePath.encodedFileUrl} />
       <div className="flex flex-col ml-auto">
-        <AppMenuTrigger>
+        <MenuTrigger>
           <Tooltip content="Note settings" placement="left">
             <Button
               aria-label="Note settings menu"
@@ -83,7 +79,7 @@ export function NonMarkdownToolbar({
               ))}
             </AppMenu>
           </AppMenuPopover>
-        </AppMenuTrigger>
+        </MenuTrigger>
       </div>
     </header>
   );

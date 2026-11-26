@@ -15,18 +15,18 @@ import (
 // Regex patterns used throughout the package
 var (
 	// Markdown link patterns
-	LINK_REGEX  = regexp.MustCompile(`\[([^\]]+)\]\(([^)]+)\)`)
-	MEDIA_REGEX = regexp.MustCompile(`!\[.*?\]\((.*?)\)`)
-	VIDEO_REGEX = regexp.MustCompile(`\[video\]\(.*?\)`)
+	linkRegex  = regexp.MustCompile(`\[([^\]]+)\]\(([^)]+)\)`)
+	mediaRegex = regexp.MustCompile(`!\[.*?\]\((.*?)\)`)
+	videoRegex = regexp.MustCompile(`\[video\]\(.*?\)`)
 
 	// Content filtering patterns
-	CODE_BLOCK_REGEX  = regexp.MustCompile("(?s)```.*?```|~~~.*?~~~")
-	FRONTMATTER_REGEX = regexp.MustCompile(`(?s)^---.*?---\s*`)
-	HTML_TAG_REGEX    = regexp.MustCompile(`<[^>]*>`)
-	HEADER_REGEX      = regexp.MustCompile(`(?m)^#+\s*`)
+	codeBlockRegex   = regexp.MustCompile("(?s)```.*?```|~~~.*?~~~")
+	frontmatterRegex = regexp.MustCompile(`(?s)^---.*?---\s*`)
+	htmlTagRegex     = regexp.MustCompile(`<[^>]*>`)
+	headerRegex      = regexp.MustCompile(`(?m)^#+\s*`)
 
 	// Captures the language tag (group 1) and body (group 2); the tag may include attributes, e.g. ```python id="..."
-	CODE_BLOCK_WITH_LANG_REGEX = regexp.MustCompile("(?s)```(?:([a-zA-Z0-9_+-]+)[^\n]*)?\n(.*?)```")
+	codeBlockWithLangRegex = regexp.MustCompile("(?s)```(?:([a-zA-Z0-9_+-]+)[^\n]*)?\n(.*?)```")
 )
 
 // Content Filtering Functions
@@ -34,26 +34,26 @@ var (
 // excludeMediaTags removes image and video markdown syntax from content.
 func excludeMediaTags(markdown string) string {
 	// Remove image markdown syntax
-	content := MEDIA_REGEX.ReplaceAllString(markdown, "")
+	content := mediaRegex.ReplaceAllString(markdown, "")
 	// Remove video markdown syntax
-	content = VIDEO_REGEX.ReplaceAllString(content, "")
+	content = videoRegex.ReplaceAllString(content, "")
 	return content
 }
 
 // excludeCodeBlocks removes all code blocks (``` or ~~~ delimited) from markdown.
 func excludeCodeBlocks(markdown string) string {
-	return strings.TrimSpace(CODE_BLOCK_REGEX.ReplaceAllString(markdown, ""))
+	return strings.TrimSpace(codeBlockRegex.ReplaceAllString(markdown, ""))
 }
 
 // excludeFrontmatter removes YAML frontmatter (content between ---) from markdown.
 func excludeFrontmatter(markdown string) string {
-	return strings.TrimSpace(FRONTMATTER_REGEX.ReplaceAllString(markdown, ""))
+	return strings.TrimSpace(frontmatterRegex.ReplaceAllString(markdown, ""))
 }
 
 // extractLinkText replaces markdown links with just their text content.
 // For example: [link text](url) becomes "link text".
 func extractLinkText(markdown string) string {
-	return LINK_REGEX.ReplaceAllString(markdown, "$1")
+	return linkRegex.ReplaceAllString(markdown, "$1")
 }
 
 // Frontmatter Functions
@@ -61,7 +61,7 @@ func extractLinkText(markdown string) string {
 // parseFrontmatter is a helper function that extracts and parses YAML frontmatter from markdown.
 // Returns the parsed frontmatter as a map and a boolean indicating success.
 func parseFrontmatter(markdown string) (map[string]interface{}, bool) {
-	frontmatterMatch := FRONTMATTER_REGEX.FindStringSubmatch(markdown)
+	frontmatterMatch := frontmatterRegex.FindStringSubmatch(markdown)
 	if len(frontmatterMatch) < 1 {
 		return nil, false
 	}
@@ -114,8 +114,8 @@ func tagsFromFrontmatter(frontmatter map[string]interface{}) ([]string, bool) {
 	return []string{}, false
 }
 
-// GetTagsFromFrontmatter extracts the tags field from YAML frontmatter in markdown.
-func GetTagsFromFrontmatter(markdown string) ([]string, bool) {
+// getTagsFromFrontmatter extracts the tags field from YAML frontmatter in markdown.
+func getTagsFromFrontmatter(markdown string) ([]string, bool) {
 	frontmatter, _ := parseFrontmatter(markdown)
 	return tagsFromFrontmatter(frontmatter)
 }
@@ -144,7 +144,7 @@ func updateFrontmatterWithTags(markdown string, tags []string) string {
 
 	if hasFrontmatter {
 		// Replace existing frontmatter
-		return FRONTMATTER_REGEX.ReplaceAllLiteralString(markdown, "---\n"+yamlContent+"\n---\n")
+		return frontmatterRegex.ReplaceAllLiteralString(markdown, "---\n"+yamlContent+"\n---\n")
 	} else {
 		// Add new frontmatter at the beginning
 		if len(tags) > 0 {
@@ -166,8 +166,8 @@ func GetTextContent(markdown string) string {
 	content = extractLinkText(content)
 
 	// Remove HTML tags and markdown headers
-	content = HTML_TAG_REGEX.ReplaceAllString(content, "")
-	content = HEADER_REGEX.ReplaceAllString(content, "")
+	content = htmlTagRegex.ReplaceAllString(content, "")
+	content = headerRegex.ReplaceAllString(content, "")
 
 	return strings.TrimSpace(content)
 }
@@ -192,7 +192,7 @@ func isJavaLang(lang string) bool {
 // ParseCodeBlocks scans code blocks once to collect content and language presence.
 func ParseCodeBlocks(markdown string) CodeBlocks {
 	var blocks CodeBlocks
-	for _, match := range CODE_BLOCK_WITH_LANG_REGEX.FindAllStringSubmatch(markdown, -1) {
+	for _, match := range codeBlockWithLangRegex.FindAllStringSubmatch(markdown, -1) {
 		lang, content := match[1], strings.TrimSpace(match[2])
 		blocks.HasLanguage = blocks.HasLanguage || lang != ""
 		switch {
@@ -252,7 +252,7 @@ func GetTagsFromNote(projectPath string, folderAndNoteName string) ([]string, bo
 	}
 
 	// Extract tags from the frontmatter
-	tags, exists := GetTagsFromFrontmatter(string(content))
+	tags, exists := getTagsFromFrontmatter(string(content))
 	return tags, exists, nil
 }
 
@@ -274,7 +274,7 @@ func AddTagsToNote(projectPath string, folderAndNoteName string, newTags []strin
 
 	markdown := string(content)
 
-	existingTags, _ := GetTagsFromFrontmatter(markdown)
+	existingTags, _ := getTagsFromFrontmatter(markdown)
 
 	finalTags := util.UniqueTrimmed(append(existingTags, newTags...))
 
@@ -303,16 +303,13 @@ func DeleteTagsFromNote(projectPath string, folderAndNoteName string, tagsToDele
 
 	markdown := string(content)
 
-	existingTags, hasTags := GetTagsFromFrontmatter(markdown)
+	existingTags, hasTags := getTagsFromFrontmatter(markdown)
 	if !hasTags {
 		return []string{}, nil
 	}
 
-	// Create a map of tags to delete for efficient lookup
-	deleteMap := util.SliceToSet(tagsToDelete)
-
 	finalTags := slices.DeleteFunc(existingTags, func(tag string) bool {
-		return deleteMap.Has(tag)
+		return slices.Contains(tagsToDelete, tag)
 	})
 
 	updatedMarkdown := updateFrontmatterWithTags(markdown, finalTags)

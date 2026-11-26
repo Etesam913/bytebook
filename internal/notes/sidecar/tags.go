@@ -72,9 +72,8 @@ func DeleteTags(projectPath, folderAndFileName string, tagsToDelete []string) ([
 	if err != nil {
 		return nil, err
 	}
-	deleteSet := util.SliceToSet(tagsToDelete)
 	finalTags := sanitizeTags(slices.DeleteFunc(existing, func(tag string) bool {
-		return deleteSet.Has(tag)
+		return slices.Contains(tagsToDelete, tag)
 	}))
 	if err := WriteTags(projectPath, folder, fileName, finalTags); err != nil {
 		return nil, err

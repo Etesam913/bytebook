@@ -11,7 +11,7 @@ import (
 )
 
 /* Creates a new Bytebook window. */
-func CreateWindow(app *application.App, url string, backgroundColor application.RGBA) application.Window {
+func CreateWindow(app *application.App, url string) application.Window {
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "Bytebook",
 		Width:     1400,
@@ -29,7 +29,7 @@ func CreateWindow(app *application.App, url string, backgroundColor application.
 				FullscreenEnabled: application.Enabled,
 			},
 		},
-		BackgroundColour:   backgroundColor,
+		BackgroundColour:   windowBackgroundColor(app),
 		ZoomControlEnabled: false,
 		EnableFileDrop:     true,
 	})
@@ -57,8 +57,8 @@ func CreateWindow(app *application.App, url string, backgroundColor application.
 	return window.Show()
 }
 
-// WindowBackgroundColor returns the native window background for the current appearance.
-func WindowBackgroundColor(app *application.App) application.RGBA {
+// windowBackgroundColor returns the native window background for the current appearance.
+func windowBackgroundColor(app *application.App) application.RGBA {
 	if app.Env.IsDarkMode() {
 		return application.NewRGB(39, 39, 43)
 	}

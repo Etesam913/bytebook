@@ -13,32 +13,31 @@ import {
   updateDropTargetHighlight,
 } from '../model/model-utils';
 
+// Late native hover callbacks can re-apply the highlight, so clear again after short delays.
+function clearHighlightSoon(model: PierreFileTree) {
+  clearDropTargetHighlight(model);
+  setTimeout(() => clearDropTargetHighlight(model), 50);
+  setTimeout(() => clearDropTargetHighlight(model), 150);
+}
+
 /**
  * Subscribes to external OS file drop events over the file tree, resolves
  * the target folder path inside the shadow DOM, drives drop target highlights,
  * and executes the copy mutation.
  */
-export function useTreeDrop(model: PierreFileTree | null) {
+export function useTreeDrop(model: PierreFileTree) {
   const { mutate: addDroppedFilesToFolder } =
     useAddDroppedFilesToFolderMutation();
 
   useEffect(() => {
-    function cleanup() {
-      clearDropTargetHighlight(model);
-      setTimeout(() => clearDropTargetHighlight(model), 50);
-      setTimeout(() => clearDropTargetHighlight(model), 150);
-    }
+    const cleanup = () => clearHighlightSoon(model);
 
     const restoreWailsHooks = installWailsDragHandlers({
       onDragOver: (x, y) => {
         updateDropTargetHighlight({ model, x, y });
       },
-      onDragLeave: () => {
-        cleanup();
-      },
-      onPlatformFileDrop: () => {
-        cleanup();
-      },
+      onDragLeave: cleanup,
+      onPlatformFileDrop: cleanup,
     });
 
     window.addEventListener('drop', cleanup, true);
@@ -54,14 +53,12 @@ export function useTreeDrop(model: PierreFileTree | null) {
     };
   }, [model]);
 
-  useCurrentWindowWailsEvent(EDITOR_CONTENT_DROP, () => {
-    clearDropTargetHighlight(model);
-    setTimeout(() => clearDropTargetHighlight(model), 50);
-  });
+  useCurrentWindowWailsEvent(EDITOR_CONTENT_DROP, () =>
+    clearHighlightSoon(model)
+  );
 
   useCurrentWindowWailsEvent(FILE_TREE_CONTENT_DROP, (event) => {
-    clearDropTargetHighlight(model);
-    setTimeout(() => clearDropTargetHighlight(model), 50);
+    clearHighlightSoon(model);
 
     const droppedFiles = event.data.droppedFiles;
     if (!droppedFiles || droppedFiles.length === 0) return;

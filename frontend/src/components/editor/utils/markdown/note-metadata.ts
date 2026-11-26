@@ -2,19 +2,6 @@ import type { Frontmatter, RawFrontmatter } from '@/types';
 
 const frontMatterRegex = /^---[\s\S]+?---/;
 
-/*
- * Checks if a Markdown string contains front matter.
- *
- * Front matter is a section at the beginning of a Markdown file
- * that is enclosed within triple dashes (`---`). It is commonly used
- * for metadata such as title, author, date, etc.
- *
- * Returns `true` if the Markdown string contains front matter, `false` otherwise.
- */
-function hasFrontMatter(markdown: string): boolean {
-  return frontMatterRegex.test(markdown);
-}
-
 function parseYaml(yamlString: string): RawFrontmatter {
   const lines = yamlString.split('\n');
   const frontMatter: RawFrontmatter = {};
@@ -70,7 +57,7 @@ function parseYaml(yamlString: string): RawFrontmatter {
   return frontMatter;
 }
 
-export function normalizeFrontmatter(raw: RawFrontmatter): Frontmatter {
+function normalizeFrontmatter(raw: RawFrontmatter): Frontmatter {
   const {
     folder,
     note,
@@ -159,7 +146,7 @@ export function replaceFrontMatter(
 ): string {
   // Create the new front matter string from the provided data
   const newFrontMatter = createFrontMatter(newFrontMatterData);
-  if (hasFrontMatter(markdown)) {
+  if (frontMatterRegex.test(markdown)) {
     // If existing front matter is found, replace it with the new front matter
     return markdown.replace(frontMatterRegex, newFrontMatter);
   }

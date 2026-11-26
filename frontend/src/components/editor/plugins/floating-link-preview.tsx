@@ -37,7 +37,10 @@ import { $getNearestNodeOfType } from '@lexical/utils';
 import { AppTextField } from '@components/input';
 import { $setSelection } from 'lexical';
 import { useFocusWithin } from 'react-aria/useFocusWithin';
-import { getFloatingPosition } from '../utils/toolbar/toolbar';
+import {
+  $openLinkPreview,
+  CLOSED_FLOATING_DATA,
+} from '../utils/toolbar/toolbar';
 
 // Styles the persistent selection to match Bytebook's native text selection.
 function stylePersistentSelection(nodes: readonly HTMLElement[]) {
@@ -104,13 +107,7 @@ export function FloatingLinkPreview({
       setFloatingData((previous) =>
         previous.type === 'link-preview' &&
         previous.linkNodeKey !== selectedLinkKey
-          ? {
-              isOpen: false,
-              type: null,
-              top: 0,
-              left: 0,
-              previousSelection: null,
-            }
+          ? CLOSED_FLOATING_DATA
           : previous
       );
     }, 250);
@@ -142,19 +139,12 @@ export function FloatingLinkPreview({
         const node = $getNearestNodeFromDOMNode(anchor);
         const link = node && $getNearestNodeOfType(node, LinkNode);
         // Ignore anchors without an active Lexical link node.
-        if (!link || ($isAutoLinkNode(link) && link.getIsUnlinked())) return;
-        const bounds = anchor.getBoundingClientRect();
-        setFloatingData({
-          isOpen: true,
-          type: 'link-preview',
-          ...getFloatingPosition({
-            bounds,
-            container: noteContainerRef.current,
-            edge: 'bottom',
-          }),
-          previousUrl: link.getURL(),
-          linkNodeKey: link.getKey(),
-          previousSelection: null,
+        if (!link) return;
+        $openLinkPreview({
+          link,
+          bounds: anchor.getBoundingClientRect(),
+          setFloatingData,
+          noteContainerRef,
         });
       });
     }

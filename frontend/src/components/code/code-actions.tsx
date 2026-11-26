@@ -1,43 +1,41 @@
+import type { RefObject } from 'react';
+import type { LexicalEditor } from 'lexical';
 import type { Key } from 'react-aria-components';
 import { Button } from 'react-aria-components/Button';
+import { MenuTrigger } from 'react-aria-components/Menu';
 import { MotionIconButton } from '@components/buttons';
 import { Duplicate2 } from '@/icons/duplicate-2';
 import { Maximize } from '@/icons/maximize';
 import { Minimize } from '@/icons/minimize';
 import { HorizontalDots } from '@/icons/horizontal-dots';
-import {
-  AppMenu,
-  AppMenuItem,
-  AppMenuPopover,
-  AppMenuTrigger,
-} from '@components/menu';
+import { AppMenu, AppMenuItem, AppMenuPopover } from '@components/menu';
 import { Tooltip } from '@components/tooltip';
-import type { CodeBlockIdentityProps, CodeBlockShellProps } from './types';
+import type { CodeMirrorRef } from './types';
 import { Trash } from '@/icons/trash';
 import { removeDecoratorNode } from '@utils/commands';
 import { cn } from '@utils/string-formatting';
 import { UNSAFE_PortalProvider } from '@react-aria/overlays';
 
 export function CodeActions({
-  identity,
-  shell,
+  nodeKey,
+  lexicalEditor,
+  codeMirrorInstance,
+  isExpanded,
+  expandCodeBlock,
+  collapseCodeBlock,
+  dialogRef,
   isSelected,
 }: {
-  identity: CodeBlockIdentityProps;
-  shell: CodeBlockShellProps;
-  isSelected?: boolean;
+  nodeKey: string;
+  lexicalEditor: LexicalEditor;
+  codeMirrorInstance: CodeMirrorRef;
+  isExpanded: boolean;
+  expandCodeBlock: () => void;
+  collapseCodeBlock: () => void;
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  isSelected: boolean;
 }) {
-  const {
-    lexicalEditor,
-    codeMirrorInstance,
-    isExpanded,
-    expandCodeBlock,
-    collapseCodeBlock,
-    dialogRef,
-  } = shell;
-  const { nodeKey } = identity;
-
-  const tooltipRoot = isExpanded && dialogRef ? dialogRef : undefined;
+  const tooltipRoot = isExpanded ? dialogRef : undefined;
 
   const items = [
     {
@@ -76,6 +74,21 @@ export function CodeActions({
     }
   }
 
+  const menuPopover = (
+    <AppMenuPopover
+      className="w-32 [font-family:var(--app-font-family)]"
+      placement="bottom end"
+    >
+      <AppMenu onAction={handleAction}>
+        {items.map((item) => (
+          <AppMenuItem key={item.id} id={item.id}>
+            {item.label}
+          </AppMenuItem>
+        ))}
+      </AppMenu>
+    </AppMenuPopover>
+  );
+
   return (
     <div
       data-drag-ghost-exclude
@@ -111,7 +124,7 @@ export function CodeActions({
           )}
         </MotionIconButton>
       </Tooltip>
-      <AppMenuTrigger>
+      <MenuTrigger>
         <Tooltip
           content="More actions"
           placement={isExpanded ? 'bottom' : 'top'}
@@ -131,38 +144,16 @@ export function CodeActions({
             <HorizontalDots height="1.125rem" width="1.125rem" />
           </Button>
         </Tooltip>
-        {isExpanded && dialogRef ? (
+        {isExpanded ? (
           <UNSAFE_PortalProvider
             getContainer={() => dialogRef.current ?? document.body}
           >
-            <AppMenuPopover
-              className="w-32 [font-family:var(--app-font-family)]"
-              placement="bottom end"
-            >
-              <AppMenu onAction={handleAction}>
-                {items.map((item) => (
-                  <AppMenuItem key={item.id} id={item.id}>
-                    {item.label}
-                  </AppMenuItem>
-                ))}
-              </AppMenu>
-            </AppMenuPopover>
+            {menuPopover}
           </UNSAFE_PortalProvider>
         ) : (
-          <AppMenuPopover
-            className="w-32 [font-family:var(--app-font-family)]"
-            placement="bottom end"
-          >
-            <AppMenu onAction={handleAction}>
-              {items.map((item) => (
-                <AppMenuItem key={item.id} id={item.id}>
-                  {item.label}
-                </AppMenuItem>
-              ))}
-            </AppMenu>
-          </AppMenuPopover>
+          menuPopover
         )}
-      </AppMenuTrigger>
+      </MenuTrigger>
     </div>
   );
 }

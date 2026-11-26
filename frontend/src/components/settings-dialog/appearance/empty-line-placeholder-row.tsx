@@ -11,7 +11,7 @@ import darkImagePlaceholder from '@/assets/images/empty-line-placeholder-dark.jp
 export function EmptyLinePlaceholderRow() {
   const { projectSettings, updateAppearance } = useProjectSettings();
   const isDarkModeOn = useAtomValue(isDarkModeOnAtom);
-  const isEnabled = projectSettings.appearance.showEmptyLinePlaceholder ?? true;
+  const isEnabled = projectSettings.appearance.showEmptyLinePlaceholder;
 
   return (
     <SettingsRow

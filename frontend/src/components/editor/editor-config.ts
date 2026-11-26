@@ -30,6 +30,9 @@ function onError(error: Error) {
   console.error(error);
 }
 
+export const TABLE_SCROLLABLE_WRAPPER_CLASS =
+  'PlaygroundEditorTheme__tableScrollableWrapper';
+
 const theme: EditorThemeClasses = {
   internalLink: 'link-internal',
   link: 'link',
@@ -38,7 +41,7 @@ const theme: EditorThemeClasses = {
   tableCell: 'PlaygroundEditorTheme__tableCell',
   tableCellHeader: 'PlaygroundEditorTheme__tableCellHeader',
   tableCellSelected: 'PlaygroundEditorTheme__tableCellSelected',
-  tableScrollableWrapper: 'PlaygroundEditorTheme__tableScrollableWrapper',
+  tableScrollableWrapper: TABLE_SCROLLABLE_WRAPPER_CLASS,
   tableSelection: 'PlaygroundEditorTheme__tableSelection',
   list: {
     ulDepth: ['root-ul', 'ul-1'],

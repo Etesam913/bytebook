@@ -34,31 +34,15 @@ export function SettingsDialog() {
         <SettingsSidebar />
         <TabPanel id="general" className="overflow-auto pr-5">
           <GeneralPage />
-          <div
-            aria-hidden="true"
-            className="grid grid-cols-2 px-0.5 border-b border-zinc-200 dark:border-zinc-700"
-          />
         </TabPanel>
         <TabPanel id="editor" className="overflow-auto pr-5">
           <EditorPage />
-          <div
-            aria-hidden="true"
-            className="grid grid-cols-2 px-0.5 border-b border-zinc-200 dark:border-zinc-700"
-          />
         </TabPanel>
         <TabPanel id="code-block" className="overflow-auto pr-5">
           <CodeBlockPage />
-          <div
-            aria-hidden="true"
-            className="grid grid-cols-2 px-0.5 border-b border-zinc-200 dark:border-zinc-700"
-          />
         </TabPanel>
         <TabPanel id="search" className="overflow-auto pr-5">
           <SearchPage />
-          <div
-            aria-hidden="true"
-            className="grid grid-cols-2 px-0.5 border-b border-zinc-200 dark:border-zinc-700"
-          />
         </TabPanel>
       </Tabs>
       <footer className="border-t border-zinc-200 dark:border-zinc-700 pt-2 pb-3 pr-2 mt-1.5">

@@ -71,9 +71,7 @@ func main() {
 		},
 	})
 
-	backgroundColor := ui.WindowBackgroundColor(app)
-
-	window := ui.CreateWindow(app, "/?restore", backgroundColor)
+	window := ui.CreateWindow(app, "/?restore")
 	events.ListenToEvents(events.EventParams{
 		App:               app,
 		ProjectPath:       projectPath,
@@ -82,7 +80,7 @@ func main() {
 	})
 	syncEngine.ListenToEvents(app)
 
-	go menus.CreateApplicationMenus(backgroundColor, ui.CreateWindow)
+	go menus.CreateApplicationMenus()
 
 	var runtimeReadyOnce sync.Once
 	window.OnWindowEvent(wailsEvents.Common.WindowRuntimeReady, func(e *application.WindowEvent) {

@@ -1,21 +1,18 @@
 import { useNoteActions } from '../hooks/note-actions';
 import { useAtomValue } from 'jotai';
+import type { Key } from 'react-aria-components';
 import { Button } from 'react-aria-components/Button';
+import { MenuTrigger } from 'react-aria-components/Menu';
 import { isFullscreenAtom } from '@/atoms';
-import { ShareRight } from '@/icons/share-right';
-import { Finder } from '@/icons/finder';
 import { HorizontalDots } from '@/icons/horizontal-dots';
-import { PinTack2 } from '@/icons/pin-tack-2';
-import { TagPlus } from '@/icons/tag-plus';
 import { Table } from '@/icons/table';
-import { Trash } from '@/icons/trash';
 import {
-  AppMenu,
-  AppMenuItem,
-  AppMenuPopover,
-  AppMenuTrigger,
-} from '@components/menu';
-import type { Frontmatter } from '@/types';
+  ICON_PROPS,
+  MenuItemLabel,
+  useContextMenuItems,
+} from '@components/context-menu/items';
+import { AppMenu, AppMenuItem, AppMenuPopover } from '@components/menu';
+import type { DropdownItem, Frontmatter } from '@/types';
 import { Tooltip } from '@components/tooltip';
 import type { FilePath } from '@utils/path';
 import { cn } from '@utils/string-formatting';
@@ -32,66 +29,36 @@ export function SettingsDropdown({
     filePath,
     frontmatter,
   });
-  const items = [
+  const { openInNewWindow, revealInFinder, pin, editTags, moveToTrash } =
+    useContextMenuItems();
+
+  const tocAction = isTocVisible
+    ? 'hide-table-of-contents'
+    : 'show-table-of-contents';
+  const items: DropdownItem[] = [
+    openInNewWindow({ path: filePath }),
+    revealInFinder({ path: filePath }),
+    pin({ paths: [filePath.fullPath], shouldPin: !isPinned, kind: 'note' }),
+    editTags({ filePaths: [filePath.fullPath] }),
     {
-      id: 'open-in-new-window',
+      value: tocAction,
       label: (
-        <span className="flex items-center gap-1.5 will-change-transform">
-          <ShareRight height="1.125rem" width="1.125rem" />
-          Open in New Window
-        </span>
-      ),
-    },
-    {
-      id: 'reveal-in-finder',
-      label: (
-        <span className="flex items-center gap-1.5 will-change-transform">
-          <Finder className="min-w-5" height="1.125rem" width="1.125rem" />{' '}
-          Reveal In Finder
-        </span>
-      ),
-    },
-    {
-      id: isPinned ? 'unpin-note' : 'pin-note',
-      label: (
-        <span className="flex items-center gap-1.5 will-change-transform">
-          <PinTack2 className="min-w-5" height="1.125rem" width="1.125rem" />{' '}
-          {isPinned ? 'Unpin Note' : 'Pin Note'}
-        </span>
-      ),
-    },
-    {
-      id: 'edit-tags',
-      label: (
-        <span className="flex items-center gap-1.5 will-change-transform">
-          <TagPlus className="min-w-5" height="1.125rem" width="1.125rem" />{' '}
-          Edit Tags
-        </span>
-      ),
-    },
-    {
-      id: isTocVisible ? 'hide-table-of-contents' : 'show-table-of-contents',
-      label: (
-        <span className="flex items-center gap-1.5 will-change-transform">
-          <Table className="min-w-5" height="1.125rem" width="1.125rem" />{' '}
+        <MenuItemLabel icon={<Table {...ICON_PROPS} />}>
           {isTocVisible ? 'Hide Table of Contents' : 'Show Table of Contents'}
-        </span>
+        </MenuItemLabel>
       ),
+      onChange: () => handleAction(tocAction),
     },
-    {
-      id: 'move-to-trash',
-      label: (
-        <span className="flex items-center gap-1.5 will-change-transform">
-          <Trash className="min-w-5" height="1.125rem" width="1.125rem" /> Move
-          to Trash
-        </span>
-      ),
-    },
+    moveToTrash({ paths: [filePath.fullPath] }),
   ];
+
+  function handleMenuAction(key: Key) {
+    items.find((item) => item.value === key)?.onChange?.();
+  }
 
   return (
     <div className="ml-auto flex flex-col">
-      <AppMenuTrigger>
+      <MenuTrigger>
         <Tooltip content="Note settings" placement="left" delay={{ open: 50 }}>
           <Button
             aria-label="Note settings menu"
@@ -108,15 +75,15 @@ export function SettingsDropdown({
           </Button>
         </Tooltip>
         <AppMenuPopover className="w-60">
-          <AppMenu onAction={handleAction}>
+          <AppMenu onAction={handleMenuAction}>
             {items.map((item) => (
-              <AppMenuItem key={item.id} id={item.id}>
+              <AppMenuItem key={item.value} id={item.value}>
                 {item.label}
               </AppMenuItem>
             ))}
           </AppMenu>
         </AppMenuPopover>
-      </AppMenuTrigger>
+      </MenuTrigger>
     </div>
   );
 }

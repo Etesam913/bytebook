@@ -118,7 +118,7 @@ export function SidebarAccordionPanel({
               y: event.clientY,
               isShowing: true,
               targetId: null,
-              showSelectionCount: false,
+              selectionCount: 0,
               items: [
                 {
                   label: (

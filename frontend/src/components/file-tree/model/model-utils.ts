@@ -147,17 +147,22 @@ export function getTreeHost(model: PierreFileTree): Element | null {
   return root instanceof ShadowRoot ? root.host : container;
 }
 
+// Tree DOM that changed this tick is only laid out by the second frame.
+export function afterTwoFrames(callback: () => void): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(callback);
+  });
+}
+
 // Two frames: an unhidden tree only re-measures its viewport in the next
 // frame's ResizeObserver, and an earlier request scrolls with a stale height.
 export function scrollTreePathIntoView(
   model: PierreFileTree,
   targetPath: string
 ): void {
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      if (!model.getItem(targetPath)) return;
-      model.scrollToPath(targetPath, { focus: false, offset: 'nearest' });
-    });
+  afterTwoFrames(() => {
+    if (!model.getItem(targetPath)) return;
+    model.scrollToPath(targetPath, { focus: false, offset: 'nearest' });
   });
 }
 
@@ -271,25 +276,19 @@ export function resolveDropTargetFolder({
  * Removes the external drop target highlight attribute from any active row in the Pierre tree.
  */
 export function clearDropTargetHighlight(model: PierreFileTree | null): void {
-  const shadowRoot = getShadowRoot(model);
-  if (shadowRoot) {
-    for (const el of shadowRoot.querySelectorAll(
+  const roots = [
+    getShadowRoot(model),
+    ...[...document.querySelectorAll('file-tree-container')].map(
+      (host) => host.shadowRoot
+    ),
+  ];
+  for (const root of roots) {
+    if (!root) continue;
+    for (const el of root.querySelectorAll(
       '[data-external-drop-target], [data-item-drag-target]'
     )) {
       el.removeAttribute('data-external-drop-target');
       el.removeAttribute('data-item-drag-target');
-    }
-  }
-
-  for (const host of document.querySelectorAll('file-tree-container')) {
-    const sr = host.shadowRoot;
-    if (sr) {
-      for (const el of sr.querySelectorAll(
-        '[data-external-drop-target], [data-item-drag-target]'
-      )) {
-        el.removeAttribute('data-external-drop-target');
-        el.removeAttribute('data-item-drag-target');
-      }
     }
   }
 }

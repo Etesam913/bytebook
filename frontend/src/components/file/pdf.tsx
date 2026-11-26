@@ -2,7 +2,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
 import { AnimatePresence } from 'motion/react';
 import { useAtomValue } from 'jotai';
-import { draggedGhostElementAtom } from '@components/editor/atoms';
+import { draggedGhostElementAtom } from '@/atoms';
 import { cn } from '@utils/string-formatting';
 import { NoteComponentControls } from '@components/note-component-container/component-controls';
 

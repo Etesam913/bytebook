@@ -8,7 +8,7 @@ import { TableOfContentsRow } from './appearance/table-of-contents-row';
 export function EditorPage() {
   return (
     <>
-      <FontSizeRow setting="editor" isFirst />
+      <FontSizeRow setting="editor" />
       <LineHeightRow />
       <FontFamilyRow setting="editor" />
       <NoteWidthRow />

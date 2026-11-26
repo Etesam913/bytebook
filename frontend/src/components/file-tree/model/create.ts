@@ -3,12 +3,10 @@ import type {
   FileTreeRenameEvent,
 } from '@pierre/trees';
 import { toast } from 'sonner';
-import type { AddTreeItemVariables } from '@hooks/tree-items';
+import type { AddTreeItemVariables, TreeItemType } from '@hooks/tree-items';
 import { DEFAULT_SONNER_OPTIONS } from '@utils/general';
 import { createFolderPath, splitPathSegments } from '@utils/path';
 import { QueryError } from '@utils/query';
-
-export type TreeItemType = 'folder' | 'file';
 
 /**
  * Picks a unique placeholder path for the inline create flow. Pure so it can
@@ -43,7 +41,7 @@ export function getPlaceholderPath({
   }
 }
 
-function removeItemIfPresent({
+export function removeItemIfPresent({
   model,
   path,
   isFolder,

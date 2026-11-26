@@ -50,7 +50,7 @@ import { QuoteIcon } from '@/icons/quote';
 import { headingOptions } from './heading-options';
 
 // Convert viewport bounds to the note container's scrolled coordinate space.
-export function getFloatingPosition({
+function getFloatingPosition({
   bounds,
   container,
   edge,
@@ -65,6 +65,42 @@ export function getFloatingPosition({
       bounds[edge] - (containerBounds?.top ?? 0) + (container?.scrollTop ?? 0),
     left: bounds.left - (containerBounds?.left ?? 0) + bounds.width / 2,
   };
+}
+
+export const CLOSED_FLOATING_DATA: FloatingDataType = {
+  isOpen: false,
+  type: null,
+  top: 0,
+  left: 0,
+  previousSelection: null,
+};
+
+// Opens the preview below a link. Unlinked autolinks have no preview.
+export function $openLinkPreview({
+  link,
+  bounds,
+  setFloatingData,
+  noteContainerRef,
+}: {
+  link: LinkNode;
+  bounds: DOMRect;
+  setFloatingData: Dispatch<SetStateAction<FloatingDataType>>;
+  noteContainerRef: RefObject<HTMLDivElement | null>;
+}): boolean {
+  if ($isAutoLinkNode(link) && link.getIsUnlinked()) return false;
+  setFloatingData({
+    isOpen: true,
+    type: 'link-preview',
+    ...getFloatingPosition({
+      bounds,
+      container: noteContainerRef.current,
+      edge: 'bottom',
+    }),
+    previousUrl: link.getURL(),
+    linkNodeKey: link.getKey(),
+    previousSelection: null,
+  });
+  return true;
 }
 
 // Capture the current selection and position for both the toolbar action and Cmd+K.
@@ -351,22 +387,11 @@ export function updateToolbar({
       const link = $getNearestNodeOfType(selection.anchor.getNode(), LinkNode);
       const element = link && editor.getElementByKey(link.getKey());
       const bounds = element?.getBoundingClientRect();
-      if (link && bounds && !($isAutoLinkNode(link) && link.getIsUnlinked())) {
-        setFloatingData({
-          isOpen: true,
-          type: 'link-preview',
-          ...getFloatingPosition({
-            bounds,
-            container: noteContainerRef.current,
-            edge: 'bottom',
-          }),
-          previousUrl: link.getURL(),
-          linkNodeKey: link.getKey(),
-          previousSelection: null,
-        });
-      } else {
-        setFloatingData(closeFloatingMenu);
-      }
+      const isPreviewOpen =
+        link &&
+        bounds &&
+        $openLinkPreview({ link, bounds, setFloatingData, noteContainerRef });
+      if (!isPreviewOpen) setFloatingData(closeFloatingMenu);
     }
     const anchorNode = selection.anchor.getNode();
     const element =

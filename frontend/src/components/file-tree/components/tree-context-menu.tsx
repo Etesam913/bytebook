@@ -23,7 +23,7 @@ import type { DropdownItem } from '@/types';
 import { Blog } from '@/icons/blog';
 import { FolderPen } from '@/icons/folder-pen';
 import { PaperclipPlus } from '@/icons/paperclip-plus';
-import type { TreeItemType } from '../model/create';
+import type { TreeItemType } from '@hooks/tree-items';
 import { useTreeSearchResultsContextMenuItems } from '../hooks/use-tree-search-results-context-menu';
 
 type StartCreateHandler = (args: {
@@ -51,9 +51,7 @@ function addFilesRow(onSelect: () => void): MenuRow {
   return {
     key: 'add-files',
     content: (
-      <MenuItemLabel
-        icon={<PaperclipPlus height="1.0625rem" width="1.0625rem" />}
-      >
+      <MenuItemLabel icon={<PaperclipPlus {...ICON_PROPS} />}>
         Add files
       </MenuItemLabel>
     ),

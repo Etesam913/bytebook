@@ -16,7 +16,7 @@ import (
 )
 
 // WriteJsonToPath atomically writes data as JSON at pathname.
-func WriteJsonToPath(pathname string, data any) error {
+func WriteJsonToPath(pathname string, data any) (err error) {
 	jsonData, err := json.MarshalIndent(data, "", "    ")
 	if err != nil {
 		return err
@@ -33,9 +33,8 @@ func WriteJsonToPath(pathname string, data any) error {
 	tmpPath := tmpFile.Name()
 
 	// Clean up the temp file on any failure after this point.
-	success := false
 	defer func() {
-		if !success {
+		if err != nil {
 			os.Remove(tmpPath)
 		}
 	}()
@@ -52,37 +51,16 @@ func WriteJsonToPath(pathname string, data any) error {
 		return err
 	}
 
-	if err := os.Rename(tmpPath, pathname); err != nil {
-		return err
-	}
-
-	success = true
-	return nil
+	return os.Rename(tmpPath, pathname)
 }
 
 // ReadJsonFromPath reads JSON at pathname into data.
 func ReadJsonFromPath(pathname string, data any) error {
-	// Open the file at the given pathname.
-	file, err := os.Open(pathname)
+	byteValue, err := os.ReadFile(pathname)
 	if err != nil {
 		return err
 	}
-	// Ensure the file is closed when the function exits.
-	defer file.Close()
-
-	// Read all data from the file.
-	byteValue, err := io.ReadAll(file)
-	if err != nil {
-		return err
-	}
-
-	// Unmarshal the JSON data into the provided data structure.
-	err = json.Unmarshal(byteValue, data)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return json.Unmarshal(byteValue, data)
 }
 
 // SafeJoin joins base with relPath and verifies the result stays within base.
@@ -202,11 +180,21 @@ func DedupeDescendantPaths(paths []string) []string {
 var (
 	whitespaceRegex   = regexp.MustCompile(`\s+`)
 	problemCharsRegex = regexp.MustCompile(`[<>:"/\\|?*\x00-\x08\x0B\x0C\x0E-\x1f\x7f]`)
+
+	// Windows device names that cannot be used as a file's base name.
+	reservedFileNames = func() map[string]bool {
+		reserved := map[string]bool{"CON": true, "PRN": true, "AUX": true, "NUL": true}
+		for i := 1; i <= 9; i++ {
+			reserved[fmt.Sprintf("COM%d", i)] = true
+			reserved[fmt.Sprintf("LPT%d", i)] = true
+		}
+		return reserved
+	}()
 )
 
-// CleanFileNamePreserveUnicode provides a less restrictive alternative that preserves
-// more characters while still ensuring cross-platform compatibility.
-// Allows Unicode letters, digits, spaces, parentheses, brackets, and common punctuation.
+// CleanFileName makes name safe to use as a file name on any platform while preserving
+// Unicode letters, digits, spaces, parentheses, brackets, and common punctuation.
+// Returns the cleaned name, or "file" when nothing usable remains.
 func CleanFileName(name string) string {
 	// 1) Normalize Unicode
 	name = norm.NFC.String(name)
@@ -223,15 +211,7 @@ func CleanFileName(name string) string {
 
 	// 5) Avoid Windows reserved filenames
 	baseName := strings.Split(name, ".")[0] // Get name before first dot
-	upper := strings.ToUpper(baseName)
-	reserved := map[string]bool{
-		"CON": true, "PRN": true, "AUX": true, "NUL": true,
-	}
-	for i := 1; i <= 9; i++ {
-		reserved[fmt.Sprintf("COM%d", i)] = true
-		reserved[fmt.Sprintf("LPT%d", i)] = true
-	}
-	if reserved[upper] {
+	if reservedFileNames[strings.ToUpper(baseName)] {
 		name = "_" + name
 	}
 
@@ -266,28 +246,21 @@ func CreateUniqueNameForFileIfExists(filePath string) (string, error) {
 	ext := filepath.Ext(file)
 	base := strings.TrimSuffix(file, ext)
 
-	i := 1
-
-	newFilePath := filepath.Join(dir, fmt.Sprintf("%s %d%s", base, i, ext))
-	doesFileExist, err = FileOrFolderExists(newFilePath)
-	if err != nil {
-		return "", err
-	}
-	for doesFileExist {
-		i++
-		newFilePath = filepath.Join(dir, fmt.Sprintf("%s %d%s", base, i, ext))
+	for i := 1; ; i++ {
+		newFilePath := filepath.Join(dir, fmt.Sprintf("%s %d%s", base, i, ext))
 		doesFileExist, err = FileOrFolderExists(newFilePath)
 		if err != nil {
 			return "", err
 		}
+		if !doesFileExist {
+			return newFilePath, nil
+		}
 	}
-
-	return newFilePath, nil
 }
 
-// CopyFile copies a file from src to dst. If dst does not exist, it will be created.
-// If dst exists, it will be overwritten only if shouldOverride is true.
-func CopyFile(src, dst string, shouldOverride bool) error {
+// CopyFile copies a file from src to dst, creating dst.
+// Returns an error if dst already exists.
+func CopyFile(src, dst string) error {
 	// Open the source file for reading.
 	sourceFile, err := os.Open(src)
 	if err != nil {
@@ -299,7 +272,7 @@ func CopyFile(src, dst string, shouldOverride bool) error {
 	if err != nil {
 		return err
 	}
-	if doesDstExist && !shouldOverride {
+	if doesDstExist {
 		pathSegments := strings.Split(dst, "/")
 		return fmt.Errorf("%s already exists", pathSegments[len(pathSegments)-1])
 	}

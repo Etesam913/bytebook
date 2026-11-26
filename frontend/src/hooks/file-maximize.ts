@@ -26,7 +26,7 @@ export function useToggleSidebarEvent(
 ) {
   const store = useStore();
   useCurrentWindowWailsEvent(TOGGLE_SIDEBAR, () => {
-    if (!throttleSidebarToggle('sidebar')) return;
+    if (!throttleSidebarToggle()) return;
     logger.event(TOGGLE_SIDEBAR);
     toggleFileMaximized(store, animationControls);
   });

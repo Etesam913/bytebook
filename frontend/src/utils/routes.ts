@@ -49,6 +49,22 @@ export const routeUrls = {
   ...routeBuilders,
 } as const;
 
+// True when `path` is the deleted path or, for folder deletions, lies inside it.
+export function isDeletedPathOrDescendant({
+  path,
+  deletedPath,
+  includeDescendants,
+}: {
+  path: string;
+  deletedPath: string;
+  includeDescendants: boolean;
+}): boolean {
+  return (
+    path === deletedPath ||
+    (includeDescendants && path.startsWith(deletedPath + '/'))
+  );
+}
+
 /**
  * Gets the route to navigate to when the current route points at (or inside)
  * one of the deleted paths: the parent folder of the topmost affecting deleted
@@ -69,14 +85,15 @@ export function getNavigationTargetForDeletedPaths({
   const routePath = stripTrailingSlash(currentRoutePath);
 
   // Filter to only paths that affect the current route (exact match or ancestor)
-  const affectingPaths = paths
-    .map(stripTrailingSlash)
-    .filter(
-      (deletedPath) =>
-        deletedPath !== '' &&
-        (deletedPath === routePath ||
-          (includeDescendants && routePath.startsWith(deletedPath + '/')))
-    );
+  const affectingPaths = paths.map(stripTrailingSlash).filter(
+    (deletedPath) =>
+      deletedPath !== '' &&
+      isDeletedPathOrDescendant({
+        path: routePath,
+        deletedPath,
+        includeDescendants,
+      })
+  );
   if (affectingPaths.length === 0) return null;
 
   // Find the topmost (shallowest) affecting path — fewest segments
@@ -89,4 +106,27 @@ export function getNavigationTargetForDeletedPaths({
   const parentPath = topmostPath.split('/').slice(0, -1).join('/');
   if (!parentPath) return '/';
   return createFolderPath(parentPath)?.encodedFolderUrl ?? '/';
+}
+
+// Prevents the browser's default backspace-to-navigate-back behavior when focus is outside an editable element.
+export function disableBackspaceNavigation() {
+  document.addEventListener('keydown', (e) => {
+    // `document.activeElement` stops at a shadow host (e.g. the @pierre/trees
+    // file tree), which would misreport its inner rename/search inputs as
+    // non-editable — descend into shadow roots to find the real target.
+    let activeElement = document.activeElement;
+    while (activeElement?.shadowRoot?.activeElement) {
+      activeElement = activeElement.shadowRoot.activeElement;
+    }
+    const isEditableElement =
+      activeElement &&
+      (activeElement.tagName === 'INPUT' ||
+        activeElement.tagName === 'TEXTAREA' ||
+        ('isContentEditable' in activeElement &&
+          activeElement.isContentEditable));
+
+    if (e.key === 'Backspace' && !isEditableElement) {
+      e.preventDefault();
+    }
+  });
 }

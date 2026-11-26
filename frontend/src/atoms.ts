@@ -11,30 +11,9 @@ import {
   createFilePath,
   createFolderPath,
 } from '@utils/path';
-import { logger } from '@utils/logging';
 import { type AuthUser, loadFirebaseAuth } from '@utils/auth';
 import { isRecord, isStringArray, readStoredJson } from '@utils/validation';
 
-/**
- * Creates a jotai atom with automatic STATE logging when values are set.
- * Logs the atom name and new value using the logger.state() method.
- */
-function atomWithLogging<T>(name: string, initialValue: T) {
-  const baseAtom = atom(initialValue);
-
-  return atom(
-    (get) => get(baseAtom),
-    (get, set, update: T | ((prev: T) => T)) => {
-      const prev = get(baseAtom);
-      const newValue =
-        typeof update === 'function'
-          ? (update as (prev: T) => T)(prev)
-          : update;
-      if (import.meta.env.DEV) logger.state(name, { prev, next: newValue });
-      set(baseAtom, newValue);
-    }
-  );
-}
 // Reads the most recent sidebar items from localStorage and converts stored path strings to typed path objects.
 const initializeMostRecentItems = (): FileOrFolderPath[] => {
   const stored = readStoredJson('mostRecentItems');
@@ -71,13 +50,10 @@ export type SidebarSelectionState = {
 };
 
 // Tracks the currently selected items in the sidebar and the anchor item used for range selections.
-export const sidebarSelectionAtom = atomWithLogging<SidebarSelectionState>(
-  'sidebarSelectionAtom',
-  {
-    selections: new Set([]),
-    anchorSelection: null,
-  }
-);
+export const sidebarSelectionAtom = atom<SidebarSelectionState>({
+  selections: new Set([]),
+  anchorSelection: null,
+});
 
 // Holds the query displayed by the file-tree filter.
 export const treeFilterQueryAtom = atom('');

@@ -42,11 +42,7 @@ export function Code({
     null
   );
 
-  function captureCodeMirrorViewState({
-    shouldFocus,
-  }: {
-    shouldFocus: boolean;
-  }) {
+  function captureCodeMirrorViewState() {
     const view = codeMirrorInstance?.view;
     if (!view) return;
 
@@ -56,19 +52,16 @@ export function Code({
         head: range.head,
       })),
       mainIndex: view.state.selection.mainIndex,
-      scrollTop: view.scrollDOM.scrollTop,
-      scrollLeft: view.scrollDOM.scrollLeft,
-      shouldFocus,
     };
   }
 
   function expandCodeBlock() {
-    captureCodeMirrorViewState({ shouldFocus: true });
+    captureCodeMirrorViewState();
     setIsExpanded(true);
   }
 
   function collapseCodeBlock() {
-    captureCodeMirrorViewState({ shouldFocus: true });
+    captureCodeMirrorViewState();
     setIsExpanded(false);
   }
 
@@ -83,25 +76,15 @@ export function Code({
     }
   }, [isExpanded]);
 
-  const shellProps = {
-    lexicalEditor,
-    codeMirrorInstance,
-    setCodeMirrorInstance,
-    isExpanded,
-    setIsExpanded,
-    expandCodeBlock,
-    collapseCodeBlock,
-    pendingCodeMirrorViewStateRef,
-    dialogRef,
-    isCreatedNow,
-  };
-
-  const identityProps = { nodeKey, language };
-  const editorDocumentProps = { code, setCode };
   const codeActions = (
     <CodeActions
-      identity={identityProps}
-      shell={shellProps}
+      nodeKey={nodeKey}
+      lexicalEditor={lexicalEditor}
+      codeMirrorInstance={codeMirrorInstance}
+      isExpanded={isExpanded}
+      expandCodeBlock={expandCodeBlock}
+      collapseCodeBlock={collapseCodeBlock}
+      dialogRef={dialogRef}
       isSelected={isSelected}
     />
   );
@@ -127,9 +110,16 @@ export function Code({
       className={cn('relative', isExpanded && 'flex flex-1 flex-col min-h-0 ')}
     >
       <CodeMirrorEditor
-        identity={identityProps}
-        editorDocument={editorDocumentProps}
-        shell={shellProps}
+        nodeKey={nodeKey}
+        language={language}
+        code={code}
+        setCode={setCode}
+        lexicalEditor={lexicalEditor}
+        codeMirrorInstance={codeMirrorInstance}
+        setCodeMirrorInstance={setCodeMirrorInstance}
+        isExpanded={isExpanded}
+        isCreatedNow={isCreatedNow}
+        pendingCodeMirrorViewStateRef={pendingCodeMirrorViewStateRef}
       />
       {!isExpanded && (
         <div className="absolute inset-y-1 right-1 translate-x-16 space-y-1 text-zinc-400 w-12 flex flex-col justify-between">
@@ -139,23 +129,19 @@ export function Code({
     </div>
   );
 
+  const suspenseFallback = (
+    <Loader className="mx-auto my-3" height="1.125rem" width="1.125rem" />
+  );
+
   const codeContent = (
-    <Suspense
-      fallback={
-        <Loader className="mx-auto my-3" height="1.125rem" width="1.125rem" />
-      }
-    >
+    <Suspense fallback={suspenseFallback}>
       {codeActions}
       {codeEditor}
     </Suspense>
   );
 
   const expandedCodeContent = (
-    <Suspense
-      fallback={
-        <Loader className="mx-auto my-3" height="1.125rem" width="1.125rem" />
-      }
-    >
+    <Suspense fallback={suspenseFallback}>
       <div className="flex min-h-0 flex-1">
         <div className="relative flex min-w-0 flex-1 flex-col">
           {codeActions}

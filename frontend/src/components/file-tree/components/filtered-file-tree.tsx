@@ -5,7 +5,6 @@ import { cn } from '@utils/string-formatting';
 import { getSelectionRange, toggleSelection } from '@utils/selection';
 import { prepareFileTreeInput } from '@pierre/trees';
 import { FileTree, useFileTree } from '@pierre/trees/react';
-import { FILE_TREE_ICONS } from './icons';
 import { addAncestorDirectoryPaths } from '@utils/search';
 import { Loader } from '@/icons/loader';
 import { RenderNoteIcon } from '@/icons/render-note-icon';
@@ -13,7 +12,7 @@ import {
   clearStaleTreeSelection,
   navigateToTreePath,
 } from '../model/model-utils';
-import { FILE_TREE_UNSAFE_CSS } from '../styles';
+import { SHARED_TREE_OPTIONS } from '../tree-options';
 import { useTreeRowHeight } from '../hooks/use-tree-row-height';
 import { TreeNameTooltip } from './tree-name-tooltip';
 import { useTreeSearchResultsContextMenu } from '../hooks/use-tree-search-results-context-menu';
@@ -88,12 +87,7 @@ function FilteredTreeHost({
     preparedInput: prepareFileTreeInput(treePaths),
     initialExpansion: 'open',
     initialSelectedPaths: routeTargetPath ? [routeTargetPath] : [],
-    // Match the canonical tree so both index rows the same way.
-    flattenEmptyDirectories: false,
-    stickyFolders: true,
-    icons: FILE_TREE_ICONS,
-    unsafeCSS: FILE_TREE_UNSAFE_CSS,
-    composition: { contextMenu: { triggerMode: 'both' } },
+    ...SHARED_TREE_OPTIONS,
     renaming: false,
     onSelectionChange: (selectedPaths) => {
       if (selectedPaths.length !== 1) return;

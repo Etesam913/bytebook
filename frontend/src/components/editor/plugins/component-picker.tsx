@@ -13,7 +13,6 @@ import {
   $isRangeSelection,
   COMMAND_PRIORITY_NORMAL,
   type LexicalEditor,
-  type TextNode,
 } from 'lexical';
 import { type JSX, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -25,6 +24,7 @@ import { PythonLogo } from '@/icons/python-logo';
 import { Text } from '@/icons/text';
 import {
   ComponentPickerMenuItem,
+  createTypeaheadSelectHandler,
   TypeaheadOption,
 } from '@components/editor/plugins/typeahead-option';
 import {
@@ -80,11 +80,19 @@ const languageCommandData: {
     name: 'Java',
   },
 ];
-/*
- * Generates a list of base options for the dropdown picker menu in the Lexical editor.
- *
- * Returns array of dropdown picker options.
- */
+
+function insertCodeBlock(editor: LexicalEditor, language: Languages) {
+  editor.update(() => {
+    editor.dispatchCommand(INSERT_CODE_COMMAND, {
+      id: crypto.randomUUID(),
+      language,
+      code: getDefaultCodeForLanguage(language),
+      isCreatedNow: true,
+    });
+  });
+}
+
+// Base options for the "/" picker menu.
 function getBaseOptions({
   editor,
   insertAttachmentsMutation,
@@ -171,7 +179,6 @@ function getBaseOptions({
         'file',
         'clip',
         attachmentCommandData.block,
-        'picture',
       ],
       onSelect: () => {
         insertAttachmentsMutation.mutate();
@@ -180,32 +187,14 @@ function getBaseOptions({
     new TypeaheadOption('Code Block', {
       icon: <SquareCode />,
       keywords: ['code', 'codeblock', 'block', 'snippet', 'syntax'],
-      onSelect: () => {
-        editor.update(() => {
-          editor.dispatchCommand(INSERT_CODE_COMMAND, {
-            id: crypto.randomUUID(),
-            language: defaultCodeBlockLanguage,
-            code: getDefaultCodeForLanguage(defaultCodeBlockLanguage),
-            isCreatedNow: true,
-          });
-        });
-      },
+      onSelect: () => insertCodeBlock(editor, defaultCodeBlockLanguage),
     }),
     ...languageCommandData.map(
       ({ languageName, keywords, icon, name }) =>
         new TypeaheadOption(name, {
           icon,
           keywords: [...keywords, 'code', 'syntax', 'programming', 'language'],
-          onSelect: () => {
-            editor.update(() => {
-              editor.dispatchCommand(INSERT_CODE_COMMAND, {
-                id: crypto.randomUUID(),
-                language: languageName,
-                code: getDefaultCodeForLanguage(languageName),
-                isCreatedNow: true,
-              });
-            });
-          },
+          onSelect: () => insertCodeBlock(editor, languageName),
         })
     ),
   ];
@@ -248,37 +237,22 @@ export function ComponentPickerMenuPlugin({
       return baseOptions;
     }
 
-    const regex = new RegExp(queryString, 'i');
+    const query = queryString.toLowerCase();
 
-    return [
-      ...baseOptions.filter(
-        (option) =>
-          regex.test(option.title) ||
-          option.keywords.some((keyword) => regex.test(keyword))
-      ),
-    ];
+    return baseOptions.filter(
+      (option) =>
+        option.title.toLowerCase().includes(query) ||
+        option.keywords.some((keyword) => keyword.toLowerCase().includes(query))
+    );
   };
 
   const options = getOptions();
-
-  const onSelectOption = (
-    selectedOption: TypeaheadOption,
-    nodeToRemove: TextNode | null,
-    closeMenu: () => void,
-    matchingString: string
-  ) => {
-    editor.update(() => {
-      nodeToRemove?.remove();
-      selectedOption.onSelect(matchingString);
-      closeMenu();
-    });
-  };
 
   return (
     <LexicalTypeaheadMenuPlugin<TypeaheadOption>
       onQueryChange={setQueryString}
       commandPriority={COMMAND_PRIORITY_NORMAL}
-      onSelectOption={onSelectOption}
+      onSelectOption={createTypeaheadSelectHandler(editor)}
       triggerFn={checkForTriggerMatch}
       options={options}
       menuRenderFn={(

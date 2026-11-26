@@ -26,6 +26,7 @@ import { getDefaultButtonVariants } from '@/animations';
 import { motion } from 'motion/react';
 import { TableRowNewBottom2 } from '@/icons/table-row-new-bottom-2';
 import { Tooltip } from '@components/tooltip';
+import { TABLE_SCROLLABLE_WRAPPER_CLASS } from '../../editor-config';
 import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from '../../utils/table/table';
 import {
   $tableActions,
@@ -114,9 +115,7 @@ function isTableAtColumnLimit(tableElement: HTMLTableElement): boolean {
 }
 
 function isCellWithinScrollableWrapper(cell: HTMLTableCellElement): boolean {
-  const wrapper = cell.closest(
-    '.PlaygroundEditorTheme__tableScrollableWrapper'
-  );
+  const wrapper = cell.closest(`.${TABLE_SCROLLABLE_WRAPPER_CLASS}`);
   if (!wrapper) {
     return true;
   }

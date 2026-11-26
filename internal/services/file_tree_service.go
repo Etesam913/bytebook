@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"path/filepath"
+	"strings"
 
 	"github.com/etesam913/bytebook/internal/config"
 	"github.com/etesam913/bytebook/internal/notes"
@@ -67,11 +68,14 @@ func (f *FileTreeService) MoveItemsToFolder(itemPaths []string, newFolder string
 	}
 
 	if len(failedItemNames) > 0 {
+		// Name at most three items so the message stays readable.
+		failedNames := strings.Join(failedItemNames[:min(len(failedItemNames), 3)], ", ")
+		if len(failedItemNames) > 3 {
+			failedNames += ", etc..."
+		}
 		return config.BackendResponseWithoutData{
 			Success: false,
-			Message: fmt.Sprintf(
-				"Failed to move %s into %s", util.FormatStringListForErrorMessage(failedItemNames, 3), newFolder,
-			),
+			Message: fmt.Sprintf("Failed to move %s into %s", failedNames, newFolder),
 		}
 	}
 

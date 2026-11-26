@@ -279,9 +279,7 @@ func createLangQuery(langName string) query.Query {
 		return bleve.NewMatchNoneQuery()
 	}
 
-	// We use a TermQuery for "T" because boolean fields in Bleve stored as "T" or "F" strings
-	// when derived from boolean values using the default mapping or boolean field mapping.
-	// Actually, standard bleve boolean field mapping indexes `T` and `F`.
+	// Bleve's boolean field mapping indexes true as the term "T".
 	langQuery := bleve.NewTermQuery("T")
 	langQuery.SetField(field)
 
@@ -312,10 +310,7 @@ func BuildBooleanQueryFromUserInput(input string) (query.Query, *SearchSortOptio
 	filteredTokens, sortOption := separateSortTokens(tokens)
 
 	if len(filteredTokens) == 0 {
-		if sortOption != nil {
-			return bleve.NewMatchAllQuery(), sortOption
-		}
-		return bleve.NewMatchNoneQuery(), nil
+		return emptyResult(sortOption)
 	}
 
 	// Collect non-skip token queries and the operator after each (to combine with next token)
@@ -341,10 +336,7 @@ func BuildBooleanQueryFromUserInput(input string) (query.Query, *SearchSortOptio
 	}
 
 	if len(queries) == 0 {
-		if sortOption != nil {
-			return bleve.NewMatchAllQuery(), sortOption
-		}
-		return bleve.NewMatchNoneQuery(), nil
+		return emptyResult(sortOption)
 	}
 
 	currentQuery := queries[0]
@@ -366,6 +358,14 @@ func BuildBooleanQueryFromUserInput(input string) (query.Query, *SearchSortOptio
 	}
 
 	return currentQuery, sortOption
+}
+
+// emptyResult matches everything when only a sort was given, and nothing otherwise.
+func emptyResult(sortOption *SearchSortOption) (query.Query, *SearchSortOption) {
+	if sortOption != nil {
+		return bleve.NewMatchAllQuery(), sortOption
+	}
+	return bleve.NewMatchNoneQuery(), nil
 }
 
 // separateSortTokens removes sort directives from the query terms, retaining the last one.

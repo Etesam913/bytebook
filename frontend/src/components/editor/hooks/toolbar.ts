@@ -1,6 +1,5 @@
 import { mergeRegister } from '@lexical/utils';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { SEARCH_NOTE } from '@bindings/util/event-names';
 import {
   $getSelection,
   $getRoot,
@@ -34,10 +33,10 @@ import {
   type RefObject,
   type SetStateAction,
   useEffect,
-  useState,
   useRef,
 } from 'react';
-import { draggedGhostElementAtom, previousMarkdownAtom } from '../atoms';
+import { previousMarkdownAtom } from '../atoms';
+import { draggedGhostElementAtom } from '@/atoms';
 import type { EditorBlockTypes, FloatingDataType, Frontmatter } from '@/types';
 import {
   overrideClickCommand,
@@ -51,10 +50,7 @@ import { handleKeyboardShortcuts } from '../utils/toolbar/hotkeys';
 import { parseFrontMatter } from '../utils/markdown/note-metadata';
 import { OPEN_LINK_EDITOR_COMMAND } from '../nodes/link';
 import { $openLinkEditor, updateToolbar } from '../utils/toolbar/toolbar';
-import { useCurrentWindowWailsEvent } from '@hooks/events';
 import { $importNoteMarkdown } from '../utils/markdown/document';
-import type { PlaceholderLineData } from '../types';
-import { updatePlaceholderLineData } from '../utils/toolbar/placeholder-line';
 import type { FilePath } from '@utils/path';
 
 // Apply each fetched snapshot once, including across development effect replays.
@@ -118,7 +114,6 @@ export function useToolbarEvents({
   setIsNodeSelection,
   setFloatingData,
   noteContainerRef,
-  setPlaceholderLineData,
   noteFolder,
 }: {
   editor: LexicalEditor;
@@ -130,7 +125,6 @@ export function useToolbarEvents({
   setIsNodeSelection: Dispatch<SetStateAction<boolean>>;
   setFloatingData: Dispatch<SetStateAction<FloatingDataType>>;
   noteContainerRef: RefObject<HTMLDivElement | null>;
-  setPlaceholderLineData: Dispatch<SetStateAction<PlaceholderLineData>>;
   noteFolder: string;
 }) {
   const draggedGhostElement = useAtomValue(draggedGhostElementAtom);
@@ -160,11 +154,6 @@ export function useToolbarEvents({
             setFloatingData,
             noteContainerRef,
           });
-        });
-        updatePlaceholderLineData({
-          editor,
-          noteContainerRef,
-          setPlaceholderLineData,
         });
       }),
       editor.registerCommand(
@@ -341,24 +330,6 @@ export function useToolbarEvents({
     setFloatingData,
     noteContainerRef,
     draggedGhostElement,
-    setPlaceholderLineData,
     noteFolder,
   ]);
-}
-
-/**
- * Custom hook to handle the "search:note" Wails event.
- * Toggles the search UI open/closed when the event is received for the current window.
- */
-export function useSearchNoteEvent(): [
-  boolean,
-  Dispatch<SetStateAction<boolean>>,
-] {
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-
-  useCurrentWindowWailsEvent(SEARCH_NOTE, () => {
-    setIsSearchOpen((prev) => !prev);
-  });
-
-  return [isSearchOpen, setIsSearchOpen];
 }

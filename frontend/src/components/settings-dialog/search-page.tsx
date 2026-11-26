@@ -15,7 +15,6 @@ export function SearchPage() {
     <SettingsRow
       title="Search Index"
       description="Regenerate the search index to manually update search results."
-      isFirst
     >
       <div>
         <Tooltip

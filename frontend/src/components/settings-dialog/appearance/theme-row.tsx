@@ -19,15 +19,11 @@ const THEMES = [
   },
 ] as const;
 
-export function ThemeRow({ isFirst = false }: { isFirst?: boolean }) {
+export function ThemeRow() {
   const { projectSettings, updateAppearance } = useProjectSettings();
 
   return (
-    <SettingsRow
-      title="Theme"
-      description="Customize your UI theme"
-      isFirst={isFirst}
-    >
+    <SettingsRow title="Theme" description="Customize your UI theme">
       <SettingImageGroup
         aria-label="Theme"
         values={THEMES.map((theme) => theme.value)}

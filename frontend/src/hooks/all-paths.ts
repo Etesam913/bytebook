@@ -5,14 +5,12 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { GetAllPaths } from '@bindings/services/filetreeservice';
-import { useWailsEvent, useWailsEvents } from './events';
+import { useRenameEvents, useWailsEvent } from './events';
 import {
   FILE_CREATE,
   FILE_DELETE,
-  FILE_RENAME,
   FOLDER_CREATE,
   FOLDER_DELETE,
-  FOLDER_RENAME,
 } from '@bindings/util/event-names';
 import { remapPathThroughRenames, type PathRename } from '@utils/path';
 import { requireBackendResponseData } from '@utils/query';
@@ -76,24 +74,12 @@ export function useAllPathsInvalidation() {
     });
   };
 
-  useWailsEvents(
-    [FOLDER_CREATE, FILE_CREATE, FOLDER_DELETE, FILE_DELETE],
-    invalidate
-  );
-  useWailsEvent(FOLDER_RENAME, (event) => {
-    const renames = event.data.map((item) => ({
-      oldPath: item.oldFolderPath,
-      newPath: item.newFolderPath,
-    }));
-    remapAllPathsCache({ queryClient, renames, isFolder: true });
-    invalidate();
-  });
-  useWailsEvent(FILE_RENAME, (event) => {
-    const renames = event.data.map((item) => ({
-      oldPath: item.oldFilePath,
-      newPath: item.newFilePath,
-    }));
-    remapAllPathsCache({ queryClient, renames, isFolder: false });
+  useWailsEvent(FOLDER_CREATE, invalidate);
+  useWailsEvent(FILE_CREATE, invalidate);
+  useWailsEvent(FOLDER_DELETE, invalidate);
+  useWailsEvent(FILE_DELETE, invalidate);
+  useRenameEvents(({ renames, isFolder }) => {
+    remapAllPathsCache({ queryClient, renames, isFolder });
     invalidate();
   });
 }

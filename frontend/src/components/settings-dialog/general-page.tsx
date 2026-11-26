@@ -6,7 +6,7 @@ import { ThemeRow } from './appearance/theme-row';
 export function GeneralPage() {
   return (
     <>
-      <ThemeRow isFirst />
+      <ThemeRow />
       <FontFamilyRow setting="ui" />
       <SidebarSectionsRow />
       <AccountRow />

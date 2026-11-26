@@ -8,7 +8,11 @@ import type { Key } from 'react-aria-components';
 import { ChevronDown } from '@/icons/chevron-down';
 import type { DropdownItem } from '@/types';
 import { cn } from '@utils/string-formatting';
-import { AppMenuPopover } from '@components/menu';
+import {
+  AppMenuPopover,
+  getMenuItemClasses,
+  MENU_LIST_CLASSES,
+} from '@components/menu';
 import { Tooltip } from '@components/tooltip';
 
 export function Dropdown<const Value extends string>({
@@ -78,19 +82,13 @@ export function Dropdown<const Value extends string>({
         )}
       </Button>
       <AppMenuPopover className="w-(--trigger-width)">
-        <ListBox className="flex flex-col overflow-y-auto overflow-x-hidden px-[0.28125rem] py-1.5 gap-0.5 outline-hidden text-sm">
+        <ListBox className={MENU_LIST_CLASSES}>
           {items.map((item) => (
             <ListBoxItem
               key={item.value}
               id={item.value}
               textValue={item.value}
-              className={({ isFocused, isSelected }) =>
-                cn(
-                  'outline-hidden focus-visible:ring-0 rounded-lg w-full px-2.5 py-0.5 text-left whitespace-nowrap text-nowrap text-ellipsis overflow-hidden flex cursor-default',
-                  isFocused && 'bg-(--accent-color) text-white',
-                  !isFocused && isSelected && 'bg-zinc-150 dark:bg-zinc-600'
-                )
-              }
+              className={(state) => cn(getMenuItemClasses(state), 'px-2.5')}
             >
               {item.label}
             </ListBoxItem>

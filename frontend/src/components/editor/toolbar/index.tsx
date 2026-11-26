@@ -12,7 +12,9 @@ import {
 import { createPortal } from 'react-dom';
 import { isFullscreenAtom, isFileMaximizedAtom } from '@/atoms';
 import { isToolbarDisabledAtom } from '../atoms';
+import { SEARCH_NOTE } from '@bindings/util/event-names';
 import { useAttachmentsMutation } from '@hooks/attachments';
+import { useCurrentWindowWailsEvent } from '@hooks/events';
 import { useNoteWriteEvent } from '@hooks/note-write';
 import { useCreateTableDialog } from '@hooks/table-dialog';
 import type { EditorBlockTypes, FloatingDataType, Frontmatter } from '@/types';
@@ -21,11 +23,7 @@ import { cn } from '@utils/string-formatting';
 import { MaximizeNoteButton } from '@components/buttons/maximize-note';
 import { ToolbarButtons } from '@components/buttons/toolbar';
 import { Dropdown } from '@components/dropdown';
-import {
-  useApplyNoteMarkdown,
-  useSearchNoteEvent,
-  useToolbarEvents,
-} from '../hooks/toolbar';
+import { useApplyNoteMarkdown, useToolbarEvents } from '../hooks/toolbar';
 import { useRefState } from '../hooks/ref-state';
 import { FloatingMenuPlugin } from '../plugins/floating-menu';
 import {
@@ -33,7 +31,6 @@ import {
   changeSelectedBlocksType,
 } from '../utils/toolbar/toolbar';
 import { SettingsDropdown } from './settings-dropdown';
-import type { PlaceholderLineData } from '../types';
 import { NoteFindPanel } from './note-find-panel/index';
 import { useToggleSidebarEvent } from '@hooks/file-maximize';
 
@@ -47,7 +44,6 @@ export function Toolbar({
   animationControls,
   frontmatter,
   setFrontmatter,
-  setPlaceholderLineData,
 }: {
   filePath: FilePath;
   markdown: string;
@@ -58,7 +54,6 @@ export function Toolbar({
   overflowContainerRef: RefObject<HTMLDivElement | null>;
   frontmatter: Frontmatter;
   setFrontmatter: Dispatch<SetStateAction<Frontmatter>>;
-  setPlaceholderLineData: Dispatch<SetStateAction<PlaceholderLineData>>;
 }) {
   const [editor] = useLexicalComposerContext();
   const [disabled, setDisabled] = useAtom(isToolbarDisabledAtom);
@@ -81,7 +76,10 @@ export function Toolbar({
 
   const openCreateTableDialog = useCreateTableDialog();
 
-  const [isSearchOpen, setIsSearchOpen] = useSearchNoteEvent();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  useCurrentWindowWailsEvent(SEARCH_NOTE, () => {
+    setIsSearchOpen((prev) => !prev);
+  });
   const noteContainerElement = useRefState(noteContainerRef);
 
   useApplyNoteMarkdown({
@@ -111,7 +109,6 @@ export function Toolbar({
     setIsNodeSelection,
     setFloatingData,
     noteContainerRef,
-    setPlaceholderLineData,
     noteFolder: filePath.folder,
   });
 
@@ -128,7 +125,7 @@ export function Toolbar({
           <ToolbarButtons
             canUndo={canUndo}
             canRedo={canRedo}
-            shouldShowLinkAction
+            variant="floating"
             disabled={disabled}
             isNodeSelection={isNodeSelection}
             currentBlockType={currentBlockType}
@@ -183,7 +180,7 @@ export function Toolbar({
           setCurrentBlockType={setCurrentBlockType}
           currentSelectionFormat={currentSelectionFormat}
           setCurrentSelectionFormat={setCurrentSelectionFormat}
-          shouldShowUndoRedo
+          variant="toolbar"
         />
         <SettingsDropdown filePath={filePath} frontmatter={frontmatter} />
       </nav>

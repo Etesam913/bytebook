@@ -52,6 +52,14 @@ func latestFileWrites(events []util.FileWriteEventData) []util.FileWriteEventDat
 	return result
 }
 
+// emit appends an event carrying the deduped items, or nothing when there are none.
+func emit[T comparable](events []*application.CustomEvent, name string, items []T) []*application.CustomEvent {
+	if len(items) == 0 {
+		return events
+	}
+	return append(events, &application.CustomEvent{Name: name, Data: uniqueEvents(items)})
+}
+
 func (batch watcherBatch) events() []*application.CustomEvent {
 	oldFiles, newFiles := util.Set[string]{}, util.Set[string]{}
 	oldFolders, newFolders := util.Set[string]{}, util.Set[string]{}
@@ -70,24 +78,12 @@ func (batch watcherBatch) events() []*application.CustomEvent {
 
 	// Preserve the frontend's structural-event order, with content updates last.
 	events := []*application.CustomEvent{}
-	if len(batch.folderRenames) > 0 {
-		events = append(events, &application.CustomEvent{Name: util.EventFolderRename, Data: uniqueEvents(batch.folderRenames)})
-	}
-	if len(batch.fileRenames) > 0 {
-		events = append(events, &application.CustomEvent{Name: util.EventFileRename, Data: uniqueEvents(batch.fileRenames)})
-	}
-	if len(batch.folderDeletes) > 0 {
-		events = append(events, &application.CustomEvent{Name: util.EventFolderDelete, Data: uniqueEvents(batch.folderDeletes)})
-	}
-	if len(batch.fileDeletes) > 0 {
-		events = append(events, &application.CustomEvent{Name: util.EventFileDelete, Data: uniqueEvents(batch.fileDeletes)})
-	}
-	if len(batch.folderCreates) > 0 {
-		events = append(events, &application.CustomEvent{Name: util.EventFolderCreate, Data: uniqueEvents(batch.folderCreates)})
-	}
-	if len(batch.fileCreates) > 0 {
-		events = append(events, &application.CustomEvent{Name: util.EventFileCreate, Data: uniqueEvents(batch.fileCreates)})
-	}
+	events = emit(events, util.EventFolderRename, batch.folderRenames)
+	events = emit(events, util.EventFileRename, batch.fileRenames)
+	events = emit(events, util.EventFolderDelete, batch.folderDeletes)
+	events = emit(events, util.EventFileDelete, batch.fileDeletes)
+	events = emit(events, util.EventFolderCreate, batch.folderCreates)
+	events = emit(events, util.EventFileCreate, batch.fileCreates)
 	if len(batch.fileWrites) > 0 {
 		events = append(events, &application.CustomEvent{Name: util.EventFileWrite, Data: latestFileWrites(batch.fileWrites)})
 	}

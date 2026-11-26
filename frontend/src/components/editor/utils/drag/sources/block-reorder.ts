@@ -16,7 +16,8 @@ export const blockReorder = {
 
   drop(event: DragEvent, ctx: DragContext): boolean {
     if (!ctx.isEditorContentDragging) return false;
-    const { editor, noteContainer, setDraggableBlockElement } = ctx;
+    const { editor, noteContainerRef, setDraggableBlockElement } = ctx;
+    const noteContainer = noteContainerRef?.current;
     const { target, dataTransfer, pageY } = event;
     if (!target || !isHTMLElement(target) || !noteContainer) return false;
 

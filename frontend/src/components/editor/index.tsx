@@ -17,17 +17,15 @@ import { TablePlugin } from '@lexical/react/LexicalTablePlugin';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { useDebouncedCallback } from '@hooks/debounce';
-import {
-  draggableBlockElementAtom,
-  draggedGhostElementAtom,
-  noteContainerRefAtom,
-} from './atoms';
-import { isFileMaximizedAtom } from '@/atoms';
+import { draggableBlockElementAtom, noteContainerRefAtom } from './atoms';
+import { draggedGhostElementAtom, isFileMaximizedAtom } from '@/atoms';
 import type { FloatingDataType, Frontmatter } from '@/types';
 import { isTableOfContentsVisible } from '@utils/project-settings';
 import { cn } from '@utils/string-formatting';
 import { BottomBar } from './bottom-bar';
 import { createNoteComposer } from './editor-config';
+import { CONTENT_EDITABLE_ID } from './utils/drag/constants';
+import { CLOSED_FLOATING_DATA } from './utils/toolbar/toolbar';
 import { NoteTitle } from './note-title';
 import { AutosaveFlush } from './plugins/autosave-flush';
 import { CodePlugin } from './plugins/code';
@@ -52,7 +50,6 @@ import { noteHandleChange } from './utils/note-commands.ts';
 import { useAutoScrollDuringDrag } from '@hooks/draggable';
 import { useNoteIntersectionObserver } from './hooks/intersection-observer';
 import { FilePath } from '@utils/path';
-import type { PlaceholderLineData } from './types';
 import { TableHoverActionsPlugin } from './plugins/table/table-hover-actions';
 import { TableActionMenuPlugin } from './plugins/table/table-actions-menu';
 
@@ -118,19 +115,8 @@ function LoadedNotesEditor({
   const overflowContainerRef = useRef<HTMLDivElement | null>(null);
   useAutoScrollDuringDrag(overflowContainerRef, { threshold: 80, speed: 20 });
   const setDraggableBlockElement = useSetAtom(draggableBlockElementAtom);
-  const [floatingData, setFloatingData] = useState<FloatingDataType>({
-    isOpen: false,
-    left: 0,
-    top: 0,
-    type: null,
-    previousSelection: null,
-  });
-  const [placeholderLineData, setPlaceholderLineData] =
-    useState<PlaceholderLineData>({
-      show: false,
-      position: { top: 0, left: 0 },
-      parentKey: null,
-    });
+  const [floatingData, setFloatingData] =
+    useState<FloatingDataType>(CLOSED_FLOATING_DATA);
 
   const folder = filePath.folder;
   useEffect(() => {
@@ -152,7 +138,6 @@ function LoadedNotesEditor({
           setFloatingData={setFloatingData}
           frontmatter={frontmatter}
           setFrontmatter={setFrontmatter}
-          setPlaceholderLineData={setPlaceholderLineData}
         />
         <div
           ref={overflowContainerRef}
@@ -186,11 +171,7 @@ function LoadedNotesEditor({
               <NoteTitle filePath={filePath} />
               <ComponentPickerMenuPlugin folder={folder} />
               <FilePickerMenuPlugin />
-              <EmptyLinePlaceholderPlugin
-                noteContainerRef={noteContainerRef}
-                placeholderLineData={placeholderLineData}
-                setPlaceholderLineData={setPlaceholderLineData}
-              />
+              <EmptyLinePlaceholderPlugin noteContainerRef={noteContainerRef} />
               <HorizontalRulePlugin />
               <TableOfContentsPlugin
                 isVisible={isTableOfContentsVisible({
@@ -211,7 +192,7 @@ function LoadedNotesEditor({
                         }
                         setDraggableBlockElement(null);
                       }}
-                      id="content-editable-editor"
+                      id={CONTENT_EDITABLE_ID}
                       className="editor-content min-h-full"
                       spellCheck
                       autoCorrect="on"

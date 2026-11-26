@@ -12,6 +12,7 @@ import {
   type LexicalEditor,
   type LexicalNode,
 } from 'lexical';
+import { CONTENT_EDITABLE_ID } from './drag/constants';
 import { parseDraggedFile } from './drag/parse-dragged-file';
 import type { FilePayload } from '../nodes/file';
 import { $createLinkNode } from '@lexical/link';
@@ -144,7 +145,7 @@ export function overrideUpDownKeyCommand(
     $setSelection(newNodeSelection);
     // The code-block has its own focus so we have to blur it
     if (node.getType() === 'code-block') {
-      document.getElementById('content-editable-editor')?.focus();
+      document.getElementById(CONTENT_EDITABLE_ID)?.focus();
     }
     event.preventDefault();
   }
@@ -154,7 +155,7 @@ export function overrideUpDownKeyCommand(
     if (nodeToSelect) {
       // The code-block has its own focus so we have to blur it
       if (node.getType() === 'code-block') {
-        document.getElementById('content-editable-editor')?.focus();
+        document.getElementById(CONTENT_EDITABLE_ID)?.focus();
       }
       nodeToSelect.selectEnd();
     }

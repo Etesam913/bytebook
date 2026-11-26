@@ -1,5 +1,7 @@
 import { Events as WailsEvents, Window } from '@wailsio/runtime';
 import { useEffect, useRef } from 'react';
+import { FILE_RENAME, FOLDER_RENAME } from '@bindings/util/event-names';
+import type { PathRename } from '@utils/path';
 
 /** Helper to do something when a wails event is emitted from the backend */
 export function useWailsEvent<E extends WailsEvents.WailsEventName>(
@@ -24,25 +26,28 @@ export function useWailsEvent<E extends WailsEvents.WailsEventName>(
   }, [eventName]);
 }
 
-/** Runs one callback for several Wails events, ignoring each event's payload. */
-export function useWailsEvents(
-  eventNames: readonly WailsEvents.WailsEventName[],
-  callback: () => void
+// Reports folder and file renames in one shape. Paths are slashless, as sent by the watcher.
+export function useRenameEvents(
+  callback: (event: { renames: PathRename[]; isFolder: boolean }) => void
 ) {
-  const callbackRef = useRef(callback);
-
-  useEffect(() => {
-    callbackRef.current = callback;
-  });
-
-  // Keyed by names so an inline array literal does not re-register listeners every render.
-  const namesKey = eventNames.join('|');
-  useEffect(() => {
-    const unsubscribers = namesKey
-      .split('|')
-      .map((name) => WailsEvents.On(name, () => callbackRef.current()));
-    return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
-  }, [namesKey]);
+  useWailsEvent(FOLDER_RENAME, (event) =>
+    callback({
+      renames: event.data.map((item) => ({
+        oldPath: item.oldFolderPath,
+        newPath: item.newFolderPath,
+      })),
+      isFolder: true,
+    })
+  );
+  useWailsEvent(FILE_RENAME, (event) =>
+    callback({
+      renames: event.data.map((item) => ({
+        oldPath: item.oldFilePath,
+        newPath: item.newFilePath,
+      })),
+      isFolder: false,
+    })
+  );
 }
 
 /** Like useWailsEvent, but the callback only runs for events emitted by this window. */

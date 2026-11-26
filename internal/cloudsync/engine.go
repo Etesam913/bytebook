@@ -540,6 +540,11 @@ func (h *tokenHolder) set(token string, expiry time.Time) {
 func (h *tokenHolder) expired() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	return h.expiredLocked()
+}
+
+// expiredLocked treats a token within TOKEN_MARGIN of its expiry as expired. Callers hold mu.
+func (h *tokenHolder) expiredLocked() bool {
 	return time.Until(h.expiry) < TOKEN_MARGIN
 }
 
@@ -548,7 +553,7 @@ func (h *tokenHolder) expired() bool {
 func (h *tokenHolder) Token() (*oauth2.Token, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if time.Until(h.expiry) < TOKEN_MARGIN {
+	if h.expiredLocked() {
 		if !h.asked {
 			h.asked = true
 			go h.onExpired()

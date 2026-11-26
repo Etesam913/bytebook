@@ -6,7 +6,11 @@ import {
   type ReactNode,
   useRef,
 } from 'react';
+import { motion } from 'motion/react';
 import { Components, Virtuoso } from 'react-virtuoso';
+import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
+import { Loader } from '@/icons/loader';
+import { ErrorText } from '@components/error-text';
 import { sidebarSelectionAtom } from '@/atoms';
 import { useInteractOutside } from 'react-aria/useInteractOutside';
 import { cn } from '@utils/string-formatting';
@@ -97,9 +101,7 @@ function VirtualSidebarList<T>({
 
 export function SidebarList<T>({
   isLoading,
-  loadingElement,
-  isError,
-  errorElement,
+  errorState,
   data,
   emptyElement,
   ...props
@@ -107,15 +109,37 @@ export function SidebarList<T>({
   data: T[] | null;
   emptyElement?: ReactNode;
   isLoading?: boolean;
-  loadingElement?: ReactNode;
-  isError?: boolean;
-  errorElement?: ReactNode;
+  errorState?: { isError: boolean; message: string; onRetry: () => void };
 }) {
   const scrollContainerRef = useRef<HTMLElement | null>(null);
   useAutoScrollDuringDrag(scrollContainerRef, { threshold: 60, speed: 20 });
 
-  if (isError) return errorElement;
-  if (isLoading) return loadingElement;
+  if (errorState?.isError) {
+    return (
+      <ErrorText
+        message={errorState.message}
+        onRetry={errorState.onRetry}
+        icon={
+          <ArrowRotateAnticlockwise
+            className="will-change-transform"
+            width="0.75rem"
+            height="0.75rem"
+          />
+        }
+      />
+    );
+  }
+  if (isLoading) {
+    return (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.35 }}
+      >
+        <Loader width="1.25rem" height="1.25rem" className="mx-auto my-3" />
+      </motion.div>
+    );
+  }
   if (!data || data.length === 0) return <div>{emptyElement}</div>;
 
   return (

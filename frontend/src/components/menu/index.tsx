@@ -5,23 +5,34 @@ import {
   MenuItem,
   type MenuItemProps,
   type MenuProps,
-  MenuTrigger,
-  type MenuTriggerProps,
   Popover,
   type PopoverProps,
 } from 'react-aria-components/Menu';
 import { cn } from '@utils/string-formatting';
+
+// Shared with Dropdown, whose ListBox mirrors the menu's look.
+export const MENU_LIST_CLASSES =
+  'flex flex-col overflow-y-auto overflow-x-hidden px-[0.28125rem] py-1.5 gap-0.5 outline-hidden text-sm';
+
+export function getMenuItemClasses({
+  isFocused,
+  isSelected,
+}: {
+  isFocused: boolean;
+  isSelected: boolean;
+}) {
+  return cn(
+    'outline-hidden focus-visible:ring-0 rounded-lg w-full px-2 py-0.5 text-left whitespace-nowrap text-nowrap text-ellipsis overflow-hidden flex cursor-default',
+    isFocused && 'bg-(--accent-color) text-white',
+    !isFocused && isSelected && 'bg-zinc-150 dark:bg-zinc-600'
+  );
+}
 
 const SPRING_TRANSITION = {
   type: 'spring',
   damping: 22,
   stiffness: 200,
 } as const;
-
-/** Wrapper around React Aria's `MenuTrigger` that manages open/close state for an `AppMenuPopover`. */
-export function AppMenuTrigger(props: MenuTriggerProps) {
-  return <MenuTrigger {...props} />;
-}
 
 /** Animated popover container for menu content, opened with a spring height animation. */
 export function AppMenuPopover({
@@ -63,15 +74,7 @@ export function AppMenu<T extends object>({
   className,
   ...props
 }: MenuProps<T>) {
-  return (
-    <Menu
-      {...props}
-      className={cn(
-        'flex flex-col overflow-y-auto overflow-x-hidden px-[0.28125rem] py-1.5 gap-0.5 outline-hidden text-sm',
-        className
-      )}
-    />
-  );
+  return <Menu {...props} className={cn(MENU_LIST_CLASSES, className)} />;
 }
 
 /** A single menu option with focus and selection styling. */
@@ -82,11 +85,9 @@ export function AppMenuItem({
   return (
     <MenuItem
       {...props}
-      className={({ isFocused, isSelected }) =>
+      className={(state) =>
         cn(
-          'outline-hidden focus-visible:ring-0 rounded-lg w-full px-2 py-0.5 text-left whitespace-nowrap text-nowrap text-ellipsis overflow-hidden flex cursor-default',
-          isFocused && 'bg-(--accent-color) text-white',
-          !isFocused && isSelected && 'bg-zinc-150 dark:bg-zinc-600',
+          getMenuItemClasses(state),
           typeof className === 'string' ? className : undefined
         )
       }

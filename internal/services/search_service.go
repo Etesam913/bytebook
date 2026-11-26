@@ -111,8 +111,7 @@ func (s *SearchService) GetPathsFromSearchQuery(searchQuery string) config.Backe
 	request.Score = "none"
 	request.SortBy([]string{"_id"})
 	if sortOption != nil {
-		fields, _ := sortOption.ToBleveSortFields()
-		request.SortBy(fields)
+		request.SortBy(sortOption.ToBleveSortFields())
 	}
 	request.Size = TREE_FILTER_MAX_RESULTS
 
@@ -144,20 +143,20 @@ func (s *SearchService) GetPathsFromSearchQuery(searchQuery string) config.Backe
 }
 
 // GetAllSavedSearches returns all saved searches for the project
-func (s *SearchService) GetAllSavedSearches() (config.BackendResponseWithData[[]search.SavedSearch], error) {
+func (s *SearchService) GetAllSavedSearches() config.BackendResponseWithData[[]search.SavedSearch] {
 	searches, err := search.GetAllSavedSearches(s.ProjectPath)
 	if err != nil {
 		return config.BackendResponseWithData[[]search.SavedSearch]{
 			Success: false,
 			Message: userFacingError(err, "Could not load saved searches"),
 			Data:    []search.SavedSearch{},
-		}, nil
+		}
 	}
 
 	return config.BackendResponseWithData[[]search.SavedSearch]{
 		Success: true,
 		Data:    searches,
-	}, nil
+	}
 }
 
 // AddSavedSearch adds a new saved search to the project

@@ -331,7 +331,7 @@ func (fw *FileWatcher) processEvent(event fsnotify.Event) {
 	isDir := fw.isDirectoryEvent(event)
 
 	fileName := filepath.Base(event.Name)
-	// Skip hidden files unless they are file sidecars handled below.
+	// Skip hidden files. Sidecars pass this check but are dropped just below.
 	if shouldIgnoreFile(fileName) {
 		return
 	}

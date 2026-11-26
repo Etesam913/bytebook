@@ -150,11 +150,8 @@ export const searchQueries = {
         const data = await requireBackendResponseData(
           FullTextSearch(query, limit, includeFolders)
         );
-        const results = mapFullTextSearchResults(data.results);
         return {
-          results: includeFolders
-            ? results
-            : results.filter((result) => result.type !== 'folder'),
+          results: mapFullTextSearchResults(data.results),
           hasMore: data.hasMore,
         };
       },

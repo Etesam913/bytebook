@@ -9,17 +9,17 @@ import {
   $insertNodes,
   COMMAND_PRIORITY_NORMAL,
   LexicalEditor,
-  type TextNode,
 } from 'lexical';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { mostRecentItemsAtom } from '@/atoms';
 import { WAILS_URL } from '@utils/general';
 import {
+  createTypeaheadSelectHandler,
   TypeaheadOption,
   FilePickerMenuItem,
-  type FilePickerMenuItemData,
 } from '@components/editor/plugins/typeahead-option';
+import type { FilePath } from '@utils/path';
 import { $createLinkNode } from '@lexical/link';
 import { INSERT_FILES_COMMAND } from './file';
 import { RenderNoteIcon } from '@/icons/render-note-icon';
@@ -32,7 +32,7 @@ import { useFileSearchQuery, type FileSearchResult } from '@hooks/search';
 import { useFilePathFromRoute } from '@hooks/routes';
 
 type FilePickerOption = {
-  item: Extract<FilePickerMenuItemData, { kind: 'file' }>;
+  filePath: FilePath;
   searchResult: FileSearchResult | null;
   dropdownOption: TypeaheadOption;
 };
@@ -78,48 +78,31 @@ export function FilePickerMenuPlugin() {
           recent: mostRecentItems,
           currentPath: currentFilePath?.fullPath,
           allPaths,
-        }).flatMap((recentItem): FilePickerOption[] => {
-          return [
-            buildFilePickerOption({
-              item: { kind: 'file', filePath: recentItem },
-              searchResult: null,
-              editor,
-              insertLink,
-            }),
-          ];
-        })
+        }).map((filePath) =>
+          buildFilePickerOption({
+            filePath,
+            searchResult: null,
+            editor,
+            insertLink,
+          })
+        )
       : excludeCurrentFile(
           searchPage?.results ?? [],
           currentFilePath?.fullPath
-        ).flatMap((result): FilePickerOption[] => {
-          return [
-            buildFilePickerOption({
-              item: { kind: 'file', filePath: result.filePath },
-              searchResult: result,
-              editor,
-              insertLink,
-            }),
-          ];
-        });
-
-  const onSelectOption = (
-    selectedOption: TypeaheadOption,
-    nodeToRemove: TextNode | null,
-    closeMenu: () => void,
-    matchingString: string
-  ) => {
-    editor.update(() => {
-      nodeToRemove?.remove();
-      selectedOption.onSelect(matchingString);
-      closeMenu();
-    });
-  };
+        ).map((result) =>
+          buildFilePickerOption({
+            filePath: result.filePath,
+            searchResult: result,
+            editor,
+            insertLink,
+          })
+        );
 
   return (
     <LexicalTypeaheadMenuPlugin
       onQueryChange={setSearchQuery}
       commandPriority={COMMAND_PRIORITY_NORMAL}
-      onSelectOption={onSelectOption}
+      onSelectOption={createTypeaheadSelectHandler(editor)}
       triggerFn={checkForTriggerMatch}
       options={options.map((option) => option.dropdownOption)}
       menuRenderFn={(
@@ -179,7 +162,7 @@ export function FilePickerMenuPlugin() {
                   onClick={() => selectOptionAndCleanUp(option.dropdownOption)}
                   onMouseEnter={() => setHighlightedIndex(i)}
                   option={option.dropdownOption}
-                  item={option.item}
+                  filePath={option.filePath}
                   highlightHtml={highlightHtml}
                 />
               );
@@ -193,30 +176,26 @@ export function FilePickerMenuPlugin() {
 }
 
 function buildFilePickerOption({
-  item,
+  filePath,
   searchResult,
   editor,
   insertLink,
 }: {
-  item: Extract<FilePickerMenuItemData, { kind: 'file' }>;
+  filePath: FilePath;
   searchResult: FileSearchResult | null;
   editor: LexicalEditor;
   insertLink: (text: string, url: string) => void;
 }): FilePickerOption {
-  const label = item.filePath.fullPath;
+  const { fullPath } = filePath;
 
   return {
-    item,
+    filePath,
     searchResult,
-    dropdownOption: new TypeaheadOption(label, {
-      icon: <RenderNoteIcon filePath={item.filePath} size="sm" />,
+    dropdownOption: new TypeaheadOption(fullPath, {
+      icon: <RenderNoteIcon filePath={filePath} size="sm" />,
       onSelect: () => {
-        const fullPath = item.filePath.fullPath;
-        if (item.filePath.extension === 'md') {
-          insertLink(
-            item.filePath.fullPath,
-            `${WAILS_URL}${item.filePath.encodedFileUrl}`
-          );
+        if (filePath.extension === 'md') {
+          insertLink(fullPath, `${WAILS_URL}${filePath.encodedFileUrl}`);
         } else {
           editor.dispatchCommand(INSERT_FILES_COMMAND, [
             {

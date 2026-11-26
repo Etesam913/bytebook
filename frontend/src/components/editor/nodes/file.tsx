@@ -51,14 +51,13 @@ export class FileNode extends DecoratorNode<JSX.Element> {
   }
 
   static clone(node: FileNode): FileNode {
-    const clone = new FileNode({
+    return new FileNode({
       src: node.__src,
       alt: node.__alt,
       dimensions: node.__dimensions,
+      elementType: node.__elementType,
       key: node.__key,
     });
-    clone.__elementType = node.__elementType;
-    return clone;
   }
 
   static importJSON(serializedNode: SerializedFileNode): FileNode {
@@ -97,11 +96,13 @@ export class FileNode extends DecoratorNode<JSX.Element> {
     src,
     alt,
     dimensions,
+    elementType = 'unknown',
     key,
   }: {
     src: string;
     alt: string;
     dimensions?: FileDimensions | undefined;
+    elementType?: FileType;
     key?: NodeKey | undefined;
   }) {
     super(key);
@@ -112,7 +113,7 @@ export class FileNode extends DecoratorNode<JSX.Element> {
     } else {
       this.__dimensions = DEFAULT_DIMENSIONS;
     }
-    this.__elementType = 'unknown';
+    this.__elementType = elementType;
   }
 
   exportJSON(): SerializedFileNode {

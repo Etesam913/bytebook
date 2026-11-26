@@ -8,7 +8,6 @@ import {
 import { useShowWhenInViewport } from '@hooks/observers';
 import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 import type { MotionValue } from 'motion/react';
-import { draggedGhostElementAtom } from '@components/editor/atoms';
 import { FileError } from '../error';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
@@ -21,7 +20,7 @@ import {
 import { FilePlaceholder } from '../placeholder';
 import { createFilePath } from '@utils/path';
 import { SelectionHighlight } from '@components/selection-highlight';
-import { contextMenuDataAtom } from '@/atoms';
+import { contextMenuDataAtom, draggedGhostElementAtom } from '@/atoms';
 import { removeDecoratorNode } from '@utils/commands';
 import { Link } from '@/icons/link';
 import { Trash } from '@/icons/trash';
@@ -31,6 +30,7 @@ import { $isFileNode } from '@components/editor/nodes/file';
 import { Browser } from '@wailsio/runtime';
 import { navigate } from 'wouter/use-browser-location';
 import {
+  ICON_PROPS,
   MenuItemLabel,
   useContextMenuItems,
 } from '@components/context-menu/items';
@@ -240,9 +240,7 @@ function useMediaContextMenu({
         {
           value: 'full-width',
           label: (
-            <MenuItemLabel
-              icon={<Maximize height="1.0625rem" width="1.0625rem" />}
-            >
+            <MenuItemLabel icon={<Maximize {...ICON_PROPS} />}>
               Full width
             </MenuItemLabel>
           ),
@@ -288,7 +286,7 @@ function useMediaContextMenu({
         {
           value: 'go-to-file',
           label: (
-            <MenuItemLabel icon={<Link height="1.0625rem" width="1.0625rem" />}>
+            <MenuItemLabel icon={<Link {...ICON_PROPS} />}>
               Go to file
             </MenuItemLabel>
           ),
@@ -303,9 +301,7 @@ function useMediaContextMenu({
         {
           value: 'delete',
           label: (
-            <MenuItemLabel
-              icon={<Trash height="1.0625rem" width="1.0625rem" />}
-            >
+            <MenuItemLabel icon={<Trash {...ICON_PROPS} />}>
               Delete
             </MenuItemLabel>
           ),

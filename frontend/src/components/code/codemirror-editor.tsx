@@ -8,16 +8,19 @@ import { EditorSelection, Prec, type Extension } from '@codemirror/state';
 import { useDebouncedCallback } from '@hooks/debounce';
 import { getCodemirrorKeymap } from '@utils/codemirror';
 import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
-import type {
-  CodeBlockDocumentProps,
-  CodeBlockIdentityProps,
-  CodeBlockShellProps,
-  CodeMirrorRef,
-} from './types';
+import type { CodeMirrorRef, CodeMirrorViewState } from './types';
 import { cn } from '@utils/string-formatting';
 import type { Languages } from '@/types';
 import { useNodeInNodeSelection } from '@hooks/lexical';
-import { useEffect, useState, type WheelEvent } from 'react';
+import {
+  useEffect,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  type WheelEvent,
+} from 'react';
+import type { LexicalEditor } from 'lexical';
 import { languageDisplayConfig } from './language-config';
 import {
   getLoadedLanguageExtension,
@@ -34,24 +37,28 @@ function loadVimExtension(): Promise<Extension> {
 }
 
 export function CodeMirrorEditor({
-  identity,
-  editorDocument,
-  shell,
+  nodeKey,
+  language,
+  code,
+  setCode,
+  lexicalEditor,
+  codeMirrorInstance,
+  setCodeMirrorInstance,
+  isExpanded,
+  isCreatedNow,
+  pendingCodeMirrorViewStateRef,
 }: {
-  identity: CodeBlockIdentityProps;
-  editorDocument: CodeBlockDocumentProps;
-  shell: CodeBlockShellProps;
+  nodeKey: string;
+  language: Languages;
+  code: string;
+  setCode: (code: string) => void;
+  lexicalEditor: LexicalEditor;
+  codeMirrorInstance: CodeMirrorRef;
+  setCodeMirrorInstance: Dispatch<SetStateAction<CodeMirrorRef>>;
+  isExpanded: boolean;
+  isCreatedNow: boolean;
+  pendingCodeMirrorViewStateRef: RefObject<CodeMirrorViewState | null>;
 }) {
-  const { nodeKey, language } = identity;
-  const { code, setCode } = editorDocument;
-  const {
-    lexicalEditor,
-    codeMirrorInstance,
-    setCodeMirrorInstance,
-    isExpanded,
-    isCreatedNow,
-    pendingCodeMirrorViewStateRef,
-  } = shell;
   const isDarkModeOn = useAtomValue(isDarkModeOnAtom);
 
   const debouncedSetCode = useDebouncedCallback(setCode, 300);
@@ -198,9 +205,6 @@ export function CodeMirrorEditor({
           tooltips({
             parent: document.body,
           }),
-          // tooltips({
-          //   parent: document.getElementById('code-dialog') ?? document.body,
-          // }),
           EditorView.editable.of(isInNodeSelection),
           ...(codeBlockLineWrapping ? [EditorView.lineWrapping] : []),
           ...(codeBlockVimMode && vimExtension ? [vimExtension] : []),

@@ -14,7 +14,7 @@ import {
   useMotionTemplate,
   useMotionValue,
 } from 'motion/react';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { getDefaultButtonVariants } from '@/animations';
 import {
@@ -55,26 +55,20 @@ const SIDEBAR_ACCORDIONS = {
 export type FlexWeightMVs = Record<SidebarPanelKey, MotionValue<number>>;
 
 function loadStoredWeights(): SidebarFlexWeights {
-  try {
-    const raw = localStorage.getItem('sidebarFlexWeights');
-    if (!raw) return { ...DEFAULT_SIDEBAR_FLEX_WEIGHTS };
-    const parsed = readStoredJson('sidebarFlexWeights');
-    if (!isRecord(parsed)) return { ...DEFAULT_SIDEBAR_FLEX_WEIGHTS };
-    const result = { ...DEFAULT_SIDEBAR_FLEX_WEIGHTS };
-    for (const key of SIDEBAR_PANEL_KEYS) {
-      const val = parsed[key];
-      if (
-        typeof val === 'number' &&
-        Number.isFinite(val) &&
-        val >= MIN_FLEX_WEIGHT
-      ) {
-        result[key] = val;
-      }
+  const result = { ...DEFAULT_SIDEBAR_FLEX_WEIGHTS };
+  const parsed = readStoredJson('sidebarFlexWeights');
+  if (!isRecord(parsed)) return result;
+  for (const key of SIDEBAR_PANEL_KEYS) {
+    const val = parsed[key];
+    if (
+      typeof val === 'number' &&
+      Number.isFinite(val) &&
+      val >= MIN_FLEX_WEIGHT
+    ) {
+      result[key] = val;
     }
-    return result;
-  } catch {
-    return { ...DEFAULT_SIDEBAR_FLEX_WEIGHTS };
   }
+  return result;
 }
 
 export function FileSidebar() {
@@ -90,8 +84,7 @@ export function FileSidebar() {
   const panelContainerRef = useRef<HTMLElement | null>(null);
   const scaledWidth = useMotionTemplate`calc(${width}px * var(--ui-scale))`;
 
-  const openState = useAtomValue(fileSidebarOpenStateAtom);
-  const setOpenState = useSetAtom(fileSidebarOpenStateAtom);
+  const [openState, setOpenState] = useAtom(fileSidebarOpenStateAtom);
   const setIsFileMaximized = useSetAtom(isFileMaximizedAtom);
   const { mutate: updateSettings, isPending } =
     useUpdateProjectSettingsMutation();

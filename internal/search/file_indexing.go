@@ -37,22 +37,20 @@ func IndexFolderTree(projectPath, folder string, bleveIndex bleve.Index) error {
 }
 
 func indexFolderTree(projectPath, folder string, bleveIndex bleve.Index, batchSize int) error {
-	batch := bleveIndex.NewBatch()
-	if err := IndexFolderTreeToBatch(projectPath, folder, bleveIndex, batch, batchSize); err != nil {
-		return err
-	}
-	if err := flushBatch(bleveIndex, batch); err != nil {
-		return fmt.Errorf("flush final indexing batch: %w", err)
-	}
-	return nil
+	return indexFiles(projectPath, bleveIndex, util.WORKER_COUNT, batchSize, discoverFolderTree(projectPath, folder))
 }
 
 // IndexFolderTreeToBatch queues a subtree in batch, flushing full batches as needed.
 // The caller owns the remaining batch, including when indexing fails.
 func IndexFolderTreeToBatch(projectPath, folder string, bleveIndex bleve.Index, batch *bleve.Batch, batchSize int) error {
-	return indexFilesToBatch(projectPath, bleveIndex, batch, util.WORKER_COUNT, batchSize, func(ctx context.Context, jobs chan<- documentJob) error {
+	return indexFilesToBatch(projectPath, bleveIndex, batch, util.WORKER_COUNT, batchSize, discoverFolderTree(projectPath, folder))
+}
+
+// discoverFolderTree returns the job discovery for a notes-relative subtree.
+func discoverFolderTree(projectPath, folder string) func(context.Context, chan<- documentJob) error {
+	return func(ctx context.Context, jobs chan<- documentJob) error {
 		return populateJobs(ctx, projectPath, filepath.Join(projectPath, "notes", folder), jobs)
-	})
+	}
 }
 
 // IndexDiscoveredFiles upserts already-discovered files using bounded worker concurrency.
@@ -128,14 +126,10 @@ func indexFilesToBatch(projectPath string, bleveIndex bleve.Index, batch *bleve.
 		return nil
 	})
 	group.Go(func() error {
-		_, err := addResultsToIndex(ctx, bleveIndex, batch, results, batchSize)
-		if err != nil {
+		if err := addResultsToIndex(ctx, bleveIndex, batch, results, batchSize); err != nil {
 			return err
 		}
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		return nil
+		return ctx.Err()
 	})
 	return group.Wait()
 }
@@ -152,31 +146,31 @@ func enqueueDocumentJob(ctx context.Context, jobs chan<- documentJob, job docume
 	}
 }
 
-func addResultsToIndex(ctx context.Context, bleveIndex bleve.Index, bleveBatch *bleve.Batch, results <-chan documentResult, batchSize int) (*bleve.Batch, error) {
+func addResultsToIndex(ctx context.Context, bleveIndex bleve.Index, bleveBatch *bleve.Batch, results <-chan documentResult, batchSize int) error {
 	indexCount := 0
 	for {
 		var docResult documentResult
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return ctx.Err()
 		case result, ok := <-results:
 			if !ok {
 				log.Printf("Indexed %d documents", indexCount)
-				return bleveBatch, nil
+				return nil
 			}
 			docResult = result
 		}
 		if docResult.err != nil {
-			return nil, fmt.Errorf("build document %s: %w", docResult.entryId, docResult.err)
+			return fmt.Errorf("build document %s: %w", docResult.entryId, docResult.err)
 		}
 		if err := bleveBatch.Index(docResult.entryId, docResult.document); err != nil {
-			return nil, fmt.Errorf("add document %s to indexing batch: %w", docResult.entryId, err)
+			return fmt.Errorf("add document %s to indexing batch: %w", docResult.entryId, err)
 		}
 
 		indexCount += 1
 
 		if err := FlushBatchIfFull(bleveIndex, bleveBatch, batchSize); err != nil {
-			return nil, fmt.Errorf("flush indexing batch: %w", err)
+			return fmt.Errorf("flush indexing batch: %w", err)
 		}
 	}
 }

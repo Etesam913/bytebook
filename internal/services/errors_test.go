@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestResponseMessage(t *testing.T) {
+func TestUserFacingError(t *testing.T) {
 	t.Parallel()
 
 	t.Run("Preserves a wrapped user message without exposing the cause", func(t *testing.T) {
@@ -29,7 +29,7 @@ func TestResponseMessage(t *testing.T) {
 	t.Run("Preserves formatted user messages through joined errors", func(t *testing.T) {
 		err := errors.Join(errors.New("internal detail"), apperr.Userf("Cannot import %s", "folder"))
 
-		assert.Equal(t, "Cannot import folder", responseMessage(err, "Could not add attachments"))
+		assert.Equal(t, "Cannot import folder", userFacingError(err, "Could not add attachments"))
 	})
 
 	t.Run("Logs unexpected errors and returns only the fallback", func(t *testing.T) {
@@ -39,7 +39,7 @@ func TestResponseMessage(t *testing.T) {
 		t.Cleanup(func() { log.SetOutput(previous) })
 		err := errors.New("open /private/project/search/saved-searches.json: permission denied")
 
-		assert.Equal(t, "Could not load saved searches", responseMessage(err, "Could not load saved searches"))
+		assert.Equal(t, "Could not load saved searches", userFacingError(err, "Could not load saved searches"))
 		assert.Contains(t, output.String(), err.Error())
 	})
 }

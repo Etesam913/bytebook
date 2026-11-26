@@ -17,7 +17,8 @@ import {
 import { createPortal } from 'react-dom';
 import type { LexicalEditor } from 'lexical';
 
-import { draggedGhostElementAtom, noteContainerRefAtom } from '../atoms';
+import { noteContainerRefAtom } from '../atoms';
+import { draggedGhostElementAtom } from '@/atoms';
 import { VerticalDots } from '@/icons/vertical-dots';
 import { useDraggableBlock, useNodeDragEvents } from '../hooks/draggable-block';
 import {

@@ -26,7 +26,6 @@ void mock.module('../../../hooks/events', () => ({
   useWailsEvent: (name: string, callback: (event: unknown) => void) => {
     wailsEventCallbacks.set(name, callback);
   },
-  useWailsEvents: () => {},
   useCurrentWindowWailsEvent: (
     name: string,
     callback: (event: unknown) => void

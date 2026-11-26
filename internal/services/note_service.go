@@ -36,7 +36,7 @@ func (n *NoteService) OpenInNewWindow(path string) config.BackendResponseWithout
 	}
 	// URL.Path escapes filename characters such as # and ? without treating them as navigation syntax.
 	route := (&url.URL{Path: "/notes/" + filepath.ToSlash(filepath.Clean(path))}).String()
-	ui.CreateWindow(app, route, ui.WindowBackgroundColor(app))
+	ui.CreateWindow(app, route)
 	return config.BackendResponseWithoutData{Success: true}
 }
 

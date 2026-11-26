@@ -7,11 +7,8 @@ import { ChevronDown } from '@/icons/chevron-down';
 import { AppMenuPopover } from '@components/menu';
 import { useFontFamiliesQuery } from '@hooks/fonts';
 import { cn } from '@utils/string-formatting';
-import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
-import { MotionIconButton } from '@components/buttons';
-import { Tooltip } from '@components/tooltip';
+import { ResetToDefaultButton } from '../reset-to-default-button';
 import { SettingsRow } from '../settings-row';
-import { getDefaultButtonVariants } from '@/animations';
 
 type FontFamilySetting = 'ui' | 'editor' | 'code-block';
 
@@ -44,13 +41,7 @@ const fontFamilyCopy: Record<
   },
 };
 
-export function FontFamilyRow({
-  setting,
-  isFirst = false,
-}: {
-  setting: FontFamilySetting;
-  isFirst?: boolean;
-}) {
+export function FontFamilyRow({ setting }: { setting: FontFamilySetting }) {
   const { projectSettings, updateAppearance, updateCode } =
     useProjectSettings();
   const { data: fontFamilies = [], isPending } = useFontFamiliesQuery();
@@ -79,11 +70,7 @@ export function FontFamilyRow({
   }
 
   return (
-    <SettingsRow
-      title={copy.title}
-      description={copy.description}
-      isFirst={isFirst}
-    >
+    <SettingsRow title={copy.title} description={copy.description}>
       <div className="flex items-center gap-1.5">
         <ComboBox
           aria-label={copy.ariaLabel}
@@ -146,26 +133,14 @@ export function FontFamilyRow({
             </ListBox>
           </AppMenuPopover>
         </ComboBox>
-        <Tooltip
-          content={
-            fontFamilyInputValue === copy.defaultValue
-              ? 'Already set to default'
-              : 'Reset to default'
-          }
-          showWhenDisabled={fontFamilyInputValue === copy.defaultValue}
-        >
-          <MotionIconButton
-            {...getDefaultButtonVariants()}
-            aria-label="Reset font family"
-            isDisabled={fontFamilyInputValue === copy.defaultValue}
-            onPress={() => {
-              setFontFamilyInputValue(copy.defaultValue);
-              updateFontFamily(copy.defaultValue);
-            }}
-          >
-            <ArrowRotateAnticlockwise width="0.75rem" height="0.75rem" />
-          </MotionIconButton>
-        </Tooltip>
+        <ResetToDefaultButton
+          ariaLabel="Reset font family"
+          isDefault={fontFamilyInputValue === copy.defaultValue}
+          onReset={() => {
+            setFontFamilyInputValue(copy.defaultValue);
+            updateFontFamily(copy.defaultValue);
+          }}
+        />
       </div>
     </SettingsRow>
   );

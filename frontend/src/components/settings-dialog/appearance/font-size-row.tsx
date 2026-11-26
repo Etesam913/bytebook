@@ -1,6 +1,4 @@
 import { useProjectSettings } from '@hooks/project-settings';
-import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
-import { getDefaultButtonVariants } from '@/animations';
 import {
   DEFAULT_CODE_BLOCK_FONT_SIZE,
   DEFAULT_EDITOR_FONT_SIZE,
@@ -11,9 +9,7 @@ import {
   validateCodeBlockFontSize,
   validateEditorFontSize,
 } from '@utils/project-settings';
-import { MotionIconButton } from '@components/buttons';
-import { AppNumberField } from '@components/input';
-import { Tooltip } from '@components/tooltip';
+import { NumberSettingField } from '../number-setting-field';
 import { SettingsRow } from '../settings-row';
 
 type FontSizeSetting = 'editor' | 'code-block';
@@ -50,13 +46,7 @@ const fontSizeCopy: Record<
   },
 };
 
-export function FontSizeRow({
-  setting,
-  isFirst = false,
-}: {
-  setting: FontSizeSetting;
-  isFirst?: boolean;
-}) {
+export function FontSizeRow({ setting }: { setting: FontSizeSetting }) {
   const { projectSettings, updateAppearance, updateCode } =
     useProjectSettings();
   const copy = fontSizeCopy[setting];
@@ -72,47 +62,18 @@ export function FontSizeRow({
   }
 
   return (
-    <SettingsRow
-      title={copy.title}
-      description={copy.description}
-      isFirst={isFirst}
-    >
-      <div className="flex items-center gap-1.5">
-        <AppNumberField
-          aria-label={copy.ariaLabel}
-          value={currentFontSize}
-          minValue={copy.minValue}
-          maxValue={copy.maxValue}
-          step={1}
-          formatOptions={{ maximumFractionDigits: 0 }}
-          onChange={(nextFontSize) => {
-            if (
-              Number.isFinite(nextFontSize) &&
-              nextFontSize !== currentFontSize
-            ) {
-              updateFontSize(nextFontSize);
-            }
-          }}
-          inputClassName="bg-zinc-150 dark:bg-zinc-700 border-zinc-300 dark:border-zinc-600 w-20 h-8 text-sm my-auto"
-        />
-        <Tooltip
-          content={
-            currentFontSize === copy.defaultValue
-              ? 'Already set to default'
-              : 'Reset to default'
-          }
-          showWhenDisabled={currentFontSize === copy.defaultValue}
-        >
-          <MotionIconButton
-            {...getDefaultButtonVariants()}
-            aria-label="Reset font size"
-            isDisabled={currentFontSize === copy.defaultValue}
-            onPress={() => updateFontSize(copy.defaultValue)}
-          >
-            <ArrowRotateAnticlockwise width="0.75rem" height="0.75rem" />
-          </MotionIconButton>
-        </Tooltip>
-      </div>
+    <SettingsRow title={copy.title} description={copy.description}>
+      <NumberSettingField
+        ariaLabel={copy.ariaLabel}
+        resetAriaLabel="Reset font size"
+        value={currentFontSize}
+        defaultValue={copy.defaultValue}
+        minValue={copy.minValue}
+        maxValue={copy.maxValue}
+        step={1}
+        maximumFractionDigits={0}
+        onCommit={updateFontSize}
+      />
     </SettingsRow>
   );
 }

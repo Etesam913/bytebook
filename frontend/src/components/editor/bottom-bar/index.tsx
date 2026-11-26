@@ -20,7 +20,7 @@ export function BottomBar({
   frontmatter,
   filePath,
 }: {
-  frontmatter?: Frontmatter;
+  frontmatter: Frontmatter;
   filePath: FilePath;
 }) {
   const [now, setNow] = useState(() => new Date());
@@ -36,7 +36,7 @@ export function BottomBar({
     };
   }, []);
 
-  const lastUpdatedText = frontmatter?.lastUpdated
+  const lastUpdatedText = frontmatter.lastUpdated
     ? timeSince(new Date(frontmatter.lastUpdated), now)
     : null;
 

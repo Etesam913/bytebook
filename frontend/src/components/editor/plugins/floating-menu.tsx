@@ -15,6 +15,7 @@ import {
   useEffect,
 } from 'react';
 import type { FloatingDataType } from '@/types';
+import { CLOSED_FLOATING_DATA } from '../utils/toolbar/toolbar';
 import { FloatingLinkPreview } from './floating-link-preview';
 import { FloatingTextFormatMenu } from './floating-text-format';
 
@@ -36,13 +37,7 @@ export function FloatingMenuPlugin({
     (floatingData.type === 'link' || floatingData.type === 'link-preview');
 
   function closeMenu() {
-    setFloatingData({
-      isOpen: false,
-      type: null,
-      top: 0,
-      left: 0,
-      previousSelection: null,
-    });
+    setFloatingData(CLOSED_FLOATING_DATA);
   }
 
   const textFormatPosition = useFloatingMenuPosition({

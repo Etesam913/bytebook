@@ -47,7 +47,7 @@ func addFilePathsToProject(projectPath string, filePaths []string, folderPath st
 		// This is the path url that the frontend will access
 		fileServerPath := filepath.Join("notes", folderPath, newFileName)
 
-		if err := util.CopyFile(file, fileInProjectPath, false); err != nil {
+		if err := util.CopyFile(file, fileInProjectPath); err != nil {
 			return newFilePaths, err
 		}
 		newFilePaths = append(newFilePaths, fileServerPath)

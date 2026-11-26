@@ -14,13 +14,13 @@ import { useTreeRouteTargetPath } from './use-tree-route-target-path';
 // covers the cases it misses: a freshly revealed panel (the sidebar hides the
 // tree after it becomes visible again) and deep links.
 export function useTreeRouteFocus(
-  model: PierreFileTree | null,
+  model: PierreFileTree,
   isTreeHidden: boolean
 ) {
   const targetPath = useTreeRouteTargetPath();
 
   useEffect(() => {
-    if (!model || isTreeHidden) return;
+    if (isTreeHidden) return;
     if (!targetPath || !model.getItem(targetPath)) {
       clearStaleTreeSelection(model, targetPath);
     }

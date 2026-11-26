@@ -12,6 +12,28 @@ import (
 	"github.com/etesam913/bytebook/internal/util"
 )
 
+// retryWithExponentialBackoff runs fn up to maxRetries times, doubling the delay after each failure.
+// Returns the last error encountered, or nil if successful.
+func retryWithExponentialBackoff(fn func() error, maxRetries int, initialDelay time.Duration) error {
+	var err error
+	delay := initialDelay
+
+	for attempt := range maxRetries {
+		err = fn()
+		if err == nil {
+			break
+		}
+
+		// Don't sleep after the last attempt
+		if attempt < maxRetries-1 {
+			time.Sleep(delay)
+			delay *= 2
+		}
+	}
+
+	return err
+}
+
 // addCreatedNotesToIndex adds newly created notes to the search index in a batch operation.
 // It retries because the file may not be available yet when the create event fires.
 func addCreatedNotesToIndex(params EventParams, data []util.FileCreateEventData) {
@@ -19,7 +41,7 @@ func addCreatedNotesToIndex(params EventParams, data []util.FileCreateEventData)
 		for _, note := range data {
 			folder, noteName := util.SplitFolderAndFile(note.FilePath)
 
-			err := util.RetryWithExponentialBackoff(
+			err := retryWithExponentialBackoff(
 				func() error {
 					if filepath.Ext(noteName) != ".md" {
 						if err := sidecar.Ensure(params.ProjectPath, folder, noteName); err != nil {

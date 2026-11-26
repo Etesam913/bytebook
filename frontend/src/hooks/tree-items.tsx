@@ -14,7 +14,7 @@ import { navigateToPath } from '@utils/routes';
 import { NAME_CHARS } from '@utils/string-formatting';
 import { importFilesToFolder } from '@utils/import-files';
 
-type TreeItemType = 'folder' | 'file';
+export type TreeItemType = 'folder' | 'file';
 
 export type AddTreeItemVariables = {
   parentFolderPath: string | null;
@@ -65,8 +65,6 @@ export function useAddTreeItemMutation() {
         return [...paths, newItemPath.fullPath];
       });
       navigateToPath(newItemPath);
-
-      return { addType, newPath: newItemPath.fullPath };
     },
   });
 }

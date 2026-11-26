@@ -5,12 +5,14 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useLocation, useSearchParams } from 'wouter';
 import { navigate } from 'wouter/use-browser-location';
 import { isFileMaximizedAtom, mostRecentItemsAtom } from '@/atoms';
-import { useWailsEvent, useCurrentWindowWailsEvent } from './events';
+import {
+  useCurrentWindowWailsEvent,
+  useRenameEvents,
+  useWailsEvent,
+} from './events';
 import {
   FILE_DELETE,
   FOLDER_DELETE,
-  FILE_RENAME,
-  FOLDER_RENAME,
   NAVIGATE_BACK,
   NAVIGATE_FORWARD,
 } from '@bindings/util/event-names';
@@ -18,11 +20,11 @@ import {
   createFolderPath,
   createFilePath,
   remapPathThroughRenames,
-  type PathRename,
   stripTrailingSlash,
 } from '@utils/path';
 import {
   getNavigationTargetForDeletedPaths,
+  isDeletedPathOrDescendant,
   navigateToPath,
 } from '@utils/routes';
 import { queryKeys } from '@utils/query-keys';
@@ -71,13 +73,7 @@ export function useSyncRouteWithRenames(): void {
   const filePath = useFilePathFromRoute();
   const folderPath = useFolderPathFromRoute();
 
-  const navigateIfCurrentPathRenamed = ({
-    renames,
-    isFolder,
-  }: {
-    renames: readonly PathRename[];
-    isFolder: boolean;
-  }) => {
+  useRenameEvents(({ renames, isFolder }) => {
     const currentPath = filePath?.fullPath ?? folderPath?.fullPath;
     if (!currentPath) return;
     const remapped = remapPathThroughRenames({
@@ -105,26 +101,6 @@ export function useSyncRouteWithRenames(): void {
       }
     }
     navigateToPath(target, { replace: true });
-  };
-
-  useWailsEvent(FOLDER_RENAME, (event) => {
-    navigateIfCurrentPathRenamed({
-      renames: event.data.map((item) => ({
-        oldPath: item.oldFolderPath,
-        newPath: item.newFolderPath,
-      })),
-      isFolder: true,
-    });
-  });
-
-  useWailsEvent(FILE_RENAME, (event) => {
-    navigateIfCurrentPathRenamed({
-      renames: event.data.map((item) => ({
-        oldPath: item.oldFilePath,
-        newPath: item.newFilePath,
-      })),
-      isFolder: false,
-    });
   });
 }
 
@@ -181,10 +157,8 @@ export function useSyncRouteWithDeletions(): void {
         const path = queryKey[1];
         return (
           typeof path === 'string' &&
-          normalizedPaths.some(
-            (deletedPath) =>
-              path === deletedPath ||
-              (includeDescendants && path.startsWith(deletedPath + '/'))
+          normalizedPaths.some((deletedPath) =>
+            isDeletedPathOrDescendant({ path, deletedPath, includeDescendants })
           )
         );
       },
