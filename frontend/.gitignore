@@ -5,6 +5,7 @@ bindings
 node_modules
 dist
 dist-ssr
+/.bun-dev-dist/
 *.local
 
 # Editor directories and files
