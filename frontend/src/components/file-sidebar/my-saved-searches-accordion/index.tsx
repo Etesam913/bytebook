@@ -1,34 +1,16 @@
 import { motion } from 'motion/react';
-import { useAtom } from 'jotai';
-import type { RefObject } from 'react';
 import { SidebarListAccordion } from '@components/file-sidebar/sidebar-list/accordion';
-import type { SidebarReorderOptions } from '@/types';
 import { useSavedSearchesQuery } from '@hooks/search';
 
 import { SavedSearchAccordionButton } from './saved-search-accordion-button';
 import { Box2Search } from '@/icons/box-2-search';
 import { SavedSearch } from '@bindings/search/models';
-import { fileSidebarOpenStateAtom } from '@/atoms';
 import { ErrorText } from '@components/error-text';
 import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
 import { Loader } from '@/icons/loader';
 import { SidebarAccordionPanel } from '../sidebar-accordion-panel';
-import type { SidebarFlexWeights } from '@/atoms';
-import type { FlexWeightMVs } from '../index';
 
-export function MySavedSearchesAccordion({
-  containerRef,
-  flexWeightMVs,
-  storedWeightsRef,
-  reorderOptions,
-}: {
-  containerRef: RefObject<HTMLElement | null>;
-  flexWeightMVs: FlexWeightMVs;
-  storedWeightsRef: RefObject<SidebarFlexWeights>;
-  reorderOptions: SidebarReorderOptions;
-}) {
-  const [openState, setOpenState] = useAtom(fileSidebarOpenStateAtom);
-  const isOpen = openState.savedSearches;
+export function MySavedSearchesAccordion() {
   const {
     data: savedSearches = [],
     isError,
@@ -39,19 +21,9 @@ export function MySavedSearchesAccordion({
 
   return (
     <SidebarAccordionPanel
-      isOpen={isOpen}
       panelKey="savedSearches"
-      containerRef={containerRef}
-      flexWeightMVs={flexWeightMVs}
-      storedWeightsRef={storedWeightsRef}
-      reorderOptions={reorderOptions}
       trigger={{
         'data-testid': 'saved-searches-accordion',
-        onPress: () =>
-          setOpenState((prev) => ({
-            ...prev,
-            savedSearches: !prev.savedSearches,
-          })),
         icon: (
           <Box2Search
             height="1.1875rem"

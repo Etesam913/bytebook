@@ -34,6 +34,7 @@ import { MyTagsAccordion } from './my-tags-accordion/index';
 import { PinnedAccordion } from './pinned-accordion';
 import { RecentAccordion } from './recent-accordion';
 import { Spacer } from './spacer';
+import { SidebarPanelLayoutContext } from './sidebar-accordion-panel';
 import { CircleArrowLeft } from '@/icons/circle-arrow-left';
 import { CircleArrowRight } from '@/icons/circle-arrow-right';
 import { MySavedSearchesAccordion } from './my-saved-searches-accordion/index';
@@ -213,26 +214,27 @@ export function FileSidebar() {
           ref={panelContainerRef}
           className="flex flex-1 flex-col min-h-0 pb-1"
         >
-          {visibleOrder.map((key) => {
-            const Accordion = SIDEBAR_ACCORDIONS[key];
-            return (
-              <Accordion
-                key={key}
-                reorderOptions={{
-                  visibleOrder,
-                  isSaving,
-                  layoutVersion,
-                  onPrepareReorder: () =>
-                    setLayoutVersion((version) => version + 1),
-                  onReorderEnd: finishDrag,
-                  onMovePanel: movePanel,
-                }}
-                containerRef={panelContainerRef}
-                flexWeightMVs={flexWeightMVs}
-                storedWeightsRef={storedWeightsRef}
-              />
-            );
-          })}
+          <SidebarPanelLayoutContext
+            value={{
+              containerRef: panelContainerRef,
+              flexWeightMVs,
+              storedWeightsRef,
+              reorderOptions: {
+                visibleOrder,
+                isSaving,
+                layoutVersion,
+                onPrepareReorder: () =>
+                  setLayoutVersion((version) => version + 1),
+                onReorderEnd: finishDrag,
+                onMovePanel: movePanel,
+              },
+            }}
+          >
+            {visibleOrder.map((key) => {
+              const Accordion = SIDEBAR_ACCORDIONS[key];
+              return <Accordion key={key} />;
+            })}
+          </SidebarPanelLayoutContext>
         </Reorder.Group>
         <BottomItems />
       </motion.aside>

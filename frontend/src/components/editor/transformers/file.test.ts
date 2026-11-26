@@ -132,6 +132,16 @@ describe('FILE_TRANSFORMER round trip', () => {
 
     expect(importThenExportMarkdown(markdown)).toBe(markdown);
   });
+
+  it.each([
+    '![cat?width=200&height=100](/x.png)',
+    '![?width=200](/x.png)',
+    '![cat?mode=dark&width=200](/x.png)',
+  ])('round-trips %s', (markdown) => {
+    const result = importThenExportMarkdown(markdown);
+
+    expect(result).toBe(markdown);
+  });
 });
 
 describe('FILE_TRANSFORMER relative paths', () => {

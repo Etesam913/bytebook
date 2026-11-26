@@ -1,11 +1,6 @@
 import type { TextMatchTransformer } from '@lexical/markdown';
 import { $createFileNode, $isFileNode, FileNode } from '../nodes/file';
 import {
-  addQueryParam,
-  getQueryParamValue,
-  removeQueryParam,
-} from '@components/editor/utils/markdown/query-params';
-import {
   escapeFileContentForMarkdown,
   unescapeFileContentFromMarkdown,
 } from '@components/editor/utils/markdown/markdown-links';
@@ -34,15 +29,29 @@ function parseDimension(value: string | null) {
   return value && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
+// Dimensions are stored as a query string after the first "?" in the alt text.
+function splitAltQuery(alt: string) {
+  const index = alt.indexOf('?');
+  if (index === -1) return { base: alt, params: new URLSearchParams() };
+  return {
+    base: alt.slice(0, index),
+    params: new URLSearchParams(alt.slice(index + 1)),
+  };
+}
+
+function joinAltQuery(base: string, params: URLSearchParams) {
+  const query = params.toString();
+  return query ? `${base}?${query}` : base;
+}
+
 // Splits markdown alt text like "cat?width=200&height=100" into the alt and its dimensions.
 function parseAltText(alt: string) {
-  const width = parseDimension(getQueryParamValue(alt, 'width'));
-  const height = parseDimension(getQueryParamValue(alt, 'height'));
-
-  let altText = removeQueryParam(alt, 'width');
-  altText = removeQueryParam(altText, 'height');
-  // An alt that held only query params leaves a bare "?" behind
-  altText = altText.replace(/^\?+$/, '').trim();
+  const { base, params } = splitAltQuery(alt);
+  const width = parseDimension(params.get('width'));
+  const height = parseDimension(params.get('height'));
+  params.delete('width');
+  params.delete('height');
+  const altText = joinAltQuery(base, params).trim();
 
   return {
     altText: unescapeFileContentFromMarkdown(altText),
@@ -58,18 +67,16 @@ export function createFileTransformer(
   return {
     dependencies: [FileNode],
     export: (node) => {
-      let filePathOrSrc = '';
-      let altText = '';
       if (!$isFileNode(node)) {
         return null;
       }
 
-      filePathOrSrc = updateSrc(node.getSrc());
+      const filePathOrSrc = updateSrc(node.getSrc());
       const { width, height } = node.getDimensions();
-      altText = addQueryParam(node.getAltText(), 'width', String(width));
-      if (height) {
-        altText = addQueryParam(altText, 'height', String(height));
-      }
+      const { base, params } = splitAltQuery(node.getAltText());
+      params.set('width', String(width));
+      if (height) params.set('height', String(height));
+      const altText = joinAltQuery(base, params);
 
       // Local files are stored relative to the note and percent-encoded, like links.
       const internal = notesUrlToPath(filePathOrSrc);

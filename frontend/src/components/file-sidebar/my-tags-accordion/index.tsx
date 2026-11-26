@@ -1,49 +1,21 @@
 import { motion } from 'motion/react';
-import { useAtom } from 'jotai';
-import type { RefObject } from 'react';
 import { useTagsQuery } from '@hooks/tags';
 import { TagIcon } from '@/icons/tag';
 import { Loader } from '@/icons/loader';
 import { SidebarListAccordion } from '@components/file-sidebar/sidebar-list/accordion';
-import type { SidebarReorderOptions } from '@/types';
 import { TagAccordionButton } from './tag-accordion-button';
-import { fileSidebarOpenStateAtom } from '@/atoms';
 import { ErrorText } from '@components/error-text';
 import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
 import { SidebarAccordionPanel } from '../sidebar-accordion-panel';
-import type { SidebarFlexWeights } from '@/atoms';
-import type { FlexWeightMVs } from '../index';
 
-export function MyTagsAccordion({
-  containerRef,
-  flexWeightMVs,
-  storedWeightsRef,
-  reorderOptions,
-}: {
-  containerRef: RefObject<HTMLElement | null>;
-  flexWeightMVs: FlexWeightMVs;
-  storedWeightsRef: RefObject<SidebarFlexWeights>;
-  reorderOptions: SidebarReorderOptions;
-}) {
-  const [openState, setOpenState] = useAtom(fileSidebarOpenStateAtom);
-  const isOpen = openState.tags;
+export function MyTagsAccordion() {
   const { data: tags, isError, isLoading, refetch } = useTagsQuery();
   const hasTags = tags && tags?.length > 0;
   return (
     <SidebarAccordionPanel
-      isOpen={isOpen}
       panelKey="tags"
-      containerRef={containerRef}
-      flexWeightMVs={flexWeightMVs}
-      storedWeightsRef={storedWeightsRef}
-      reorderOptions={reorderOptions}
       trigger={{
         'data-testid': 'tags-accordion',
-        onPress: () =>
-          setOpenState((prev) => ({
-            ...prev,
-            tags: !prev.tags,
-          })),
         icon: (
           <TagIcon
             width="1.125rem"

@@ -1,12 +1,10 @@
 import { useProjectSettingsQuery } from '@hooks/project-settings';
 import { useAllPaths } from '@hooks/all-paths';
-import { useAtom, useSetAtom } from 'jotai';
-import type { RefObject } from 'react';
-import { contextMenuDataAtom, fileSidebarOpenStateAtom } from '@/atoms';
+import { useSetAtom } from 'jotai';
+import { contextMenuDataAtom } from '@/atoms';
 import { PinTack2 } from '@/icons/pin-tack-2';
 import { Folder as FolderIcon } from '@/icons/folder';
 import { RenderNoteIcon } from '@/icons/render-note-icon';
-import type { SidebarReorderOptions } from '@/types';
 import { AccordionItem } from '@components/accordion/accordion-item';
 import { SidebarListAccordion } from '@components/file-sidebar/sidebar-list/accordion';
 import {
@@ -16,23 +14,8 @@ import {
 } from '@utils/path';
 import { SidebarAccordionPanel } from './sidebar-accordion-panel';
 import { useContextMenuItems } from '@components/context-menu/items';
-import type { SidebarFlexWeights } from '@/atoms';
-import type { FlexWeightMVs } from './index';
 
-export function PinnedAccordion({
-  containerRef,
-  flexWeightMVs,
-  storedWeightsRef,
-  reorderOptions,
-}: {
-  containerRef: RefObject<HTMLElement | null>;
-  flexWeightMVs: FlexWeightMVs;
-  storedWeightsRef: RefObject<SidebarFlexWeights>;
-  reorderOptions: SidebarReorderOptions;
-}) {
-  const [openState, setOpenState] = useAtom(fileSidebarOpenStateAtom);
-  const isPinnedOpen = openState.pinned;
-
+export function PinnedAccordion() {
   const {
     data: { pinnedNotes },
   } = useProjectSettingsQuery();
@@ -69,19 +52,9 @@ export function PinnedAccordion({
 
   return (
     <SidebarAccordionPanel
-      isOpen={isPinnedOpen}
       panelKey="pinned"
-      containerRef={containerRef}
-      flexWeightMVs={flexWeightMVs}
-      storedWeightsRef={storedWeightsRef}
-      reorderOptions={reorderOptions}
       trigger={{
         'data-testid': 'pinned-accordion',
-        onPress: () =>
-          setOpenState((prev) => ({
-            ...prev,
-            pinned: !prev.pinned,
-          })),
         icon: (
           <PinTack2
             className="will-change-transform"

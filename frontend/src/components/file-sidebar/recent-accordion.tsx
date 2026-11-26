@@ -1,29 +1,14 @@
-import { useAtom, useAtomValue } from 'jotai';
-import { type RefObject, useRef } from 'react';
-import { fileSidebarOpenStateAtom, mostRecentItemsAtom } from '@/atoms';
+import { useAtomValue } from 'jotai';
+import { useRef } from 'react';
+import { mostRecentItemsAtom } from '@/atoms';
 import { HourglassStart } from '@/icons/hourglass-start';
 import { AccordionItem } from '@components/accordion/accordion-item';
-import type { SidebarReorderOptions } from '@/types';
 import { motion } from 'motion/react';
 import { SidebarAccordionPanel } from './sidebar-accordion-panel';
 import { Folder as FolderIcon } from '@/icons/folder';
 import { usePreventBoundaryOverscrollFlicker } from '@hooks/scroll';
-import type { SidebarFlexWeights } from '@/atoms';
-import type { FlexWeightMVs } from './index';
 
-export function RecentAccordion({
-  containerRef,
-  flexWeightMVs,
-  storedWeightsRef,
-  reorderOptions,
-}: {
-  containerRef: RefObject<HTMLElement | null>;
-  flexWeightMVs: FlexWeightMVs;
-  storedWeightsRef: RefObject<SidebarFlexWeights>;
-  reorderOptions: SidebarReorderOptions;
-}) {
-  const [openState, setOpenState] = useAtom(fileSidebarOpenStateAtom);
-  const isRecentOpen = openState.recent;
+export function RecentAccordion() {
   const mostRecentItems = useAtomValue(mostRecentItemsAtom);
   const iconSize = '1.1875rem';
   const listRef = useRef<HTMLUListElement | null>(null);
@@ -31,19 +16,9 @@ export function RecentAccordion({
 
   return (
     <SidebarAccordionPanel
-      isOpen={isRecentOpen}
       panelKey="recent"
-      containerRef={containerRef}
-      flexWeightMVs={flexWeightMVs}
-      storedWeightsRef={storedWeightsRef}
-      reorderOptions={reorderOptions}
       trigger={{
         'data-testid': 'recent-accordion',
-        onPress: () =>
-          setOpenState((prev) => ({
-            ...prev,
-            recent: !prev.recent,
-          })),
         icon: (
           <HourglassStart
             height={iconSize}

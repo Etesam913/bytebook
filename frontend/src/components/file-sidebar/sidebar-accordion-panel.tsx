@@ -2,12 +2,14 @@ import { AccordionButton } from '@components/accordion/accordion-button';
 import { EyeSlash } from '@/icons/eye-slash';
 import type { SidebarReorderOptions } from '@/types';
 import { SIDEBAR_SECTION_OPTIONS } from '@utils/sidebar-panels';
-import { useSetAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import { useProjectSettings } from '@hooks/project-settings';
 import {
   type ComponentProps,
   type ReactNode,
   type RefObject,
+  createContext,
+  use,
   useEffect,
   useRef,
 } from 'react';
@@ -16,36 +18,43 @@ import { cn } from '@utils/string-formatting';
 import { easingFunctions } from '@/animations';
 import {
   contextMenuDataAtom,
+  fileSidebarOpenStateAtom,
   type SidebarFlexWeights,
   type SidebarPanelKey,
 } from '@/atoms';
 import { PanelResizeHandle } from './panel-resize-handle';
 import type { FlexWeightMVs } from './index';
 
-export function SidebarAccordionPanel({
-  isOpen,
-  panelKey,
-  containerRef,
-  trigger,
-  children,
-  flexWeightMVs,
-  storedWeightsRef,
-  reorderOptions,
-}: {
-  isOpen: boolean;
-  panelKey: SidebarPanelKey;
+type SidebarPanelLayout = {
   containerRef: RefObject<HTMLElement | null>;
-  trigger: Pick<
-    ComponentProps<typeof AccordionButton>,
-    'icon' | 'title' | 'onPress'
-  > & {
-    'data-testid'?: string;
-  };
-  reorderOptions: SidebarReorderOptions;
-  children: ReactNode;
   flexWeightMVs: FlexWeightMVs;
   storedWeightsRef: RefObject<SidebarFlexWeights>;
+  reorderOptions: SidebarReorderOptions;
+};
+
+// Layout and reorder state shared by every panel, provided once by FileSidebar.
+export const SidebarPanelLayoutContext =
+  createContext<SidebarPanelLayout | null>(null);
+
+export function SidebarAccordionPanel({
+  panelKey,
+  trigger,
+  children,
+}: {
+  panelKey: SidebarPanelKey;
+  trigger: Pick<ComponentProps<typeof AccordionButton>, 'icon' | 'title'> & {
+    'data-testid'?: string;
+  };
+  children: ReactNode;
 }) {
+  const layout = use(SidebarPanelLayoutContext);
+  if (!layout) {
+    throw new Error('SidebarAccordionPanel must be inside FileSidebar');
+  }
+  const { containerRef, flexWeightMVs, storedWeightsRef, reorderOptions } =
+    layout;
+  const [openState, setOpenState] = useAtom(fileSidebarOpenStateAtom);
+  const isOpen = openState[panelKey];
   const didDragRef = useRef(false);
   const dragControls = useDragControls();
   const flexGrowMV = flexWeightMVs[panelKey];
@@ -141,7 +150,9 @@ export function SidebarAccordionPanel({
           }}
           onPress={() => {
             // Releasing a drag must not also toggle the accordion.
-            if (!didDragRef.current) trigger.onPress();
+            if (!didDragRef.current) {
+              setOpenState((prev) => ({ [panelKey]: !prev[panelKey] }));
+            }
           }}
           onKeyDown={(event) => {
             didDragRef.current = false;

@@ -1,40 +1,11 @@
-import { useAtom } from 'jotai';
-import type { RefObject } from 'react';
-import { fileSidebarOpenStateAtom } from '@/atoms';
 import { FileTree } from '@components/file-tree';
 import { Note } from '@/icons/page';
-import type { SidebarReorderOptions } from '@/types';
 import { SidebarAccordionPanel } from '../sidebar-accordion-panel';
-import type { SidebarFlexWeights } from '@/atoms';
-import type { FlexWeightMVs } from '../index';
-export function MyFilesAccordion({
-  containerRef,
-  flexWeightMVs,
-  storedWeightsRef,
-  reorderOptions,
-}: {
-  containerRef: RefObject<HTMLElement | null>;
-  flexWeightMVs: FlexWeightMVs;
-  storedWeightsRef: RefObject<SidebarFlexWeights>;
-  reorderOptions: SidebarReorderOptions;
-}) {
-  const [openState, setOpenState] = useAtom(fileSidebarOpenStateAtom);
-  const isOpen = openState.files;
-
+export function MyFilesAccordion() {
   return (
     <SidebarAccordionPanel
-      isOpen={isOpen}
       panelKey="files"
-      containerRef={containerRef}
-      flexWeightMVs={flexWeightMVs}
-      storedWeightsRef={storedWeightsRef}
-      reorderOptions={reorderOptions}
       trigger={{
-        onPress: () =>
-          setOpenState((prev) => ({
-            ...prev,
-            files: !prev.files,
-          })),
         icon: (
           <Note
             width="1.125rem"
