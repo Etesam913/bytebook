@@ -35,6 +35,13 @@ const (
 	EventNavigateBack         = "navigation:back"
 	EventNavigateForward      = "navigation:forward"
 
+	// Note menu events; they act on the note or folder in the current route.
+	EventNoteOpenInNewWindow = "note:open-in-new-window"
+	EventNoteRevealInFinder  = "note:reveal-in-finder"
+	EventNoteTogglePin       = "note:toggle-pin"
+	EventNoteEditTags        = "note:edit-tags"
+	EventNoteMoveToTrash     = "note:move-to-trash"
+
 	// File watcher events
 	EventSettingsUpdate    = "settings:update"
 	EventTagsUpdate        = "tags:update"

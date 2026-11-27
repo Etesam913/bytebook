@@ -94,6 +94,7 @@ export function usePaletteCommands(query: string, onCreateNote: () => void) {
       id: 'open-in-new-window',
       label: 'Open in New Window',
       keywords: 'separate window detach',
+      shortcut: '⌥⌘O',
     },
     {
       id: 'find-in-note',
@@ -102,11 +103,17 @@ export function usePaletteCommands(query: string, onCreateNote: () => void) {
       shortcut: '⌘F',
     },
     { id: 'rename-note', label: 'Rename Note…', keywords: 'title name' },
-    { id: 'edit-tags', label: 'Edit Tags…', keywords: 'labels metadata' },
+    {
+      id: 'edit-tags',
+      label: 'Edit Tags…',
+      keywords: 'labels metadata',
+      shortcut: '⇧⌘T',
+    },
     {
       id: isNoteReady && activeNote.isPinned ? 'unpin-note' : 'pin-note',
       label: isNoteReady && activeNote.isPinned ? 'Unpin Note' : 'Pin Note',
       keywords: 'favorite bookmark',
+      shortcut: '⌥⌘P',
     },
     {
       id:
@@ -123,6 +130,7 @@ export function usePaletteCommands(query: string, onCreateNote: () => void) {
       id: 'reveal-in-finder',
       label: 'Reveal in Finder',
       keywords: 'file location disk',
+      shortcut: '⌥⌘R',
     },
   ];
   const noteItems: PaletteItem[] = noteCommands

@@ -24,14 +24,21 @@ type FileOrFolderPath = FilePath | FolderPath;
 export function MenuItemLabel({
   icon,
   children,
+  shortcut,
 }: {
   icon: ReactNode;
   children: ReactNode;
+  shortcut?: string;
 }) {
   return (
-    <span className="flex items-center gap-1.5">
+    <span className="flex w-full items-center gap-1.5">
       {icon}
       <span>{children}</span>
+      {shortcut && (
+        <kbd className="ml-auto font-sans pl-4 text-xs text-zinc-500 dark:text-zinc-400 in-data-focused:text-white/75 dark:in-data-focused:text-white/75">
+          {shortcut}
+        </kbd>
+      )}
     </span>
   );
 }
@@ -53,7 +60,7 @@ export function useContextMenuItems() {
     openInNewWindow: ({ path }: { path: FileOrFolderPath }): DropdownItem => ({
       value: 'open-in-new-window',
       label: (
-        <MenuItemLabel icon={<ShareRight {...ICON_PROPS} />}>
+        <MenuItemLabel icon={<ShareRight {...ICON_PROPS} />} shortcut="⌥⌘O">
           Open in New Window
         </MenuItemLabel>
       ),
@@ -62,7 +69,7 @@ export function useContextMenuItems() {
     revealInFinder: ({ path }: { path: FileOrFolderPath }): DropdownItem => ({
       value: 'reveal-in-finder',
       label: (
-        <MenuItemLabel icon={<Finder {...ICON_PROPS} />}>
+        <MenuItemLabel icon={<Finder {...ICON_PROPS} />} shortcut="⌥⌘R">
           Reveal in Finder
         </MenuItemLabel>
       ),
@@ -104,7 +111,7 @@ export function useContextMenuItems() {
       return {
         value: shouldPin ? `pin-${kind}` : `unpin-${kind}`,
         label: (
-          <MenuItemLabel icon={icon}>
+          <MenuItemLabel icon={icon} shortcut="⌥⌘P">
             {verb} {noun}
           </MenuItemLabel>
         ),
@@ -135,7 +142,7 @@ export function useContextMenuItems() {
     editTags: ({ filePaths }: { filePaths: string[] }): DropdownItem => ({
       value: 'edit-tags',
       label: (
-        <MenuItemLabel icon={<TagPlus {...ICON_PROPS} />}>
+        <MenuItemLabel icon={<TagPlus {...ICON_PROPS} />} shortcut="⇧⌘T">
           Edit Tags
         </MenuItemLabel>
       ),

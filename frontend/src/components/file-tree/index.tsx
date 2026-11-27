@@ -23,6 +23,7 @@ import {
   useTreeRenameItemMutation,
 } from './hooks/use-tree-item-mutations';
 import { useAllPaths } from '@hooks/all-paths';
+import { useMoveToTrashMutation } from '@hooks/notes';
 import { useAddTreeItemMutation, type TreeItemType } from '@hooks/tree-items';
 import { toast } from 'sonner';
 import { DEFAULT_SONNER_OPTIONS } from '@utils/general';
@@ -117,6 +118,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
   const { mutateAsync: renameTreeItem } = useTreeRenameItemMutation();
   const { mutate: addFilesToFolder } = useTreeAddFilesToFolderMutation();
   const { mutateAsync: addTreeItem } = useAddTreeItemMutation();
+  const { mutate: moveToTrash } = useMoveToTrashMutation();
   const isFileMaximized = useAtomValue(isFileMaximizedAtom);
   const isFilesSectionOpen = useAtomValue(fileSidebarOpenStateAtom).files;
 
@@ -356,11 +358,19 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
   const isDarkModeOn = useAtomValue(isDarkModeOnAtom);
 
   // ── Keyboard handling ────────────────────────────────────────────────
-  // Pierre handles F2 but not Enter for renaming focused rows.
   function handleKeyDown(event: React.KeyboardEvent) {
-    if (event.key !== 'Enter') return;
     if (event.target !== getTreeHost(model)) return;
     if (getRenameInput(model)) return;
+    // Handled here rather than as a menu accelerator so the editor keeps cmd+backspace.
+    if (event.key === 'Backspace' && (event.metaKey || event.ctrlKey)) {
+      const selectedPaths = model.getSelectedPaths();
+      if (selectedPaths.length === 0) return;
+      event.preventDefault();
+      moveToTrash({ paths: [...selectedPaths] });
+      return;
+    }
+    // Pierre handles F2 but not Enter for renaming focused rows.
+    if (event.key !== 'Enter') return;
     const focusedPath = model.getFocusedPath();
     if (!focusedPath) return;
     event.preventDefault();

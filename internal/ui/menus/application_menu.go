@@ -9,62 +9,53 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// CreateApplicationMenus initializes the application menu with hotkeys
+// CreateApplicationMenus builds the application menu bar with its hotkeys.
 func CreateApplicationMenus() {
 	app := application.Get()
 	if app == nil {
 		log.Fatalf("CreateApplicationMenus: could not get application")
 		return
 	}
-	menu := application.DefaultApplicationMenu()
-
-	configureSettingsMenu(app, menu)
-	configureFileMenu(app, menu)
-	configureToggleFullscreen(menu)
-	configureViewMenu(app, menu)
+	// Built by hand instead of DefaultApplicationMenu, which has no way to
+	// insert items, so each menu's order matches macOS conventions.
+	isMac := runtime.GOOS == "darwin"
+	menu := application.NewMenu()
+	if isMac {
+		configureAppMenu(app, menu.AddSubmenu(app.Config().Name))
+	}
+	configureFileMenu(app, menu.AddSubmenu("File"), isMac)
+	configureNoteMenu(app, menu.AddSubmenu("Note"))
+	menu.AddRole(application.EditMenu)
+	configureEditMenu(app, menu.FindByLabel("Edit"))
+	configureViewMenu(app, menu.AddSubmenu("View"))
+	menu.AddRole(application.WindowMenu)
 	app.Menu.SetApplicationMenu(menu)
 }
 
-// emitToCurrentWindow returns a click handler that emits event to the focused window.
-func emitToCurrentWindow(app *application.App, event string) func(*application.Context) {
-	return func(*application.Context) {
-		if win := app.Window.Current(); win != nil {
-			win.EmitEvent(event)
-			return
-		}
-		log.Printf("Current window could not be found: %s event could not be emitted", event)
-	}
+// configureAppMenu mirrors the default macOS app menu with Settings placed below About.
+func configureAppMenu(app *application.App, sub *application.Menu) {
+	sub.AddRole(application.About)
+	sub.AddSeparator()
+	addSettingsItem(app, sub)
+	sub.AddSeparator()
+	sub.AddRole(application.ServicesMenu)
+	sub.AddSeparator()
+	sub.AddRole(application.Hide)
+	sub.AddRole(application.HideOthers)
+	sub.AddRole(application.UnHide)
+	sub.AddSeparator()
+	sub.AddRole(application.Quit)
 }
 
-// removeByLabel removes the menu items with the given labels, skipping any that are absent.
-func removeByLabel(menu *application.Menu, labels ...string) {
-	for _, label := range labels {
-		if item := menu.FindByLabel(label); item != nil {
-			menu.RemoveMenuItem(item)
-		}
-	}
-}
-
-// configureSettingsMenu sets up the "Settings" submenu item and its accelerator and click handler.
-func configureSettingsMenu(app *application.App, menu *application.Menu) {
-	item := menu.ItemAt(0)
-	if !item.IsSubmenu() {
-		return
-	}
-	sub := item.GetSubmenu()
-
+// addSettingsItem adds the "Settings" item, which opens the settings dialog in the focused window.
+func addSettingsItem(app *application.App, sub *application.Menu) {
 	settings := sub.Add("Settings")
 	settings.SetAccelerator("cmdorctrl+,")
 	settings.OnClick(emitToCurrentWindow(app, util.EventSettingsOpen))
 }
 
-// configureFileMenu sets up the create and "New Window" submenu items with their accelerators and click handlers.
-func configureFileMenu(app *application.App, menu *application.Menu) {
-	item := menu.ItemAt(1)
-	if !item.IsSubmenu() {
-		return
-	}
-	sub := item.GetSubmenu()
+// configureFileMenu adds the create and window items, ending with the platform's close or quit item.
+func configureFileMenu(app *application.App, sub *application.Menu, isMac bool) {
 	createNote := sub.Add("Create Note")
 	createNote.SetAccelerator("cmdorctrl+n")
 	createNote.OnClick(emitToCurrentWindow(app, util.EventFileTreeCreateNote))
@@ -78,25 +69,64 @@ func configureFileMenu(app *application.App, menu *application.Menu) {
 	newWin.OnClick(func(ctx *application.Context) {
 		ui.CreateWindow(app, "/")
 	})
-}
 
-// configureToggleFullscreen updates the accelerator for the "Toggle Full Screen" menu item.
-func configureToggleFullscreen(menu *application.Menu) {
-	item := menu.FindByLabel("Toggle Full Screen")
-	if item == nil {
+	sub.AddSeparator()
+	if isMac {
+		sub.AddRole(application.CloseWindow)
 		return
 	}
-	item.RemoveAccelerator()
-	item.SetAccelerator("ctrl+cmd+f")
+	// Other platforms have no app menu, so Settings and Quit live here.
+	addSettingsItem(app, sub)
+	sub.AddSeparator()
+	sub.AddRole(application.Quit)
 }
 
-// configureViewMenu sets up the "Search Through Notes" submenu item and its accelerator and click handler.
-func configureViewMenu(app *application.App, menu *application.Menu) {
-	item := menu.ItemAt(3)
-	if !item.IsSubmenu() {
+// configureNoteMenu adds actions that apply to the open note or folder.
+func configureNoteMenu(app *application.App, sub *application.Menu) {
+	openInNewWindow := sub.Add("Open in New Window")
+	openInNewWindow.SetAccelerator("alt+cmdorctrl+o")
+	openInNewWindow.OnClick(emitToCurrentWindow(app, util.EventNoteOpenInNewWindow))
+
+	reveal := sub.Add("Reveal in Finder")
+	reveal.SetAccelerator("alt+cmdorctrl+r")
+	reveal.OnClick(emitToCurrentWindow(app, util.EventNoteRevealInFinder))
+
+	sub.AddSeparator()
+
+	togglePin := sub.Add("Toggle Pin")
+	togglePin.SetAccelerator("alt+cmdorctrl+p")
+	togglePin.OnClick(emitToCurrentWindow(app, util.EventNoteTogglePin))
+
+	editTags := sub.Add("Edit Tags…")
+	editTags.SetAccelerator("shift+cmdorctrl+t")
+	editTags.OnClick(emitToCurrentWindow(app, util.EventNoteEditTags))
+
+	sub.AddSeparator()
+
+	// No accelerator: cmd+backspace must keep deleting text in the editor.
+	moveToTrash := sub.Add("Move to Trash")
+	moveToTrash.OnClick(emitToCurrentWindow(app, util.EventNoteMoveToTrash))
+}
+
+// configureEditMenu appends the find items to the default Edit menu.
+func configureEditMenu(app *application.App, item *application.MenuItem) {
+	if item == nil || !item.IsSubmenu() {
 		return
 	}
 	sub := item.GetSubmenu()
+	sub.AddSeparator()
+
+	findInNote := sub.Add("Find in Note…")
+	findInNote.SetAccelerator("cmdorctrl+f")
+	findInNote.OnClick(emitToCurrentWindow(app, util.EventSearchNote))
+
+	searchAllNotes := sub.Add("Search All Notes…")
+	searchAllNotes.SetAccelerator("shift+cmdorctrl+f")
+	searchAllNotes.OnClick(emitToCurrentWindow(app, util.EventFileTreeFilterFocus))
+}
+
+// configureViewMenu adds the palette, sidebar, navigation, zoom, and full screen items in separated groups.
+func configureViewMenu(app *application.App, sub *application.Menu) {
 	quickOpen := sub.Add("Quick Open…")
 	quickOpen.SetAccelerator("cmdorctrl+p")
 	quickOpen.OnClick(emitToCurrentWindow(app, util.EventQuickOpen))
@@ -105,19 +135,13 @@ func configureViewMenu(app *application.App, menu *application.Menu) {
 	commands.SetAccelerator("shift+cmdorctrl+p")
 	commands.OnClick(emitToCurrentWindow(app, util.EventCommandPaletteOpen))
 
+	sub.AddSeparator()
+
 	toggleSidebar := sub.Add("Toggle Sidebar")
 	toggleSidebar.SetAccelerator("cmdorctrl+s")
 	toggleSidebar.OnClick(emitToCurrentWindow(app, util.EventToggleSidebar))
 
-	focusFileFilter := sub.Add("Focus File Filter")
-	focusFileFilter.SetAccelerator("shift+cmdorctrl+f")
-	focusFileFilter.OnClick(emitToCurrentWindow(app, util.EventFileTreeFilterFocus))
-
-	searchNote := sub.Add("Search in Note")
-	searchNote.SetAccelerator("cmdorctrl+f")
-	searchNote.OnClick(emitToCurrentWindow(app, util.EventSearchNote))
-
-	removeByLabel(sub, "Reload", "Force Reload")
+	sub.AddSeparator()
 
 	backAccelerator, forwardAccelerator := "alt+left", "alt+right"
 	if runtime.GOOS == "darwin" {
@@ -132,16 +156,15 @@ func configureViewMenu(app *application.App, menu *application.Menu) {
 	goForward.SetAccelerator(forwardAccelerator)
 	goForward.OnClick(emitToCurrentWindow(app, util.EventNavigateForward))
 
-	// Replace the default zoom items so zoom is handled by the frontend UI scale instead of native magnification.
-	removeByLabel(sub, "Zoom In", "Zoom Out", "Actual Size")
+	sub.AddSeparator()
 
+	// Zoom drives the frontend UI scale instead of native magnification.
 	actualSize := sub.Add("Actual Size")
 	actualSize.SetAccelerator("cmdorctrl+0")
 	actualSize.OnClick(func(ctx *application.Context) {
 		app.Event.Emit(util.EventZoomReset)
 	})
 
-	// Adds custom zoom items that drive the frontend UI scale.
 	zoomIn := sub.Add("Zoom In")
 	zoomIn.SetAccelerator("cmdorctrl+plus")
 	zoomIn.OnClick(func(ctx *application.Context) {
@@ -153,4 +176,24 @@ func configureViewMenu(app *application.App, menu *application.Menu) {
 	zoomOut.OnClick(func(ctx *application.Context) {
 		app.Event.Emit(util.EventZoomOut)
 	})
+
+	sub.AddSeparator()
+	sub.AddRole(application.ToggleFullscreen)
+	if fullscreen := sub.FindByLabel("Toggle Full Screen"); fullscreen != nil {
+		fullscreen.RemoveAccelerator()
+		fullscreen.SetAccelerator("ctrl+cmd+f")
+	}
+
+	addDevToolsItem(sub)
+}
+
+// emitToCurrentWindow returns a click handler that emits event to the focused window.
+func emitToCurrentWindow(app *application.App, event string) func(*application.Context) {
+	return func(*application.Context) {
+		if win := app.Window.Current(); win != nil {
+			win.EmitEvent(event)
+			return
+		}
+		log.Printf("Current window could not be found: %s event could not be emitted", event)
+	}
 }
