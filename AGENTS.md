@@ -123,7 +123,7 @@ Sync is optional and only runs while a user is signed in; signed out, `internal/
 
 ## Pages / routes (frontend)
 
-Routes are wired in `frontend/src/App.tsx` using `wouter` + `routeUrls.patterns` (from `frontend/src/utils/routes.ts`). Key pages:
+Routes are wired in `frontend/src/App.tsx` using `wouter` + `ROUTE_PATTERNS` (from `frontend/src/utils/routes.ts`). Key pages:
 
 - `/notes/*` → `EditorWrapper`, which selects `NoteRenderer` for files and `FolderRenderer` for folders
 - `/404` and `*` → `NotFound`

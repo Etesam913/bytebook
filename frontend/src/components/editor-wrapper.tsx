@@ -7,7 +7,7 @@ import { useNoteExists } from '@hooks/notes';
 import { useAllPaths } from '@hooks/all-paths';
 import { RouteFallback } from '@components/route-fallback';
 import { NotFound } from '@components/not-found';
-import { routeUrls } from '@utils/routes';
+import { ROUTE_PATTERNS } from '@utils/routes';
 
 const FolderRenderer = lazy(() =>
   import('@components/folder-renderer').then((module) => ({
@@ -34,7 +34,7 @@ export function EditorWrapper() {
     }
 
     if (noteExists === false || error) {
-      navigate(routeUrls.notFoundFallback());
+      navigate(ROUTE_PATTERNS.NOT_FOUND_FALLBACK);
     }
   }, [error, filePath, isLoading, isFetching, noteExists]);
 

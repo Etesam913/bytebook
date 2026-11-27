@@ -32,23 +32,6 @@ export const ROUTE_PATTERNS = {
   NOT_FOUND_FALLBACK: '/404',
 } as const;
 
-// Route builders - functions to construct routes with parameters
-const routeBuilders = {
-  /**
-   * Build 404 fallback route
-   */
-  notFoundFallback: () => '/404',
-};
-
-// Main routeUrls object combining patterns and builders
-export const routeUrls = {
-  // Route patterns for Route components and useRoute hooks
-  patterns: ROUTE_PATTERNS,
-
-  // Route builders for navigation
-  ...routeBuilders,
-} as const;
-
 // True when `path` is the deleted path or, for folder deletions, lies inside it.
 export function isDeletedPathOrDescendant({
   path,

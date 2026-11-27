@@ -1,7 +1,7 @@
 import { useNoteMarkdownQuery } from '@hooks/note-markdown';
 import { RouteFallback } from '@components/route-fallback';
 import { navigate } from 'wouter/use-browser-location';
-import { routeUrls } from '@utils/routes';
+import { ROUTE_PATTERNS } from '@utils/routes';
 import { useProjectSettingsQuery } from '@hooks/project-settings';
 import type { LegacyAnimationControls } from 'motion/react';
 import { CheckListPlugin } from '@lexical/react/LexicalCheckListPlugin';
@@ -67,7 +67,7 @@ export function NotesEditor({
 }) {
   const query = useNoteMarkdownQuery(filePath);
   useEffect(() => {
-    if (query.isError) navigate(routeUrls.notFoundFallback());
+    if (query.isError) navigate(ROUTE_PATTERNS.NOT_FOUND_FALLBACK);
   }, [query.isError]);
 
   if (query.data === undefined || !query.isFetchedAfterMount || query.isError) {

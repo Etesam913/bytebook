@@ -16,7 +16,7 @@ import { FileSidebar } from '@components/file-sidebar';
 import { LoadingModal } from '@components/loading-modal';
 import { useTagEvents } from '@hooks/tags';
 import { useThemeSetting } from '@hooks/theme';
-import { disableBackspaceNavigation, routeUrls } from '@utils/routes';
+import { disableBackspaceNavigation, ROUTE_PATTERNS } from '@utils/routes';
 import { useZoom, useFullscreen } from '@hooks/resize';
 import {
   useHistoryNavigationEvents,
@@ -99,16 +99,12 @@ function App() {
         </div>
         <div id="main-content" className="flex-1 min-w-0 h-full">
           <Switch>
-            <Route path={routeUrls.patterns.ROOT} />
-            <Route path={routeUrls.patterns.NOTES}>
+            <Route path={ROUTE_PATTERNS.ROOT} />
+            <Route path={ROUTE_PATTERNS.NOTES}>
               <EditorWrapper />
             </Route>
 
-            <Route path={routeUrls.patterns.NOT_FOUND_FALLBACK}>
-              <NotFound kind="note" />
-            </Route>
-
-            <Route path={routeUrls.patterns.CATCH_ALL}>
+            <Route path={ROUTE_PATTERNS.CATCH_ALL}>
               <NotFound kind="note" />
             </Route>
           </Switch>

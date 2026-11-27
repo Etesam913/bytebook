@@ -4,7 +4,6 @@ import {
   disableBackspaceNavigation,
   getNavigationTargetForDeletedPaths,
   ROUTE_PATTERNS,
-  routeUrls,
 } from './routes';
 
 describe('ROUTE_PATTERNS', () => {
@@ -13,14 +12,6 @@ describe('ROUTE_PATTERNS', () => {
     expect(ROUTE_PATTERNS.NOTES).toBe('/notes/*');
     expect(ROUTE_PATTERNS.CATCH_ALL).toBe('*');
     expect(ROUTE_PATTERNS.NOT_FOUND_FALLBACK).toBe('/404');
-  });
-});
-
-describe('routeUrls', () => {
-  describe('notFoundFallback', () => {
-    it('returns 404 route', () => {
-      expect(routeUrls.notFoundFallback()).toBe('/404');
-    });
   });
 });
 

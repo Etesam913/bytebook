@@ -54,7 +54,7 @@ The data directory is `~/Library/Application Support/Bytebook/` (macOS only curr
 
 ### React frontend (`frontend/src/`)
 
-**Routing:** `wouter` handles client-side routing. Routes are defined in `utils/routes.ts` (`routeUrls`). The only content route is `/notes/*` (note or folder view, dispatched by `EditorWrapper`); unknown paths fall back to `/404`. Full-text search runs in the command palette, and saved searches and tags filter the file tree, so neither has its own route.
+**Routing:** `wouter` handles client-side routing. Routes are defined in `utils/routes.ts` (`ROUTE_PATTERNS`). The only content route is `/notes/*` (note or folder view, dispatched by `EditorWrapper`); the catch-all renders `NotFound` for `/404` and other unknown paths. Full-text search runs in the command palette, and saved searches and tags filter the file tree, so neither has its own route.
 
 **State management:**
 

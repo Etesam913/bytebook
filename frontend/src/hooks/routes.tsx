@@ -7,7 +7,7 @@ import {
   createFilePath,
   safeDecodeURIComponent,
 } from '@utils/path';
-import { type NotesRouteParams, routeUrls } from '@utils/routes';
+import { type NotesRouteParams, ROUTE_PATTERNS } from '@utils/routes';
 import { useRoute } from 'wouter';
 
 function normalizeWildcardPath(path: string | undefined): string | null {
@@ -26,7 +26,7 @@ function normalizeWildcardPath(path: string | undefined): string | null {
  */
 export function useDecodedNotesWildcardPath(): string | null {
   const [isNoteRoute, noteParams] = useRoute<NotesRouteParams>(
-    routeUrls.patterns.NOTES
+    ROUTE_PATTERNS.NOTES
   );
   if (!isNoteRoute) {
     return null;
