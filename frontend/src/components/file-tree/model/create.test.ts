@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { FileTree } from '@pierre/trees';
 import { QueryError } from '@utils/query';
-import { applyTreeCreate, getPlaceholderPath } from './create';
+import {
+  applyTreeCreate,
+  getPlaceholderPath,
+  getSelectionParentFolderPath,
+} from './create';
 
 const models: FileTree[] = [];
 afterEach(() => {
@@ -12,6 +16,36 @@ afterEach(() => {
 function hasItemFrom(paths: readonly string[]) {
   return (path: string) => paths.includes(path);
 }
+
+describe('getSelectionParentFolderPath', () => {
+  it.each([
+    { name: 'nothing is selected', selected: [], expected: '' },
+    {
+      name: 'a folder is selected',
+      selected: ['docs/a/'],
+      expected: 'docs/a/',
+    },
+    {
+      name: 'a nested note is selected',
+      selected: ['docs/a/note.md'],
+      expected: 'docs/a/',
+    },
+    {
+      name: 'a top-level note is selected',
+      selected: ['note.md'],
+      expected: '',
+    },
+    {
+      name: 'several items are selected',
+      selected: ['docs/', 'work/todo.md'],
+      expected: 'work/',
+    },
+  ])('returns "$expected" when $name', ({ selected, expected }) => {
+    const result = getSelectionParentFolderPath(selected);
+
+    expect(result).toBe(expected);
+  });
+});
 
 describe('getPlaceholderPath', () => {
   it('returns the first free name for a note', () => {

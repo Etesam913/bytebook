@@ -21,6 +21,7 @@ import { cn } from '@utils/string-formatting';
 import {
   applyTreeCreate,
   getPlaceholderPath,
+  getSelectionParentFolderPath,
   removeItemIfPresent,
 } from './model/create';
 import { FilteredFileTree } from './components/filtered-file-tree';
@@ -364,11 +365,14 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
     >
       <TreeHeader
         onCreateFolder={() => {
+          const folderPath = getSelectionParentFolderPath(
+            model.getSelectedPaths()
+          );
           onSearchChange('');
           // Let the canonical tree become visible before inserting a draft when
           // creation starts from filtered results.
           requestAnimationFrame(() =>
-            handleStartCreate({ folderPath: '', itemType: 'folder' })
+            handleStartCreate({ folderPath, itemType: 'folder' })
           );
         }}
       >

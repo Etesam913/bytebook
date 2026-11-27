@@ -5,7 +5,11 @@ import type {
 import { toast } from 'sonner';
 import type { AddTreeItemVariables, TreeItemType } from '@hooks/tree-items';
 import { DEFAULT_SONNER_OPTIONS } from '@utils/general';
-import { createFolderPath, splitPathSegments } from '@utils/path';
+import {
+  createFilePath,
+  createFolderPath,
+  splitPathSegments,
+} from '@utils/path';
 import { QueryError } from '@utils/query';
 
 /**
@@ -39,6 +43,14 @@ export function getPlaceholderPath({
       return base;
     }
   }
+}
+
+// A selected folder becomes the parent; a selected note yields its own folder.
+export function getSelectionParentFolderPath(selectedPaths: readonly string[]) {
+  const path = selectedPaths.at(-1);
+  if (!path) return '';
+  if (path.endsWith('/')) return path;
+  return createFolderPath(createFilePath(path)?.folder ?? '')?.fullPath ?? '';
 }
 
 export function removeItemIfPresent({

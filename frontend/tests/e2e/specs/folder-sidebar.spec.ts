@@ -71,7 +71,7 @@ test.beforeEach(async ({ context }) => {
   );
 });
 
-test('creates a nested folder and opens it from the tree', async ({
+test('creates a folder beside the selected note and opens it', async ({
   page,
   context,
 }) => {
@@ -80,14 +80,13 @@ test('creates a nested folder and opens it from the tree', async ({
     method: 'AddFolder',
   } as const;
   await mockBinding(context, addFolder, MOCK_SUCCESS_RESPONSE);
-  await page.goto('/');
+  await mockNote(context, SAMPLE_NOTE_MARKDOWN);
+  await page.goto('/notes/Economics%20Notes/Inflation.md');
+  await expect(getEditor(page)).toBeVisible();
   const sidebar = page.getByTestId('file-sidebar');
-  const menu = await openContextMenu(
-    sidebar.getByRole('treeitem', { name: 'Economics Notes', exact: true })
-  );
 
-  await menu
-    .getByRole('menuitem', { name: 'Create Folder', exact: true })
+  await sidebar
+    .getByRole('button', { name: 'Create Folder', exact: true })
     .click();
   const input = page.getByRole('textbox', {
     name: 'Rename Untitled',
