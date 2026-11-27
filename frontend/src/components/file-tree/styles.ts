@@ -40,14 +40,17 @@ export const FILE_TREE_UNSAFE_CSS = `
     color: inherit !important;
   }
 
-  [data-item-type='folder'][aria-expanded='true'] {
-    --tree-folder-closed: none;
-    --tree-folder-open: inline;
+  /* Pinned rows carry no aria-expanded but are always expanded ancestors. */
+  [data-item-type='folder'][aria-expanded='true'],
+  [data-item-type='folder'][data-file-tree-sticky-row='true'] {
+    --tree-folder-open: 1;
   }
 
-  [data-item-type='folder'][aria-expanded='false'] {
-    --tree-folder-closed: inline;
-    --tree-folder-open: none;
+  /* Rows are recycled by index, so animate only the focused (toggled) row. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-item-type='folder'][tabindex='0'] {
+      --tree-folder-flap-duration: 125ms;
+    }
   }
 
   [data-icon-name='file-tree-icon-chevron'] {
