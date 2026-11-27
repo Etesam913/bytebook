@@ -33,11 +33,12 @@ export async function readNoteMarkdown(path: string) {
   return (await getBackendResponseData(GetNoteMarkdown(path))) ?? '';
 }
 
-export function useNoteMarkdownQuery(filePath: FilePath) {
+export function useNoteMarkdownQuery(filePath: FilePath, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.noteMarkdown(filePath.fullPath),
     // The watcher tracks the open document. Closed snapshots can be large and stale.
     gcTime: 0,
+    enabled,
     queryFn: () => readNoteMarkdown(filePath.fullPath),
   });
 }

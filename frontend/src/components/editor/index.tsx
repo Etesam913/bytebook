@@ -16,9 +16,18 @@ import { TabIndentationPlugin } from '@lexical/react/LexicalTabIndentationPlugin
 import { TablePlugin } from '@lexical/react/LexicalTablePlugin';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDebouncedCallback } from '@hooks/debounce';
-import { draggableBlockElementAtom, noteContainerRefAtom } from './atoms';
-import { draggedGhostElementAtom, isFileMaximizedAtom } from '@/atoms';
+import {
+  draggableBlockElementAtom,
+  noteContainerRefAtom,
+  previousMarkdownAtom,
+} from './atoms';
+import {
+  draggedGhostElementAtom,
+  isFileMaximizedAtom,
+  isFullscreenAtom,
+} from '@/atoms';
 import type { FloatingDataType, Frontmatter } from '@/types';
 import { isTableOfContentsVisible } from '@utils/project-settings';
 import { cn } from '@utils/string-formatting';
@@ -45,6 +54,8 @@ import { LINK_MATCHERS } from './utils/link';
 import { SavePlugin } from './plugins/save';
 import { TableOfContentsPlugin } from './plugins/table-of-contents';
 import { Toolbar } from './toolbar';
+import { MaximizeNoteButton } from '@components/buttons/maximize-note';
+import { useToggleSidebarEvent } from '@hooks/file-maximize';
 import { getTransformers } from './transformers';
 import { parseFrontMatter } from './utils/markdown/note-metadata';
 import { noteHandleChange } from './utils/note-commands.ts';
@@ -59,37 +70,75 @@ const AUTOSAVE_DELAY_MS = 150;
 const LARGE_NOTE_AUTOSAVE_DELAY_MS = 600;
 
 export function NotesEditor({
+  canReadFile,
   filePath,
   animationControls,
 }: {
+  canReadFile: boolean;
   filePath: FilePath;
   animationControls: LegacyAnimationControls;
 }) {
-  const query = useNoteMarkdownQuery(filePath);
-  useEffect(() => {
-    if (query.isError) navigate(ROUTE_PATTERNS.NOT_FOUND_FALLBACK);
-  }, [query.isError]);
+  const [openNote, setOpenNote] = useState<{
+    filePath: FilePath;
+    markdown: string;
+  } | null>(null);
+  const isSwitching = openNote?.filePath.fullPath !== filePath.fullPath;
+  const shouldLoad = isSwitching && canReadFile;
+  const query = useNoteMarkdownQuery(filePath, shouldLoad);
+  const [toolbarElement, setToolbarElement] = useState<HTMLDivElement | null>(
+    null
+  );
+  const isFileMaximized = useAtomValue(isFileMaximizedAtom);
+  const isFullscreen = useAtomValue(isFullscreenAtom);
+  useToggleSidebarEvent(animationControls);
 
-  if (query.data === undefined || !query.isFetchedAfterMount || query.isError) {
-    return <RouteFallback height="1.75rem" width="1.75rem" />;
+  useEffect(() => {
+    if (shouldLoad && query.isError)
+      navigate(ROUTE_PATTERNS.NOT_FOUND_FALLBACK);
+  }, [shouldLoad, query.isError]);
+
+  // Keep the live editor if navigation returns to it before another note opens.
+  if (shouldLoad && query.isSuccess && query.isFetchedAfterMount) {
+    setOpenNote({ filePath, markdown: query.data });
   }
+
   return (
-    <LoadedNotesEditor
-      filePath={filePath}
-      animationControls={animationControls}
-      markdown={query.data}
-    />
+    <div className="flex h-full min-h-0 flex-col" aria-busy={isSwitching}>
+      <div
+        role="region"
+        aria-label="Note toolbar"
+        className={cn(
+          'ml-[-4px] flex h-(--app-header-height) shrink-0 items-center gap-1.5 border-b border-b-zinc-200 px-2 dark:border-b-zinc-700',
+          isFileMaximized && !isFullscreen && 'pl-[100px]'
+        )}
+      >
+        <MaximizeNoteButton animationControls={animationControls} />
+        <div className="contents" inert={isSwitching} ref={setToolbarElement} />
+      </div>
+      {openNote && toolbarElement ? (
+        <div className="flex min-h-0 flex-1 flex-col" inert={isSwitching}>
+          <LoadedNotesEditor
+            key={openNote.filePath.fullPath}
+            filePath={openNote.filePath}
+            markdown={openNote.markdown}
+            toolbarElement={toolbarElement}
+          />
+        </div>
+      ) : (
+        <RouteFallback height="1.75rem" width="1.75rem" />
+      )}
+    </div>
   );
 }
 
 function LoadedNotesEditor({
   filePath,
-  animationControls,
   markdown,
+  toolbarElement,
 }: {
   filePath: FilePath;
-  animationControls: LegacyAnimationControls;
   markdown: string;
+  toolbarElement: HTMLDivElement;
 }) {
   const projectSettings = useProjectSettingsQuery().data;
   const setNoteContainerRef = useSetAtom(noteContainerRefAtom);
@@ -103,15 +152,24 @@ function LoadedNotesEditor({
     isLargeNote ? LARGE_NOTE_AUTOSAVE_DELAY_MS : AUTOSAVE_DELAY_MS
   );
 
-  const [composer] = useState(createNoteComposer);
+  const [{ composer, initialFrontmatter }] = useState(() => {
+    const { content, frontMatter } = parseFrontMatter(markdown);
+    return {
+      composer: createNoteComposer(content, filePath.folder),
+      initialFrontmatter: frontMatter,
+    };
+  });
+  const setPreviousMarkdown = useSetAtom(previousMarkdownAtom);
+  useEffect(() => {
+    setPreviousMarkdown({ markdown });
+  }, [markdown, setPreviousMarkdown]);
   const noteContainerRef = useRef<HTMLDivElement | null>(null);
   const [editorAnchorElem, setEditorAnchorElem] = useState<HTMLElement | null>(
     null
   );
   const [isFileMaximized, setIsFileMaximized] = useAtom(isFileMaximizedAtom);
-  const [frontmatter, setFrontmatter] = useState<Frontmatter>(
-    () => parseFrontMatter(markdown).frontMatter
-  );
+  const [frontmatter, setFrontmatter] =
+    useState<Frontmatter>(initialFrontmatter);
 
   const draggedGhostElement = useAtomValue(draggedGhostElementAtom);
   // Overflow container ref is used to handle the auto-scroll during drag
@@ -130,125 +188,123 @@ function LoadedNotesEditor({
 
   return (
     <LexicalComposerContext value={composer}>
-      <div className="flex h-full min-h-0 flex-col">
+      {createPortal(
         <Toolbar
-          markdown={markdown}
-          overflowContainerRef={overflowContainerRef}
           noteContainerRef={noteContainerRef}
-          animationControls={animationControls}
           filePath={filePath}
           floatingData={floatingData}
           setFloatingData={setFloatingData}
           frontmatter={frontmatter}
           setFrontmatter={setFrontmatter}
-        />
+        />,
+        toolbarElement
+      )}
+      <div
+        ref={overflowContainerRef}
+        id="note-editor-pane"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-y-none flex flex-col @container"
+      >
         <div
-          ref={overflowContainerRef}
-          id="note-editor-pane"
-          className="flex-1 min-h-0 overflow-y-auto overscroll-y-none flex flex-col @container"
+          style={{
+            scrollbarGutter: 'stable',
+          }}
+          className={cn(
+            'py-6 pl-10 pr-6 @md:px-10 @lg:px-14 flex flex-col w-full min-w-72 flex-1',
+            projectSettings.appearance.noteWidth === 'readability' &&
+              'max-w-225 mx-auto'
+          )}
         >
           <div
-            style={{
-              scrollbarGutter: 'stable',
+            ref={(node) => {
+              noteContainerRef.current = node;
+              setEditorAnchorElem(node);
             }}
-            className={cn(
-              'py-6 pl-10 pr-6 @md:px-10 @lg:px-14 flex flex-col w-full min-w-72 flex-1',
-              projectSettings.appearance.noteWidth === 'readability' &&
-                'max-w-225 mx-auto'
-            )}
+            id="note-container"
+            data-file-drop-target
+            className="relative flex flex-col w-full flex-1"
+            style={{
+              fontFamily:
+                projectSettings.appearance.editorFontFamily ||
+                'var(--editor-default-font-family)',
+            }}
           >
-            <div
-              ref={(node) => {
-                noteContainerRef.current = node;
-                setEditorAnchorElem(node);
-              }}
-              id="note-container"
-              data-file-drop-target
-              className="relative flex flex-col w-full flex-1"
-              style={{
-                fontFamily:
-                  projectSettings.appearance.editorFontFamily ||
-                  'var(--editor-default-font-family)',
-              }}
-            >
-              <NoteTitle filePath={filePath} />
-              <ComponentPickerMenuPlugin folder={folder} />
-              <FilePickerMenuPlugin />
-              <EmptyLinePlaceholderPlugin noteContainerRef={noteContainerRef} />
-              <HorizontalRulePlugin />
-              <TableOfContentsPlugin
-                isVisible={isTableOfContentsVisible({
-                  frontmatter,
-                  projectSettings,
-                })}
-              />
+            <NoteTitle filePath={filePath} />
+            <ComponentPickerMenuPlugin folder={folder} />
+            <FilePickerMenuPlugin />
+            <EmptyLinePlaceholderPlugin noteContainerRef={noteContainerRef} />
+            <HorizontalRulePlugin />
+            <TableOfContentsPlugin
+              isVisible={isTableOfContentsVisible({
+                frontmatter,
+                projectSettings,
+              })}
+            />
 
-              <RichTextPlugin
-                placeholder={null}
-                contentEditable={
-                  <div className="flex-1">
-                    <ContentEditable
-                      aria-label="Note content"
-                      onContextMenu={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape' && isFileMaximized) {
-                          setIsFileMaximized(false);
-                        }
-                        setDraggableBlockElement(null);
-                      }}
-                      id={CONTENT_EDITABLE_ID}
-                      className="editor-content min-h-full"
-                      spellCheck={projectSettings.appearance.editorSpellCheck}
-                      autoCorrect={
-                        projectSettings.appearance.editorAutoCorrect
-                          ? 'on'
-                          : 'off'
+            <RichTextPlugin
+              placeholder={null}
+              contentEditable={
+                <div className="flex-1">
+                  <ContentEditable
+                    aria-label="Note content"
+                    onContextMenu={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape' && isFileMaximized) {
+                        setIsFileMaximized(false);
                       }
-                      onClick={(e) => {
-                        // Clicks should not propagate to the editor when something is being dragged
-                        if (draggedGhostElement) {
-                          e.stopPropagation();
-                        }
-                      }}
-                    />
-                  </div>
-                }
-                ErrorBoundary={LexicalErrorBoundary}
-              />
-              <OnChangePlugin
-                ignoreSelectionChange
-                onChange={(_, editor, tags) => autosave(editor, tags)}
-              />
-              <AutosaveFlush autosave={autosave} filePath={filePath} />
-              <MarkdownShortcutPlugin transformers={getTransformers(folder)} />
-              <ListPlugin />
-              <LinkPlugin />
-              <CheckListPlugin />
-              <TabIndentationPlugin />
-              <HistoryPlugin />
-              <TablePlugin hasHorizontalScroll />
-              <TableActionMenuPlugin
-                anchorElem={editorAnchorElem ?? document.body}
-              />
-              <TableHoverActionsPlugin
-                anchorElem={editorAnchorElem ?? document.body}
-              />
-              <SavePlugin filePath={filePath} setFrontmatter={setFrontmatter} />
-              <FilesPlugin />
-              <CodePlugin />
-              <DraggableBlockPlugin
-                overflowContainerRef={overflowContainerRef}
-                filePath={filePath}
-              />
-              <AutoLinkPlugin matchers={LINK_MATCHERS} />
-              <LinkClickPlugin />
-            </div>
-            <Tags filePath={filePath} />
-            <LinkedMentions filePath={filePath} />
+                      setDraggableBlockElement(null);
+                    }}
+                    id={CONTENT_EDITABLE_ID}
+                    className="editor-content min-h-full"
+                    spellCheck={projectSettings.appearance.editorSpellCheck}
+                    autoCorrect={
+                      projectSettings.appearance.editorAutoCorrect
+                        ? 'on'
+                        : 'off'
+                    }
+                    onClick={(e) => {
+                      // Clicks should not propagate to the editor when something is being dragged
+                      if (draggedGhostElement) {
+                        e.stopPropagation();
+                      }
+                    }}
+                  />
+                </div>
+              }
+              ErrorBoundary={LexicalErrorBoundary}
+            />
+            <OnChangePlugin
+              ignoreSelectionChange
+              onChange={(_, editor, tags) => autosave(editor, tags)}
+            />
+            <AutosaveFlush autosave={autosave} filePath={filePath} />
+            <MarkdownShortcutPlugin transformers={getTransformers(folder)} />
+            <ListPlugin />
+            <LinkPlugin />
+            <CheckListPlugin />
+            <TabIndentationPlugin />
+            <HistoryPlugin />
+            <TablePlugin hasHorizontalScroll />
+            <TableActionMenuPlugin
+              anchorElem={editorAnchorElem ?? document.body}
+            />
+            <TableHoverActionsPlugin
+              anchorElem={editorAnchorElem ?? document.body}
+            />
+            <SavePlugin filePath={filePath} setFrontmatter={setFrontmatter} />
+            <FilesPlugin />
+            <CodePlugin />
+            <DraggableBlockPlugin
+              overflowContainerRef={overflowContainerRef}
+              filePath={filePath}
+            />
+            <AutoLinkPlugin matchers={LINK_MATCHERS} />
+            <LinkClickPlugin />
           </div>
+          <Tags filePath={filePath} />
+          <LinkedMentions filePath={filePath} />
         </div>
-        <BottomBar frontmatter={frontmatter} filePath={filePath} />
       </div>
+      <BottomBar frontmatter={frontmatter} filePath={filePath} />
     </LexicalComposerContext>
   );
 }

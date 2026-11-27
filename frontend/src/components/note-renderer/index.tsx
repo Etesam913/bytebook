@@ -13,7 +13,13 @@ const NotesEditor = lazy(() =>
   }))
 );
 
-export function NoteRenderer({ filePath }: { filePath: FilePath }) {
+export function NoteRenderer({
+  filePath,
+  canReadFile,
+}: {
+  filePath: FilePath;
+  canReadFile: boolean;
+}) {
   const { extension } = filePath;
   const animationControls = useAnimationControls();
   const toolbar = (
@@ -42,7 +48,7 @@ export function NoteRenderer({ filePath }: { filePath: FilePath }) {
         }
       >
         <NotesEditor
-          key={filePath.fullPath}
+          canReadFile={canReadFile}
           filePath={filePath}
           animationControls={animationControls}
         />

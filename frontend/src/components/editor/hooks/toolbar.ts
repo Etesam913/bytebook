@@ -1,5 +1,5 @@
 import { mergeRegister } from '@lexical/utils';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 import {
   $getSelection,
   $getRoot,
@@ -9,7 +9,6 @@ import {
   $isNodeSelection,
   CAN_REDO_COMMAND,
   CAN_UNDO_COMMAND,
-  CLEAR_HISTORY_COMMAND,
   CLICK_COMMAND,
   COMMAND_PRIORITY_HIGH,
   COMMAND_PRIORITY_LOW,
@@ -26,18 +25,15 @@ import {
   REDO_COMMAND,
   type TextFormatType,
   UNDO_COMMAND,
-  SKIP_DOM_SELECTION_TAG,
 } from 'lexical';
 import {
   type Dispatch,
   type RefObject,
   type SetStateAction,
   useEffect,
-  useRef,
 } from 'react';
-import { previousMarkdownAtom } from '../atoms';
 import { draggedGhostElementAtom } from '@/atoms';
-import type { EditorBlockTypes, FloatingDataType, Frontmatter } from '@/types';
+import type { EditorBlockTypes, FloatingDataType } from '@/types';
 import {
   overrideClickCommand,
   overrideControlledTextInsertion,
@@ -47,57 +43,8 @@ import {
 } from '../utils/note-commands';
 import { handleMarkdownPaste } from '../utils/markdown/paste';
 import { handleKeyboardShortcuts } from '../utils/toolbar/hotkeys';
-import { parseFrontMatter } from '../utils/markdown/note-metadata';
 import { OPEN_LINK_EDITOR_COMMAND } from '../nodes/link';
 import { $openLinkEditor, updateToolbar } from '../utils/toolbar/toolbar';
-import { $importNoteMarkdown } from '../utils/markdown/document';
-import type { FilePath } from '@utils/path';
-
-// Apply each fetched snapshot once, including across development effect replays.
-export function useApplyNoteMarkdown({
-  editor,
-  filePath,
-  overflowContainerRef,
-  markdown,
-  setFrontmatter,
-}: {
-  editor: LexicalEditor;
-  filePath: FilePath;
-  overflowContainerRef: RefObject<HTMLDivElement | null>;
-  markdown: string;
-  setFrontmatter: Dispatch<SetStateAction<Frontmatter>>;
-}) {
-  const setPreviousMarkdown = useSetAtom(previousMarkdownAtom);
-
-  const applied = useRef<string | undefined>(undefined);
-
-  useEffect(() => {
-    if (applied.current === markdown) return;
-    applied.current = markdown;
-    // A replacement snapshot starts its own undo history.
-    editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
-    setPreviousMarkdown({ markdown });
-
-    editor.update(
-      () => {
-        const { frontMatter, content } = parseFrontMatter(markdown);
-        setFrontmatter(frontMatter);
-
-        $importNoteMarkdown(content, filePath.folder);
-
-        overflowContainerRef.current?.scrollTo(0, 0);
-      },
-      { tag: ['note:initial-load', SKIP_DOM_SELECTION_TAG] }
-    );
-  }, [
-    editor,
-    markdown,
-    filePath.folder,
-    overflowContainerRef,
-    setFrontmatter,
-    setPreviousMarkdown,
-  ]);
-}
 
 /**
  * These are the events that are registered to the toolbar

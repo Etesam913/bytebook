@@ -39,7 +39,9 @@ export function EditorWrapper() {
   }, [error, filePath, isLoading, isFetching, noteExists]);
 
   const isNoteUnavailable = isLoading || noteExists === false || !!error;
-  const showNoteFallback = filePath !== null && isNoteUnavailable;
+  // Markdown keeps the displayed document while the destination is checked and read.
+  const showNoteFallback =
+    filePath !== null && filePath.extension !== 'md' && isNoteUnavailable;
 
   if (isLoadingPaths || showNoteFallback) {
     return (
@@ -56,7 +58,7 @@ export function EditorWrapper() {
   if (filePath) {
     return (
       <div className="flex h-full min-w-0 flex-1">
-        <NoteRenderer filePath={filePath} />
+        <NoteRenderer filePath={filePath} canReadFile={!isNoteUnavailable} />
       </div>
     );
   }

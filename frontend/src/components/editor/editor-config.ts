@@ -8,16 +8,15 @@ import { HorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
 import { HeadingNode, QuoteNode } from '@lexical/rich-text';
 import { TableCellNode, TableNode, TableRowNode } from '@lexical/table';
 import {
-  $createParagraphNode,
-  $getRoot,
   $isRootNode,
   createEditor,
   type CreateEditorArgs,
   type EditorThemeClasses,
-  HISTORY_MERGE_TAG,
+  SKIP_DOM_SELECTION_TAG,
   LineBreakNode,
   ParagraphNode,
 } from 'lexical';
+import { $importNoteMarkdown } from './utils/markdown/document';
 import { CodeNode } from './nodes/code';
 import { FileNode } from './nodes/file';
 import { AutoLinkNode, LinkNode } from '@lexical/link';
@@ -91,7 +90,10 @@ export const editorConfig = {
 // LexicalComposer does not forward DOM rendering options. Provide the same
 // context to the existing rich-text plugins so reconciliation can place a new
 // block before WebKit measures its caret or scrolls it into view.
-export function createNoteComposer(): LexicalComposerContextWithEditor {
+export function createNoteComposer(
+  content: string,
+  folder: string
+): LexicalComposerContextWithEditor {
   let layout: ReturnType<typeof observeEditorLayout> | undefined;
   const editor = createEditor({
     ...editorConfig,
@@ -111,9 +113,9 @@ export function createNoteComposer(): LexicalComposerContextWithEditor {
   });
   editor.update(
     () => {
-      $getRoot().append($createParagraphNode());
+      $importNoteMarkdown(content, folder);
     },
-    { tag: HISTORY_MERGE_TAG }
+    { tag: ['note:initial-load', SKIP_DOM_SELECTION_TAG] }
   );
   return [editor, createLexicalComposerContext(null, editorConfig.theme)];
 }
