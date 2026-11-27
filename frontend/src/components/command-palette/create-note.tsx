@@ -1,4 +1,9 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  PALETTE_INPUT_LAYOUT_ID,
+  PALETTE_INPUT_TRANSITION,
+} from './palette-body';
 import { Autocomplete, useFilter } from 'react-aria-components/Autocomplete';
 import { Menu, MenuItem } from 'react-aria-components/Menu';
 import { AppSearchField } from '@components/input';
@@ -57,14 +62,20 @@ export function CreateNote({
           >
             <CircleArrowLeft />
           </MotionIconButton>
-          <AppSearchField
-            autoFocus
-            aria-label="Destination folder"
-            placeholder="Select a folder to create the note in"
-            isDisabled={isPending}
+          <motion.div
+            layoutId={PALETTE_INPUT_LAYOUT_ID}
+            layout="position"
+            transition={PALETTE_INPUT_TRANSITION}
             className="min-w-0 flex-1"
-            autoComplete="off"
-          />
+          >
+            <AppSearchField
+              autoFocus
+              aria-label="Destination folder"
+              placeholder="Select a folder to create the note in"
+              isDisabled={isPending}
+              autoComplete="off"
+            />
+          </motion.div>
         </div>
         <Menu
           autoFocus="first"

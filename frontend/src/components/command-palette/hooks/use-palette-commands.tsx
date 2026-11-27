@@ -32,7 +32,7 @@ export function usePaletteCommands(query: string, onCreateNote: () => void) {
   const commands = [
     {
       id: 'new-note',
-      label: 'New Note…',
+      label: 'New Note',
       keywords: 'create markdown',
       shortcut: '',
       run: onCreateNote,

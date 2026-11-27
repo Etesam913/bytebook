@@ -149,7 +149,7 @@ test('creates a note from the palette, writes content, and reopens it', async ({
 
   await palette.getByRole('searchbox').fill('new note');
   await palette
-    .getByRole('menuitem', { name: 'New Note…', exact: true })
+    .getByRole('menuitem', { name: 'New Note', exact: true })
     .click();
   const picker = page.getByRole('dialog', { name: 'Create note', exact: true });
   await picker.getByRole('menuitem', { name: /Economics Notes/ }).click();
