@@ -30,7 +30,7 @@ export function AppSwitch({
           <div
             style={{ justifyContent: isSelected ? 'flex-end' : 'flex-start' }}
             className={cn(
-              'flex items-center w-11 h-6 shrink-0 rounded-full px-1 group-focus-visible:ring-2 group-focus-visible:ring-offset-2 group-focus-visible:ring-(--accent-color)',
+              'flex items-center w-11 h-6 shrink-0 rounded-full px-1 group-data-focus-visible:ring-2 group-data-focus-visible:ring-offset-2 group-data-focus-visible:ring-(--accent-color) dark:group-data-focus-visible:ring-offset-zinc-900',
               isSelected
                 ? 'bg-(--accent-color)'
                 : 'bg-gray-200 dark:bg-gray-600',

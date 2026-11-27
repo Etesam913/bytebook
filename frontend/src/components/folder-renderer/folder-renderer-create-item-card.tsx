@@ -74,7 +74,7 @@ export function FolderRendererCreateItemCard({
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1">
+                <div className="flex items-baseline gap-1">
                   <AppTextField
                     aria-label={
                       isCreatingFolder ? 'New folder name' : 'New note name'
@@ -91,6 +91,7 @@ export function FolderRendererCreateItemCard({
                     placeholder={isCreatingFolder ? 'New folder' : 'New note'}
                     isDisabled={isPending}
                     isInvalid={errorText.length > 0}
+                    errorMessage={errorText}
                     onChange={setName}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') {
@@ -112,11 +113,6 @@ export function FolderRendererCreateItemCard({
                 <span className="mt-0.5 block truncate text-xs leading-4 text-zinc-500 dark:text-zinc-400">
                   {previewPath}
                 </span>
-                {errorText && (
-                  <span className="block wrap-anywhere pt-1 text-xs text-red-500 dark:text-red-500">
-                    {errorText}
-                  </span>
-                )}
               </div>
             </div>
           </div>

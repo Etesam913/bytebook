@@ -401,7 +401,7 @@ function TableCellActionMenuContainer({
         <MenuTrigger isOpen={isMenuOpen} onOpenChange={handleOpenChange}>
           <Button
             aria-label="Table cell actions"
-            className="table-cell-action-button outline-hidden"
+            className="table-cell-action-button"
             onPress={(e) => {
               // Stop propagation like the original
               e.continuePropagation();
@@ -412,7 +412,7 @@ function TableCellActionMenuContainer({
           <AppMenuPopover className="w-56">
             <AppMenu onAction={handleAction}>
               {canMergeCells && (
-                <AppMenuItem id="merge-cells">
+                <AppMenuItem id="merge-cells" textValue="Merge cells">
                   <span className="flex items-center gap-2 px-1 py-0.5">
                     <TableColsMerge
                       className="shrink-0 -translate-x-0.5"
@@ -424,12 +424,12 @@ function TableCellActionMenuContainer({
                 </AppMenuItem>
               )}
               {canUnmergeCell && (
-                <AppMenuItem id="unmerge-cells">
+                <AppMenuItem id="unmerge-cells" textValue="Unmerge cells">
                   <span className="text">Unmerge cells</span>
                 </AppMenuItem>
               )}
               {visibleMenuItems.map(({ id, Icon, label, iconSize, gap }) => (
-                <AppMenuItem key={id} id={id}>
+                <AppMenuItem key={id} id={id} textValue={label}>
                   <span className={cn('flex items-center px-1 py-0.5', gap)}>
                     <Icon
                       className="shrink-0"

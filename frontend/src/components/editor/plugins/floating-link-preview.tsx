@@ -268,6 +268,18 @@ export function FloatingLinkPreview({
             <form
               aria-label="Link editor"
               className="flex items-center gap-1"
+              // On the form so Escape also cancels from the submit button.
+              onKeyDown={(e) => {
+                if (e.key !== 'Escape') return;
+                // Restore the original selection when editing is cancelled.
+                e.preventDefault();
+                closeMenu();
+                editor.update(() => {
+                  $setSelection(
+                    floatingData.previousSelection?.clone() ?? null
+                  );
+                });
+              }}
               onSubmit={(event) => {
                 event.preventDefault();
                 submitLink(inputRef.current?.value.trim() || null);
@@ -282,19 +294,6 @@ export function FloatingLinkPreview({
                 onFocus={(event) => event.target.select()}
                 inputClassName="text-sm w-64"
                 maxLength={undefined}
-                onKeyDown={(e) => {
-                  // Escape cancels editing and restores the original selection.
-                  if (e.key === 'Escape') {
-                    e.preventDefault();
-                    closeMenu();
-
-                    editor.update(() => {
-                      $setSelection(
-                        floatingData.previousSelection?.clone() ?? null
-                      );
-                    });
-                  }
-                }}
               />
               <Tooltip content="Submit link">
                 <MotionIconButton

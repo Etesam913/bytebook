@@ -30,7 +30,7 @@ import { Tooltip } from '@components/tooltip';
 const DISABLED_FORMATTING_MESSAGE = 'Click inside note text to format';
 
 const buttonClasses =
-  'p-1.5 rounded-md relative z-10 outline-none focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-650 hover:bg-zinc-100 dark:hover:bg-zinc-650 disabled:opacity-50 disabled:cursor-not-allowed bg-transparent border-0';
+  'p-1.5 rounded-md relative z-10 outline-none focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-650 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--accent-color) hover:bg-zinc-100 dark:hover:bg-zinc-650 aria-disabled:opacity-50 aria-disabled:cursor-not-allowed bg-transparent border-0';
 
 type ToggleItem = {
   icon: ReactNode;
@@ -160,13 +160,12 @@ export function ToolbarButtons({
   };
 
   // Tooltip and aria-label are the same for action and toggle buttons.
+  // Buttons use aria-disabled (not isDisabled) so they stay focusable and the tooltip explains why.
   function renderWithTooltip({
     item,
-    isDisabled,
     renderButton,
   }: {
     item: { key: string; tooltip: string; shortcut?: string };
-    isDisabled: boolean;
     renderButton: (ariaLabel: string) => ReactElement;
   }) {
     const { key, tooltip, shortcut } = item;
@@ -179,7 +178,6 @@ export function ToolbarButtons({
         }
         shortcut={shortcut}
         delay={{ open: 450 }}
-        showWhenDisabled={isDisabled}
       >
         {renderButton(shortcut ? `${tooltip} (${shortcut})` : tooltip)}
       </Tooltip>
@@ -191,11 +189,12 @@ export function ToolbarButtons({
 
     return renderWithTooltip({
       item,
-      isDisabled,
       renderButton: (ariaLabel) => (
         <Button
-          onPress={item.onPress}
-          isDisabled={isDisabled}
+          onPress={() => {
+            if (!isDisabled) item.onPress();
+          }}
+          aria-disabled={isDisabled}
           aria-label={ariaLabel}
           className={buttonClasses}
         >
@@ -208,15 +207,16 @@ export function ToolbarButtons({
   function renderToggle(item: ToggleItem) {
     return renderWithTooltip({
       item,
-      isDisabled: disabled,
       renderButton: (ariaLabel) => (
         <ToggleButton
           isSelected={item.isSelected && !disabled}
-          onChange={item.onToggle}
-          isDisabled={disabled}
+          onChange={() => {
+            if (!disabled) item.onToggle();
+          }}
+          aria-disabled={disabled}
           aria-label={ariaLabel}
-          className={({ isSelected, isDisabled }) =>
-            cn(buttonClasses, isSelected && !isDisabled && 'button-invert')
+          className={({ isSelected }) =>
+            cn(buttonClasses, isSelected && 'button-invert')
           }
         >
           {item.icon}

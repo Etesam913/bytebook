@@ -1,6 +1,7 @@
 import { Collection } from 'react-aria-components/Collection';
 import { Header } from 'react-aria-components/Header';
 import { Menu, MenuItem, MenuSection } from 'react-aria-components/Menu';
+import { Keyboard } from 'react-aria-components/Keyboard';
 import { Text } from 'react-aria-components/Text';
 import type { PaletteItem } from '@/types';
 import { SearchExcerpt } from '@components/search-excerpt';
@@ -11,6 +12,7 @@ import { navigateToPath } from '@utils/routes';
 import { usePaletteResults } from './hooks/use-palette-results';
 import { usePaletteCommands } from './hooks/use-palette-commands';
 import { MotionButton } from '@components/buttons';
+import { Loader } from '@/icons/loader';
 
 export function PaletteResults({
   mode,
@@ -47,9 +49,13 @@ export function PaletteResults({
 
   const searchFailed = mode === 'files' && search.isError;
   let emptyMessage = '';
-  if (items.length === 0 && !searchFailed) {
+  const isLoading =
+    items.length === 0 &&
+    !searchFailed &&
+    mode === 'files' &&
+    search.isSearching;
+  if (items.length === 0 && !searchFailed && !isLoading) {
     if (mode === 'commands') emptyMessage = 'No commands found.';
-    else if (search.isSearching) emptyMessage = 'Loading results…';
     else if (query.trim()) emptyMessage = 'No results found.';
     else emptyMessage = 'Your recent files will appear here. Type to search.';
   }
@@ -123,7 +129,14 @@ export function PaletteResults({
         role="status"
         className="px-2 py-2 text-sm text-zinc-500 dark:text-zinc-400 empty:absolute empty:p-0"
       >
-        {emptyMessage}
+        {isLoading ? (
+          <span className="flex justify-center pt-1 pb-1">
+            <Loader />
+            <span className="sr-only">Loading results</span>
+          </span>
+        ) : (
+          emptyMessage
+        )}
       </p>
       <p
         role="alert"
@@ -179,12 +192,19 @@ function PaletteResult({ item }: { item: PaletteItem }) {
           >
             {item.label}
           </Text>
-          <Text
-            slot="description"
-            className="max-w-[45%] truncate text-xs text-zinc-500 dark:text-zinc-400 group-data-[focused]:text-white/85 dark:group-data-[focused]:text-white/85"
-          >
-            {item.description}
-          </Text>
+          {item.description && (
+            <Text
+              slot="description"
+              className="max-w-[45%] truncate text-xs text-zinc-500 dark:text-zinc-400 group-data-[focused]:text-white/85 dark:group-data-[focused]:text-white/85"
+            >
+              {item.description}
+            </Text>
+          )}
+          {item.shortcut && (
+            <Keyboard className="shrink-0 font-sans text-xs text-zinc-500 dark:text-zinc-400 group-data-[focused]:text-white/85 dark:group-data-[focused]:text-white/85">
+              {item.shortcut}
+            </Keyboard>
+          )}
         </div>
         {item.excerpt && (
           <div className="truncate text-xs leading-4">

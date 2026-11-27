@@ -7,6 +7,7 @@ export function VerticalDots({
 }: IconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       height={height}
       width={width}

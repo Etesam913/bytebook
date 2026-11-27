@@ -67,7 +67,7 @@ type AppButtonProps = Omit<ButtonProps, 'onClick' | 'className'> & {
 };
 
 const ICON_BUTTON_CLASSES =
-  'bg-transparent border-0 focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-md h-auto p-1.5 disabled:opacity-30 will-change-transform';
+  'bg-transparent border-0 focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-md h-auto p-1.5 disabled:opacity-30 aria-disabled:opacity-30 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-(--accent-color) outline-none will-change-transform';
 
 /** Transparent icon-only button with hover/focus background. */
 export function AppIconButton({ className, ...props }: AppButtonProps) {

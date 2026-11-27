@@ -8,6 +8,7 @@ export function FolderPen({
 }: IconProps) {
   return (
     <svg
+      aria-hidden="true"
       style={{ width, height }}
       className={className}
       viewBox="0 0 18 18"

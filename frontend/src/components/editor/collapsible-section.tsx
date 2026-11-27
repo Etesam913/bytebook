@@ -33,7 +33,8 @@ export function CollapsibleSection({
             slot="trigger"
             className={cn(
               'flex w-full items-center gap-1.5 py-1.5 text-zinc-500 dark:text-zinc-300',
-              'hover:text-zinc-700 dark:hover:text-zinc-100'
+              'hover:text-zinc-700 dark:hover:text-zinc-100',
+              'rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-(--accent-color)'
             )}
           >
             <span

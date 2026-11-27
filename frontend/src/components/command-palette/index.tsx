@@ -100,7 +100,12 @@ export function CommandPalette() {
                   event.preventDefault();
                 }
               }
-              if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+              // Portaled child overlays (e.g. search help) bubble here via React; let them dismiss first.
+              if (
+                event.key === 'Escape' &&
+                !event.nativeEvent.isComposing &&
+                event.currentTarget.contains(event.target as Node)
+              ) {
                 event.preventDefault();
                 event.stopPropagation();
                 dismiss();

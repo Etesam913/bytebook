@@ -78,7 +78,8 @@ export function usePaletteCommands(query: string) {
         id: command.id,
         label: command.label,
         isDisabled: command.disabledReason !== undefined,
-        description: command.disabledReason ?? command.shortcut ?? '',
+        description: command.disabledReason ?? '',
+        shortcut: command.disabledReason ? undefined : command.shortcut,
         action: { kind: 'command', icon: command.icon, run: command.run },
       }));
   }

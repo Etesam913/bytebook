@@ -1,4 +1,4 @@
-import { type RefObject, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { useMove } from 'react-aria/useMove';
 import {
@@ -8,6 +8,7 @@ import {
   type SidebarPanelKey,
 } from '@/atoms';
 import { cn } from '@utils/string-formatting';
+import { SIDEBAR_PANEL_LABELS } from '@utils/sidebar-panels';
 import type { FlexWeightMVs } from './index';
 
 const KEYBOARD_STEP = 8;
@@ -43,6 +44,27 @@ export function PanelResizeHandle({
     .reverse()
     .find((key) => openState[key]);
   const canResize = abovePanelKey !== undefined && openState[panelKey];
+  const handleRef = useRef<HTMLDivElement>(null);
+
+  // Mirror the above panel's share of the pair into aria-valuenow without re-rendering.
+  useEffect(() => {
+    const el = handleRef.current;
+    if (!el || !canResize || !abovePanelKey) return;
+    const aboveMV = flexWeightMVs[abovePanelKey];
+    const currentMV = flexWeightMVs[panelKey];
+    const update = () => {
+      const total = aboveMV.get() + currentMV.get();
+      const percent = total > 0 ? (aboveMV.get() / total) * 100 : 50;
+      el.setAttribute('aria-valuenow', String(Math.round(percent)));
+    };
+    update();
+    const unsubscribeAbove = aboveMV.on('change', update);
+    const unsubscribeCurrent = currentMV.on('change', update);
+    return () => {
+      unsubscribeAbove();
+      unsubscribeCurrent();
+    };
+  }, [canResize, abovePanelKey, panelKey, flexWeightMVs]);
 
   const startMove = () => {
     if (!canResize || !abovePanelKey || !containerRef.current) return;
@@ -145,19 +167,31 @@ export function PanelResizeHandle({
     },
   });
 
+  // Without a panel above to trade space with, it's purely decorative.
+  if (!canResize) {
+    return (
+      <div
+        aria-hidden="true"
+        className="h-4 -my-2 w-full relative z-10 shrink-0"
+      />
+    );
+  }
+
   return (
     <div
-      {...(canResize ? moveProps : {})}
+      ref={handleRef}
+      {...moveProps}
       role="separator"
       aria-orientation="horizontal"
-      aria-label={`Resize ${panelKey} panel`}
-      tabIndex={canResize ? 0 : -1}
+      aria-label={`Resize ${SIDEBAR_PANEL_LABELS[panelKey]} panel`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      tabIndex={0}
       className={cn(
         'h-4 -my-2 w-full relative z-10 shrink-0 outline-none focus-visible:before:bg-(--accent-color)',
-        canResize &&
-          (isDragging
-            ? 'before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:h-[3px] before:bg-(--accent-color)'
-            : 'before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:h-[3px] before:bg-transparent hover:before:bg-(--accent-color) hover:cursor-row-resize')
+        isDragging
+          ? 'before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:h-[3px] before:bg-(--accent-color)'
+          : 'before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:h-[3px] before:bg-transparent hover:before:bg-(--accent-color) hover:cursor-row-resize'
       )}
     />
   );

@@ -83,7 +83,11 @@ export function ContextMenu() {
           autoFocus="first"
         >
           {items.map((item) => (
-            <AppMenuItem key={item.value} id={item.value}>
+            <AppMenuItem
+              key={item.value}
+              id={item.value}
+              textValue={item.textValue}
+            >
               {item.label}
             </AppMenuItem>
           ))}

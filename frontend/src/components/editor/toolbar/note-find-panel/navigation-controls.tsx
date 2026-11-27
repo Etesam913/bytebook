@@ -14,6 +14,8 @@ export function NavigationControls({
   onPreviousMatch: () => void;
   onNextMatch: () => void;
 }) {
+  // aria-disabled (not isDisabled) keeps the buttons focusable so tooltips still open.
+  const hasMatches = totalMatches > 0;
   return (
     <>
       <div
@@ -41,26 +43,24 @@ export function NavigationControls({
           content="Previous match"
           shortcut="Shift+Enter"
           delay={{ open: 50 }}
-          showWhenDisabled={totalMatches === 0}
         >
           <AppIconButton
-            onPress={onPreviousMatch}
-            isDisabled={totalMatches === 0}
+            onPress={() => {
+              if (hasMatches) onPreviousMatch();
+            }}
+            aria-disabled={!hasMatches}
             className="p-0.5 rounded text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-600 hover:text-zinc-900 hover:dark:text-zinc-100"
             aria-label="Previous match"
           >
             <ArrowUp width="1rem" height="1rem" />
           </AppIconButton>
         </Tooltip>
-        <Tooltip
-          content="Next match"
-          shortcut="Enter"
-          delay={{ open: 50 }}
-          showWhenDisabled={totalMatches === 0}
-        >
+        <Tooltip content="Next match" shortcut="Enter" delay={{ open: 50 }}>
           <AppIconButton
-            onPress={onNextMatch}
-            isDisabled={totalMatches === 0}
+            onPress={() => {
+              if (hasMatches) onNextMatch();
+            }}
+            aria-disabled={!hasMatches}
             className="p-0.5 rounded text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-600 hover:text-zinc-900 hover:dark:text-zinc-100"
             aria-label="Next match"
           >

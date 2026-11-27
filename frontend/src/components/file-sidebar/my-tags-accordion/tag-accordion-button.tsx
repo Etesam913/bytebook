@@ -60,6 +60,7 @@ export function TagAccordionButton({
                 </span>
               ),
               value: 'delete-tag',
+              textValue: `Delete ${newSelectionRange.size > 1 ? 'Tags' : 'Tag'}`,
               onChange: () => {
                 const tagsToDelete = Array.from(newSelectionRange).map((tag) =>
                   getTagNameFromSelectionRange(tag)

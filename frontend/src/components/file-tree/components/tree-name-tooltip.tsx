@@ -44,7 +44,9 @@ export function TreeNameTooltip({ model }: { model: FileTree }) {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    let row: HTMLElement | null = null;
+    let pointerRow: HTMLElement | null = null;
+    // Keyboard-focused row, so keyboard users can read truncated names too.
+    let focusRow: HTMLElement | null = null;
     let observedRoot: ShadowRoot | null = null;
     const observer = new MutationObserver(() => sync());
     function sync() {
@@ -66,6 +68,7 @@ export function TreeNameTooltip({ model }: { model: FileTree }) {
         // pointer, so close rather than follow.
         root.addEventListener('scroll', dismiss, { signal, capture: true });
       }
+      const row = pointerRow ?? focusRow;
       const next =
         row?.isConnected && !root.querySelector('[data-item-dragging]')
           ? getRowInfo(row)
@@ -82,14 +85,24 @@ export function TreeNameTooltip({ model }: { model: FileTree }) {
       if (event.buttons !== 0) return;
       if (event.type === 'pointerout') {
         if (event.relatedTarget) return;
-        row = null;
+        pointerRow = null;
       } else {
-        const host = model.getFileTreeContainer();
-        const path = event.composedPath();
-        row = host && path.includes(host) ? (path.find(isRow) ?? null) : null;
+        pointerRow = findRow(event);
       }
       sync();
     };
+    const onFocus = (event: FocusEvent) => {
+      const next = event.type === 'focusin' ? findRow(event) : null;
+      focusRow = next?.matches(':focus-visible') ? next : null;
+      // The latest interaction wins until the pointer moves again.
+      if (focusRow) pointerRow = null;
+      sync();
+    };
+    function findRow(event: Event) {
+      const host = model.getFileTreeContainer();
+      const path = event.composedPath();
+      return host && path.includes(host) ? (path.find(isRow) ?? null) : null;
+    }
     document.addEventListener('pointermove', onPointer, {
       signal,
       capture: true,
@@ -98,6 +111,8 @@ export function TreeNameTooltip({ model }: { model: FileTree }) {
       signal,
       capture: true,
     });
+    document.addEventListener('focusin', onFocus, { signal, capture: true });
+    document.addEventListener('focusout', onFocus, { signal, capture: true });
     return () => {
       controller.abort();
       observer.disconnect();

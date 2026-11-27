@@ -1,5 +1,7 @@
 import type { IconProps } from '@/types';
 
+const SPOKE_COUNT = 12;
+
 export function Loader({
   width = '1.25rem',
   height = '1.25rem',
@@ -9,31 +11,26 @@ export function Loader({
     <svg
       aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
-      x="0px"
-      y="0px"
-      viewBox="0 0 2400 2400"
+      viewBox="0 0 100 100"
       style={{ width, height }}
       className={className}
     >
       <g
-        strokeWidth="240"
+        strokeWidth="8.5"
         strokeLinecap="round"
-        stroke="currentColor"
-        fill="none"
-        className="origin-center motion-safe:animate-loader"
+        className="origin-center stroke-zinc-500 dark:stroke-zinc-400 motion-safe:animate-loader"
       >
-        <line x1="1200" y1="600" x2="1200" y2="100" />
-        <line opacity="0.5" x1="1200" y1="2300" x2="1200" y2="1800" />
-        <line opacity="0.917" x1="900" y1="680.4" x2="650" y2="247.4" />
-        <line opacity="0.417" x1="1750" y1="2152.6" x2="1500" y2="1719.6" />
-        <line opacity="0.833" x1="680.4" y1="900" x2="247.4" y2="650" />
-        <line opacity="0.333" x1="2152.6" y1="1750" x2="1719.6" y2="1500" />
-        <line opacity="0.75" x1="600" y1="1200" x2="100" y2="1200" />
-        <line opacity="0.25" x1="2300" y1="1200" x2="1800" y2="1200" />
-        <line opacity="0.667" x1="680.4" y1="1500" x2="247.4" y2="1750" />
-        <line opacity="0.167" x1="2152.6" y1="650" x2="1719.6" y2="900" />
-        <line opacity="0.583" x1="900" y1="1719.6" x2="650" y2="2152.6" />
-        <line opacity="0.083" x1="1750" y1="247.4" x2="1500" y2="680.4" />
+        {Array.from({ length: SPOKE_COUNT }, (_, i) => (
+          <line
+            key={i}
+            x1="50"
+            y1="9"
+            x2="50"
+            y2="27"
+            opacity={1 - (i / SPOKE_COUNT) * 0.75}
+            transform={`rotate(${-i * (360 / SPOKE_COUNT)} 50 50)`}
+          />
+        ))}
       </g>
     </svg>
   );

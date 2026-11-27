@@ -1,5 +1,6 @@
 import { Browser } from '@wailsio/runtime';
 import { motion } from 'motion/react';
+import { Toolbar } from 'react-aria-components/Toolbar';
 import type { LexicalEditor } from 'lexical';
 import { getDefaultButtonVariants } from '@/animations';
 import { MotionIconButton } from '@components/buttons';
@@ -25,46 +26,51 @@ export function NoteComponentControls({
       animate={{ opacity: 1, y: -30 }}
       exit={{ opacity: 0, y: -20 }}
     >
-      <MotionIconButton
-        {...getDefaultButtonVariants({
-          disabled: false,
-          whileHover: 1.115,
-          whileTap: 0.95,
-          whileFocus: 1.115,
-        })}
-        className="p-0 hover:bg-transparent dark:hover:bg-transparent focus-visible:bg-transparent dark:focus-visible:bg-transparent"
-        aria-label="Delete component"
-        onPress={() => {
-          editor.update(() => {
-            removeDecoratorNode(nodeKey);
-          });
-        }}
+      <Toolbar
+        aria-label="Attachment actions"
+        className="flex items-center justify-center gap-3"
       >
-        <Trash className="will-change-transform" />
-      </MotionIconButton>
-      <MotionIconButton
-        {...getDefaultButtonVariants({
-          disabled: false,
-          whileHover: 1.115,
-          whileTap: 0.95,
-          whileFocus: 1.115,
-        })}
-        className="p-0 hover:bg-transparent dark:hover:bg-transparent focus-visible:bg-transparent dark:focus-visible:bg-transparent"
-        aria-label="Open link"
-        onPress={() => {
-          if (!src) return;
-          if (src.startsWith('/notes')) {
-            const filePath = createFilePath(src.replace(/^\/notes\//, ''));
-            if (filePath) {
-              navigate(filePath.encodedFileUrl);
+        <MotionIconButton
+          {...getDefaultButtonVariants({
+            disabled: false,
+            whileHover: 1.115,
+            whileTap: 0.95,
+            whileFocus: 1.115,
+          })}
+          className="p-0.5 hover:bg-transparent dark:hover:bg-transparent"
+          aria-label="Delete component"
+          onPress={() => {
+            editor.update(() => {
+              removeDecoratorNode(nodeKey);
+            });
+          }}
+        >
+          <Trash className="will-change-transform" />
+        </MotionIconButton>
+        <MotionIconButton
+          {...getDefaultButtonVariants({
+            disabled: false,
+            whileHover: 1.115,
+            whileTap: 0.95,
+            whileFocus: 1.115,
+          })}
+          className="p-0.5 hover:bg-transparent dark:hover:bg-transparent"
+          aria-label="Open link"
+          onPress={() => {
+            if (!src) return;
+            if (src.startsWith('/notes')) {
+              const filePath = createFilePath(src.replace(/^\/notes\//, ''));
+              if (filePath) {
+                navigate(filePath.encodedFileUrl);
+              }
+            } else {
+              void Browser.OpenURL(src);
             }
-          } else {
-            void Browser.OpenURL(src);
-          }
-        }}
-      >
-        <Link className="will-change-transform" />
-      </MotionIconButton>
+          }}
+        >
+          <Link className="will-change-transform" />
+        </MotionIconButton>
+      </Toolbar>
     </motion.div>
   );
 }

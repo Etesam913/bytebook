@@ -150,6 +150,7 @@ export function SidebarAccordionPanel({
                     </span>
                   ),
                   value: 'hide-section',
+                  textValue: 'Hide',
                   onChange: () =>
                     updateAppearance({
                       sidebarVisibility: {

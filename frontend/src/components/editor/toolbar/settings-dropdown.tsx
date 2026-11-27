@@ -42,6 +42,9 @@ export function SettingsDropdown({
     editTags({ filePaths: [filePath.fullPath] }),
     {
       value: tocAction,
+      textValue: isTocVisible
+        ? 'Hide Table of Contents'
+        : 'Show Table of Contents',
       label: (
         <MenuItemLabel icon={<Table {...ICON_PROPS} />}>
           {isTocVisible ? 'Hide Table of Contents' : 'Show Table of Contents'}
@@ -64,7 +67,7 @@ export function SettingsDropdown({
             aria-label="Note settings menu"
             className={({ isHovered, isPressed }) =>
               cn(
-                'bg-transparent border-0 focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 aria-expanded:bg-zinc-100 dark:aria-expanded:bg-zinc-700 rounded-md h-auto p-1.5 disabled:opacity-30 will-change-transform outline-hidden transition-transform',
+                'bg-transparent border-0 focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 aria-expanded:bg-zinc-100 dark:aria-expanded:bg-zinc-700 rounded-md h-auto p-1.5 disabled:opacity-30 will-change-transform outline-hidden focus-visible:ring-2 focus-visible:ring-(--accent-color) transition-transform',
                 !isFullscreen && 'rounded-tr-xl',
                 isHovered && 'scale-105',
                 isPressed && 'scale-[0.975]'
@@ -77,7 +80,11 @@ export function SettingsDropdown({
         <AppMenuPopover className="w-60">
           <AppMenu onAction={handleMenuAction}>
             {items.map((item) => (
-              <AppMenuItem key={item.value} id={item.value}>
+              <AppMenuItem
+                key={item.value}
+                id={item.value}
+                textValue={item.textValue}
+              >
                 {item.label}
               </AppMenuItem>
             ))}

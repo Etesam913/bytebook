@@ -121,14 +121,10 @@ export function FilePickerMenuPlugin() {
         }
 
         return createPortal(
-          <ul
-            role="listbox"
-            aria-label="Link a file"
-            aria-busy={isSearchLoading}
-            className="flex overflow-y-auto overflow-x-hidden text-nowrap flex-col max-h-80 gap-0.5 w-80 p-1 shadow-xl rounded-md border-1 border-zinc-300 bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-700 scroll-p-1 text-zinc-950 dark:text-zinc-100"
-          >
+          <div className="flex overflow-y-auto overflow-x-hidden text-nowrap flex-col max-h-80 gap-0.5 w-80 p-1 shadow-xl rounded-md border-1 border-zinc-300 bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-700 scroll-p-1 text-zinc-950 dark:text-zinc-100">
+            {/* Status rows sit outside the listbox, which may only contain options */}
             {isError && (
-              <li role="alert" className="px-2 py-1 text-sm">
+              <div role="alert" className="px-2 py-1 text-sm">
                 Could not search notes.{' '}
                 <button
                   type="button"
@@ -137,37 +133,50 @@ export function FilePickerMenuPlugin() {
                 >
                   Retry
                 </button>
-              </li>
+              </div>
             )}
-            {showEmptyState && (
-              <li className="px-2 py-1 text-sm text-zinc-500 dark:text-zinc-400">
-                No results found...
-              </li>
-            )}
-            {options.map((option, i) => {
-              const firstHighlight =
-                option.searchResult?.type === 'note'
-                  ? option.searchResult.highlights[0]
-                  : undefined;
-              const highlightHtml =
-                firstHighlight && !firstHighlight.isCode
-                  ? firstHighlight.content
-                  : undefined;
+            <div
+              role="status"
+              aria-live="polite"
+              className="px-2 py-1 text-sm text-zinc-500 dark:text-zinc-400 empty:hidden"
+            >
+              {showEmptyState && 'No results found...'}
+            </div>
+            {options.length > 0 && (
+              <ul
+                role="listbox"
+                aria-label="Link a file"
+                aria-busy={isSearchLoading}
+                className="flex flex-col gap-0.5"
+              >
+                {options.map((option, i) => {
+                  const firstHighlight =
+                    option.searchResult?.type === 'note'
+                      ? option.searchResult.highlights[0]
+                      : undefined;
+                  const highlightHtml =
+                    firstHighlight && !firstHighlight.isCode
+                      ? firstHighlight.content
+                      : undefined;
 
-              return (
-                <FilePickerMenuItem
-                  key={option.dropdownOption.key}
-                  index={i}
-                  isSelected={selectedIndex === i}
-                  onClick={() => selectOptionAndCleanUp(option.dropdownOption)}
-                  onMouseEnter={() => setHighlightedIndex(i)}
-                  option={option.dropdownOption}
-                  filePath={option.filePath}
-                  highlightHtml={highlightHtml}
-                />
-              );
-            })}
-          </ul>,
+                  return (
+                    <FilePickerMenuItem
+                      key={option.dropdownOption.key}
+                      index={i}
+                      isSelected={selectedIndex === i}
+                      onClick={() =>
+                        selectOptionAndCleanUp(option.dropdownOption)
+                      }
+                      onMouseEnter={() => setHighlightedIndex(i)}
+                      option={option.dropdownOption}
+                      filePath={option.filePath}
+                      highlightHtml={highlightHtml}
+                    />
+                  );
+                })}
+              </ul>
+            )}
+          </div>,
           anchorElementRef.current
         );
       }}

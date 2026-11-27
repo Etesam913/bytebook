@@ -23,19 +23,18 @@ export function SearchPage() {
               ? 'Regenerating search index...'
               : 'Regenerate search index'
           }
-          showWhenDisabled={isPending}
         >
+          {/* isPending stays focusable (unlike isDisabled) so the tooltip still opens */}
           <MotionButton
             className={cn(
               'text-center w-44',
               isPending && 'flex items-center justify-center'
             )}
             {...getDefaultButtonVariants({ disabled: isPending })}
-            isDisabled={isPending}
+            isPending={isPending}
             aria-label={
               isPending ? 'Regenerating search index' : 'Regenerate Index'
             }
-            aria-busy={isPending}
             onPress={() => {
               regenerateSearchIndex();
             }}

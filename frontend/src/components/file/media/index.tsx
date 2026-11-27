@@ -239,6 +239,7 @@ function useMediaContextMenu({
       items: [
         {
           value: 'full-width',
+          textValue: 'Full width',
           label: (
             <MenuItemLabel icon={<Maximize {...ICON_PROPS} />}>
               Full width
@@ -285,6 +286,7 @@ function useMediaContextMenu({
         ...(localFilePath ? [revealInFinder({ path: localFilePath })] : []),
         {
           value: 'go-to-file',
+          textValue: 'Go to file',
           label: (
             <MenuItemLabel icon={<Link {...ICON_PROPS} />}>
               Go to file
@@ -300,6 +302,7 @@ function useMediaContextMenu({
         },
         {
           value: 'delete',
+          textValue: 'Delete',
           label: (
             <MenuItemLabel icon={<Trash {...ICON_PROPS} />}>
               Delete

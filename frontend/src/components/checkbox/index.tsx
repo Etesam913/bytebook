@@ -17,7 +17,7 @@ export function CheckboxIndicator({
     <span
       aria-hidden="true"
       className={cn(
-        'w-4 h-4 shrink-0 rounded-sm border flex items-center justify-center transition',
+        'w-4 h-4 shrink-0 rounded-sm border flex items-center justify-center transition group-data-focus-visible:ring-2 group-data-focus-visible:ring-offset-2 group-data-focus-visible:ring-(--accent-color) dark:group-data-focus-visible:ring-offset-zinc-900',
         isSelected || isIndeterminate
           ? 'bg-(--accent-color) border-(--accent-color)'
           : 'border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900'

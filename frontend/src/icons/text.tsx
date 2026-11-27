@@ -7,6 +7,7 @@ export function Text({
 }: IconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{ width, height }}
       viewBox="0 0 12 12"

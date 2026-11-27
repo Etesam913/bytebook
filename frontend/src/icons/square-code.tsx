@@ -7,6 +7,7 @@ export function SquareCode({
 }: IconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       width={width}
       height={height}

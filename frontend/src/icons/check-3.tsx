@@ -10,6 +10,7 @@ export function Check3({
 }: IconProps & { animateDrawing?: boolean }) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{ width, height }}
       viewBox="0 0 18 18"

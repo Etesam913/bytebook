@@ -8,6 +8,7 @@ export function TableColNewLeft2({
 }: IconProps) {
   return (
     <svg
+      aria-hidden="true"
       style={{ width, height }}
       viewBox="0 0 12 12"
       xmlns="http://www.w3.org/2000/svg"

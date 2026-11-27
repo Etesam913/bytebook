@@ -2,8 +2,10 @@ import { Xmark } from '@/icons/xmark';
 import { omitUndefined } from '@utils/optional';
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
 import { Button } from 'react-aria-components/Button';
+import { FieldError } from 'react-aria-components/FieldError';
 import { Input as RACInput } from 'react-aria-components/Input';
 import { Label } from 'react-aria-components/Label';
+import { Text } from 'react-aria-components/Text';
 import {
   NumberField,
   type NumberFieldProps,
@@ -52,6 +54,8 @@ function spellCheckToString(
 export function AppTextField({
   ref,
   label,
+  description,
+  errorMessage,
   placeholder,
   inputClassName,
   className,
@@ -61,7 +65,11 @@ export function AppTextField({
   spellCheck,
   ...props
 }: Omit<TextFieldProps, 'spellCheck' | 'className' | 'maxLength'> &
-  SharedExtras) {
+  SharedExtras & {
+    description?: ReactNode;
+    // Shown (and linked via aria-describedby) only while the field is invalid.
+    errorMessage?: ReactNode | undefined;
+  }) {
   return (
     <TextField
       {...omitUndefined({
@@ -77,6 +85,21 @@ export function AppTextField({
         {...omitUndefined({ ...inputAttrs, autoCapitalize, placeholder })}
         className={cn(inputStyles, inputClassName)}
       />
+      {description && (
+        <Text
+          slot="description"
+          className="pt-1 text-xs text-zinc-500 dark:text-zinc-400"
+        >
+          {description}
+        </Text>
+      )}
+      {/* Without children, FieldError shows native validation messages (e.g. isRequired) */}
+      <FieldError
+        elementType="div"
+        className="wrap-anywhere pt-1 text-xs text-red-600 dark:text-red-400 empty:hidden"
+      >
+        {errorMessage}
+      </FieldError>
     </TextField>
   );
 }

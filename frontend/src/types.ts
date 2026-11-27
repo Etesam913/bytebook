@@ -39,6 +39,8 @@ export type IconProps = {
 export type DropdownItem<Value extends string = string> = {
   value: Value;
   label: ReactNode;
+  // Plain-text label for typeahead and screen readers, since `label` is JSX.
+  textValue: string;
   onChange?: () => void;
 };
 
@@ -183,6 +185,7 @@ export type PaletteItem = {
   id: string;
   label: string;
   description: string;
+  shortcut?: string | undefined;
   excerpt?: string | undefined;
   action:
     | { kind: 'open-path'; path: import('@utils/path').FileOrFolderPath }

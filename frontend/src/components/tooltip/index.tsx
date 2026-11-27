@@ -23,7 +23,6 @@ export function Tooltip({
   placement = 'top',
   delay = { open: 250, close: 100 },
   disabled = false,
-  showWhenDisabled = false,
   className,
   root,
 }: {
@@ -33,10 +32,7 @@ export function Tooltip({
   placement?: Placement;
   delay?: { open?: number; close?: number };
   disabled?: boolean;
-  // Wrap the trigger so a natively disabled child still gets hover and focus.
-  // Disabled form controls emit no pointer events and are not focusable, so
-  // without this the tooltip can never open.
-  showWhenDisabled?: boolean | undefined;
+  // A natively disabled child can't open the tooltip; give it aria-disabled instead.
   className?: string | undefined;
   /** Optional portal container. Pass an element ref to render the tooltip inside that element (e.g. inside an open dialog). */
   root?: HTMLElement | RefObject<HTMLElement | null> | null | undefined;
@@ -50,13 +46,7 @@ export function Tooltip({
       isDisabled={disabled}
     >
       <Focusable ref={triggerRef} isDisabled={disabled}>
-        {showWhenDisabled ? (
-          <span className="inline-flex" tabIndex={0}>
-            {children}
-          </span>
-        ) : (
-          (children as Parameters<typeof Focusable>[0]['children'])
-        )}
+        {children as Parameters<typeof Focusable>[0]['children']}
       </Focusable>
       <TooltipContent placement={placement} className={className}>
         {content}

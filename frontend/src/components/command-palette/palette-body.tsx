@@ -8,6 +8,7 @@ import {
 import { CircleInfo } from '@/icons/circle-info';
 import { AppIconButton } from '@components/buttons';
 import { AppSearchField } from '@components/input';
+import { Loader } from '@/icons/loader';
 
 const PaletteResults = lazy(() =>
   import('./palette-results').then((module) => ({
@@ -98,8 +99,9 @@ export function PaletteBody({
         </div>
         <Suspense
           fallback={
-            <p role="status" className="px-2 pb-2 text-sm">
-              Loading results…
+            <p role="status" className="flex justify-center px-2 pt-1 pb-3">
+              <Loader />
+              <span className="sr-only">Loading results</span>
             </p>
           }
         >

@@ -15,13 +15,15 @@ export function ResetToDefaultButton({
   return (
     <Tooltip
       content={isDefault ? 'Already set to default' : 'Reset to default'}
-      showWhenDisabled={isDefault}
     >
+      {/* aria-disabled keeps it focusable so the tooltip can explain why */}
       <MotionIconButton
-        {...getDefaultButtonVariants()}
+        {...getDefaultButtonVariants({ disabled: isDefault })}
         aria-label={ariaLabel}
-        isDisabled={isDefault}
-        onPress={onReset}
+        aria-disabled={isDefault}
+        onPress={() => {
+          if (!isDefault) onReset();
+        }}
       >
         <ArrowRotateAnticlockwise width="0.75rem" height="0.75rem" />
       </MotionIconButton>

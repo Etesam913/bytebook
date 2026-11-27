@@ -47,6 +47,15 @@ export function NoteFindPanel({
       {isSearchOpen && (
         <motion.div
           ref={panelRef}
+          role="search"
+          aria-label="Find in note"
+          // On the container so Escape also works from the nav and close buttons.
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            e.stopPropagation();
+            setIsSearchOpen(false);
+          }}
           className="absolute top-16 right-6 z-50 w-96 flex items-center shadow-md bg-zinc-100 dark:bg-zinc-700 py-0.5 px-2 rounded-md border-2 border-zinc-300 dark:border-zinc-600 focus-within:border-(--accent-color)! gap-2"
           initial={{ opacity: 0, y: -10, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -76,17 +85,15 @@ export function NoteFindPanel({
               onFocus: (e) => e.target.select(),
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                e.stopPropagation();
-                setIsSearchOpen(false);
-              } else if (e.key === 'Enter') {
-                e.preventDefault();
-                if (e.shiftKey) {
-                  navigateToPreviousMatch();
-                } else {
-                  navigateToNextMatch();
-                }
+              if (e.key !== 'Enter') {
+                e.continuePropagation();
+                return;
+              }
+              e.preventDefault();
+              if (e.shiftKey) {
+                navigateToPreviousMatch();
+              } else {
+                navigateToNextMatch();
               }
             }}
           />

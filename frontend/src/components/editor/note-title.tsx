@@ -2,7 +2,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { AnimatePresence, motion } from 'motion/react';
 import { useSetAtom } from 'jotai';
 import { $getRoot } from 'lexical';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { isToolbarDisabledAtom } from './atoms';
 import { NAME_CHARS, cn } from '@utils/string-formatting';
 import { FilePath, createFilePath } from '@utils/path';
@@ -15,6 +15,7 @@ export function NoteTitle({ filePath }: { filePath: FilePath }) {
   const [errorText, setErrorText] = useState('');
   const setIsToolbarDisabled = useSetAtom(isToolbarDisabledAtom);
   const { mutateAsync: renameFile } = useRenameFileMutation();
+  const errorId = useId();
 
   return (
     <div className="mt-2 mb-3 flex flex-col">
@@ -28,6 +29,8 @@ export function NoteTitle({ filePath }: { filePath: FilePath }) {
         inputAttrs={{ onClick: (e) => e.stopPropagation() }}
         value={noteTitle}
         isInvalid={errorText.length > 0}
+        // Error stays outside AppTextField so it can animate its height.
+        {...(errorText.length > 0 && { 'aria-describedby': errorId })}
         onChange={(value) => {
           const name = value.trim();
           setNoteTitle(value);
@@ -85,6 +88,8 @@ export function NoteTitle({ filePath }: { filePath: FilePath }) {
       <AnimatePresence>
         {errorText.length > 0 && (
           <motion.p
+            id={errorId}
+            role="alert"
             initial={{ height: 0 }}
             animate={{ height: 'auto' }}
             exit={{

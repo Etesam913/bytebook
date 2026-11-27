@@ -111,10 +111,11 @@ export function TagSelectionList({
                     ? `${item.name} tag, partially selected (${tagCount} of ${totalSelectedNotes} notes)`
                     : `${item.name} tag`
                 }
-                className={({ isFocused }) =>
+                className={({ isFocused, isFocusVisible }) =>
                   cn(
                     'flex items-center gap-2 py-0.5 px-1.5 rounded-md outline-hidden',
-                    isFocused && 'bg-zinc-100 dark:bg-zinc-750'
+                    isFocused && 'bg-zinc-100 dark:bg-zinc-750',
+                    isFocusVisible && 'ring-2 ring-inset ring-(--accent-color)'
                   )
                 }
               >

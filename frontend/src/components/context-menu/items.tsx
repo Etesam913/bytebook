@@ -59,6 +59,7 @@ export function useContextMenuItems() {
   return {
     openInNewWindow: ({ path }: { path: FileOrFolderPath }): DropdownItem => ({
       value: 'open-in-new-window',
+      textValue: 'Open in New Window',
       label: (
         <MenuItemLabel icon={<ShareRight {...ICON_PROPS} />} shortcut="⌥⌘O">
           Open in New Window
@@ -68,6 +69,7 @@ export function useContextMenuItems() {
     }),
     revealInFinder: ({ path }: { path: FileOrFolderPath }): DropdownItem => ({
       value: 'reveal-in-finder',
+      textValue: 'Reveal in Finder',
       label: (
         <MenuItemLabel icon={<Finder {...ICON_PROPS} />} shortcut="⌥⌘R">
           Reveal in Finder
@@ -77,6 +79,7 @@ export function useContextMenuItems() {
     }),
     openInFiles: ({ path }: { path: FilePath }): DropdownItem => ({
       value: 'open-in-files',
+      textValue: 'Open in Files',
       label: (
         <MenuItemLabel icon={<FolderOpen {...ICON_PROPS} />}>
           Open in Files
@@ -110,6 +113,7 @@ export function useContextMenuItems() {
       );
       return {
         value: shouldPin ? `pin-${kind}` : `unpin-${kind}`,
+        textValue: `${verb} ${noun}`,
         label: (
           <MenuItemLabel icon={icon} shortcut="⌥⌘P">
             {verb} {noun}
@@ -123,6 +127,7 @@ export function useContextMenuItems() {
 
     moveToTrash: ({ paths }: { paths: string[] }): DropdownItem => ({
       value: 'move-to-trash',
+      textValue: 'Move to Trash',
       label: (
         <MenuItemLabel icon={<Trash {...ICON_PROPS} />}>
           Move to Trash
@@ -133,6 +138,7 @@ export function useContextMenuItems() {
 
     rename: ({ onRename }: { onRename: () => void }): DropdownItem => ({
       value: 'rename',
+      textValue: 'Rename',
       label: (
         <MenuItemLabel icon={<FilePen {...ICON_PROPS} />}>Rename</MenuItemLabel>
       ),
@@ -141,6 +147,7 @@ export function useContextMenuItems() {
 
     editTags: ({ filePaths }: { filePaths: string[] }): DropdownItem => ({
       value: 'edit-tags',
+      textValue: 'Edit Tags',
       label: (
         <MenuItemLabel icon={<TagPlus {...ICON_PROPS} />} shortcut="⇧⌘T">
           Edit Tags

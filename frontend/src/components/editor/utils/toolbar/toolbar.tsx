@@ -487,6 +487,7 @@ export const blockTypesDropdownItems = [
       />
     ),
     value: tag,
+    textValue: `Header ${tag.slice(1)}`,
   })),
   {
     label: (
@@ -496,6 +497,7 @@ export const blockTypesDropdownItems = [
       />
     ),
     value: 'paragraph',
+    textValue: 'Paragraph',
   },
   {
     label: (
@@ -505,6 +507,7 @@ export const blockTypesDropdownItems = [
       />
     ),
     value: 'quote',
+    textValue: 'Quote',
   },
   {
     label: (
@@ -514,6 +517,7 @@ export const blockTypesDropdownItems = [
       />
     ),
     value: 'ul',
+    textValue: 'Unordered List',
   },
   {
     label: (
@@ -523,6 +527,7 @@ export const blockTypesDropdownItems = [
       />
     ),
     value: 'ol',
+    textValue: 'Ordered List',
   },
   {
     label: (
@@ -532,6 +537,7 @@ export const blockTypesDropdownItems = [
       />
     ),
     value: 'check',
+    textValue: 'Checkbox List',
   },
   {
     label: (
@@ -541,6 +547,7 @@ export const blockTypesDropdownItems = [
       />
     ),
     value: 'attachment',
+    textValue: 'Attachment',
   },
   {
     label: (
@@ -550,6 +557,7 @@ export const blockTypesDropdownItems = [
       />
     ),
     value: 'table',
+    textValue: 'Table',
   },
 ] satisfies readonly DropdownItem<EditorBlockAction>[];
 

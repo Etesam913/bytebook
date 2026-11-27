@@ -64,7 +64,7 @@ export function LinkedMentions({ filePath }: { filePath: FilePath }) {
             return (
               <Link
                 to={mentionPath.encodedFileUrl}
-                className="group/mention flex w-fit min-w-0 items-center gap-1 py-1 pl-5 pr-3 overflow-hidden rounded-md text-zinc-800 hover:text-(--accent-color) dark:text-zinc-200"
+                className="group/mention flex w-fit min-w-0 items-center gap-1 py-1 pl-5 pr-3 overflow-hidden rounded-md text-zinc-800 hover:text-(--accent-color) dark:text-zinc-200 outline-hidden focus-visible:ring-2 focus-visible:ring-(--accent-color)"
               >
                 {folderPathLabel && (
                   <span className="flex min-w-0 shrink items-center gap-1 text-zinc-500 group-hover/mention:text-(--accent-color) dark:text-zinc-300">

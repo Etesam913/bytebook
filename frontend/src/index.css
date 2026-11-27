@@ -33,7 +33,7 @@
   --color-zinc-750: rgb(53, 53, 59);
   --color-zinc-825: rgb(38, 38, 42);
   --color-zinc-850: rgb(30, 30, 36);
-  --animate-loader: loader 0.75s steps(12) infinite;
+  --animate-loader: loader 1s steps(12) infinite;
   --animate-sync-dot: sync-dot 1s infinite;
 
   @keyframes loader {
@@ -534,5 +534,5 @@ textarea,
 }
 
 .table-cell-action-button {
-  @apply flex justify-center items-center border-0 absolute top-1 right-1 rounded-full p-1 bg-zinc-50/80 dark:bg-zinc-750/80 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 aria-expanded:bg-zinc-100 dark:aria-expanded:bg-zinc-700;
+  @apply flex justify-center items-center border-0 absolute top-1 right-1 rounded-full p-1 bg-zinc-50/80 dark:bg-zinc-750/80 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 aria-expanded:bg-zinc-100 dark:aria-expanded:bg-zinc-700 outline-hidden focus-visible:ring-2 focus-visible:ring-(--accent-color);
 }

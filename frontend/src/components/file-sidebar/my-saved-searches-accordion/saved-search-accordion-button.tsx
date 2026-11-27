@@ -66,6 +66,7 @@ export function SavedSearchAccordionButton({
                   </span>
                 ),
                 value: 'delete-saved-search',
+                textValue: `Delete ${newSelectionRange.size > 1 ? 'Searches' : 'Search'}`,
                 onChange: () => {
                   setDialogData({
                     isOpen: true,

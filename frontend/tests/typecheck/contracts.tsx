@@ -47,7 +47,7 @@ export function checkContracts(context: BrowserContext, page: Page) {
   const input = <AppTextField className={() => 'ignored'} />;
   const dropdown = (
     <Dropdown
-      items={[{ value: 'python', label: 'Python' }]}
+      items={[{ value: 'python', label: 'Python', textValue: 'Python' }]}
       value="python"
       onChange={(item) => {
         const language: Languages = item.value;

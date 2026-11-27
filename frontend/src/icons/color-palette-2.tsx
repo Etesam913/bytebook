@@ -8,6 +8,7 @@ export function ColorPalette2({
 }: IconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{ width, height }}
       viewBox="0 0 18 18"

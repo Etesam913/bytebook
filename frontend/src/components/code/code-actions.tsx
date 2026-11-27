@@ -58,6 +58,7 @@ export function CodeActions({
   const items = [
     {
       id: 'copy-code',
+      textValue: 'Copy Code',
       label: (
         <span className="flex items-center gap-1.5 will-change-transform">
           <Duplicate2 height="1.125rem" width="1.125rem" /> Copy Code
@@ -66,6 +67,7 @@ export function CodeActions({
     },
     {
       id: 'delete',
+      textValue: 'Delete',
       label: (
         <span className="flex items-center gap-1.5 will-change-transform">
           <Trash height="1.125rem" width="1.125rem" /> Delete
@@ -109,7 +111,7 @@ export function CodeActions({
     >
       <AppMenu onAction={handleAction}>
         {items.map((item) => (
-          <AppMenuItem key={item.id} id={item.id}>
+          <AppMenuItem key={item.id} id={item.id} textValue={item.textValue}>
             {item.label}
           </AppMenuItem>
         ))}
@@ -163,7 +165,7 @@ export function CodeActions({
             aria-label="More actions"
             className={({ isHovered, isPressed }) =>
               cn(
-                'bg-transparent border-0 focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 aria-expanded:bg-zinc-100 dark:aria-expanded:bg-zinc-700 rounded-md h-auto p-1.5 disabled:opacity-30 will-change-transform outline-hidden transition-transform',
+                'bg-transparent border-0 focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 aria-expanded:bg-zinc-100 dark:aria-expanded:bg-zinc-700 rounded-md h-auto p-1.5 disabled:opacity-30 will-change-transform outline-hidden focus-visible:ring-2 focus-visible:ring-(--accent-color) transition-transform',
                 isHovered && 'scale-105',
                 isPressed && 'scale-[0.975]'
               )

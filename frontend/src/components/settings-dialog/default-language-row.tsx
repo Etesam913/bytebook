@@ -8,6 +8,7 @@ import { SettingsRow } from './settings-row';
 const languageItems: DropdownItem<Languages>[] = Object.values(LANGUAGES).map(
   (language) => ({
     value: language,
+    textValue: LANGUAGE_DISPLAY_NAMES[language],
     label: (
       <span className="flex items-center gap-1.5">
         {languageDisplayConfig[language].icon}

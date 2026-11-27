@@ -2,7 +2,7 @@ import {
   useProjectSettingsQuery,
   useUpdateProjectSettingsMutation,
 } from '@hooks/project-settings';
-import type { MotionValue } from 'motion/react';
+import { type MotionValue, useMotionValueEvent } from 'motion/react';
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { useMove } from 'react-aria/useMove';
@@ -76,6 +76,15 @@ export function Spacer({ width }: { width: MotionValue<number> }) {
     });
   }
 
+  const separatorRef = useRef<HTMLDivElement>(null);
+  // Width changes bypass React renders, so update aria-valuenow directly.
+  useMotionValueEvent(width, 'change', (next) => {
+    separatorRef.current?.setAttribute(
+      'aria-valuenow',
+      String(Math.round(next))
+    );
+  });
+
   const { moveProps } = useMove({
     onMoveStart: (e) => {
       if (e.pointerType === 'keyboard') return;
@@ -98,12 +107,14 @@ export function Spacer({ width }: { width: MotionValue<number> }) {
 
   return (
     <div
+      ref={separatorRef}
       {...moveProps}
       role="separator"
       aria-orientation="vertical"
       aria-label="Resize sidebar"
       aria-valuemin={MIN_SIDEBAR_WIDTH}
       aria-valuemax={MAX_SIDEBAR_WIDTH}
+      aria-valuenow={Math.round(width.get())}
       tabIndex={0}
       className={cn(
         'w-1.5 shrink-0 border-l outline-none focus-visible:border-l-(--accent-color)! focus-visible:border-l-2',

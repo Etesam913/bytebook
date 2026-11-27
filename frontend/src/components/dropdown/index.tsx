@@ -44,50 +44,68 @@ export function Dropdown<const Value extends string>({
     items[0]?.value ??
     null;
 
+  // With a tooltip, stay focusable via aria-disabled so it can explain why.
+  const isSoftDisabled = Boolean(disabled && disabledTooltipContent);
+
   function handleSelectionChange(key: Key | null) {
+    if (isSoftDisabled) return;
     const item = items.find((i) => i.value === key);
     if (item) onChange?.(item);
   }
 
-  const dropdown = (
+  const trigger = (
+    <Button
+      aria-disabled={isSoftDisabled}
+      className={cn(
+        'relative w-fit text-sm flex items-center rounded-lg gap-1.5 border-[1.25px] border-zinc-300 bg-zinc-50 px-2 py-0.5 text-left dark:border-zinc-600 dark:bg-zinc-700 aria-expanded:bg-zinc-100 dark:aria-expanded:bg-zinc-600 whitespace-nowrap outline-hidden focus-visible:ring-2 focus-visible:ring-(--accent-color)',
+        buttonClassName,
+        className,
+        disabled && 'opacity-50',
+        disabled && !isSoftDisabled && 'pointer-events-none',
+        isSoftDisabled && 'cursor-not-allowed'
+      )}
+    >
+      {({ isPressed }) => (
+        <>
+          <SelectValue />
+          <motion.span
+            className="ml-auto"
+            animate={{ rotateZ: isPressed ? 180 : 0 }}
+            aria-hidden="true"
+          >
+            <ChevronDown strokeWidth={2.8} />
+          </motion.span>
+        </>
+      )}
+    </Button>
+  );
+
+  return (
     <Select
       {...omitUndefined({
         id,
         'aria-label': ariaLabel,
         'aria-labelledby': ariaLabelledby,
       })}
-      isDisabled={disabled ?? false}
+      isDisabled={(disabled ?? false) && !isSoftDisabled}
+      {...(isSoftDisabled && { isOpen: false })}
       selectedKey={selectedKey}
       onSelectionChange={handleSelectionChange}
     >
-      <Button
-        className={cn(
-          'relative w-fit text-sm flex items-center rounded-lg gap-1.5 border-[1.25px] border-zinc-300 bg-zinc-50 px-2 py-0.5 text-left dark:border-zinc-600 dark:bg-zinc-700 aria-expanded:bg-zinc-100 dark:aria-expanded:bg-zinc-600 whitespace-nowrap outline-hidden',
-          buttonClassName,
-          className,
-          disabled && 'pointer-events-none opacity-50'
-        )}
-      >
-        {({ isPressed }) => (
-          <>
-            <SelectValue />
-            <motion.span
-              className="ml-auto"
-              animate={{ rotateZ: isPressed ? 180 : 0 }}
-              aria-hidden="true"
-            >
-              <ChevronDown strokeWidth={2.8} />
-            </motion.span>
-          </>
-        )}
-      </Button>
+      {isSoftDisabled ? (
+        <Tooltip content={disabledTooltipContent} delay={{ open: 450 }}>
+          {trigger}
+        </Tooltip>
+      ) : (
+        trigger
+      )}
       <AppMenuPopover className="w-(--trigger-width)">
         <ListBox className={MENU_LIST_CLASSES}>
           {items.map((item) => (
             <ListBoxItem
               key={item.value}
               id={item.value}
-              textValue={item.value}
+              textValue={item.textValue}
               className={(state) => cn(getMenuItemClasses(state), 'px-2.5')}
             >
               {item.label}
@@ -96,23 +114,5 @@ export function Dropdown<const Value extends string>({
         </ListBox>
       </AppMenuPopover>
     </Select>
-  );
-
-  if (!disabled || !disabledTooltipContent) {
-    return dropdown;
-  }
-
-  return (
-    <Tooltip content={disabledTooltipContent} delay={{ open: 450 }}>
-      <span
-        className="inline-flex"
-        tabIndex={0}
-        role="button"
-        aria-disabled
-        aria-label={ariaLabel}
-      >
-        {dropdown}
-      </span>
-    </Tooltip>
   );
 }

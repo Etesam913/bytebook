@@ -11,17 +11,34 @@ export const SIDEBAR_PANEL_KEYS = [
 
 export type SidebarPanelKey = (typeof SIDEBAR_PANEL_KEYS)[number];
 
+// Human-readable section names for UI and screen readers.
+export const SIDEBAR_PANEL_LABELS: Record<SidebarPanelKey, string> = {
+  files: 'Files',
+  pinned: 'Pinned',
+  recent: 'Recent',
+  tags: 'Tags',
+  savedSearches: 'Saved Searches',
+};
+
 export const SIDEBAR_SECTION_OPTIONS: {
   value: Exclude<SidebarPanelKey, 'files'>;
   label: string;
   hideKey: keyof SidebarVisibility;
 }[] = [
-  { value: 'pinned', label: 'Pinned', hideKey: 'hidePinned' },
-  { value: 'recent', label: 'Recent', hideKey: 'hideRecent' },
-  { value: 'tags', label: 'Tags', hideKey: 'hideTags' },
+  {
+    value: 'pinned',
+    label: SIDEBAR_PANEL_LABELS.pinned,
+    hideKey: 'hidePinned',
+  },
+  {
+    value: 'recent',
+    label: SIDEBAR_PANEL_LABELS.recent,
+    hideKey: 'hideRecent',
+  },
+  { value: 'tags', label: SIDEBAR_PANEL_LABELS.tags, hideKey: 'hideTags' },
   {
     value: 'savedSearches',
-    label: 'Saved Searches',
+    label: SIDEBAR_PANEL_LABELS.savedSearches,
     hideKey: 'hideSavedSearches',
   },
 ];

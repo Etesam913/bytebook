@@ -80,6 +80,7 @@ export function AuthDialogChildren({
         value={email}
         onChange={setEmail}
         placeholder="you@example.com"
+        isRequired
         autoFocus
         autoCapitalize="off"
         autoComplete="email"
@@ -90,6 +91,10 @@ export function AuthDialogChildren({
         label="Password"
         name="password"
         type="password"
+        isRequired
+        {...(isSignUp && {
+          description: `At least ${MIN_PASSWORD_LENGTH} characters`,
+        })}
         autoComplete={isSignUp ? 'new-password' : 'current-password'}
         maxLength={MAX_PASSWORD_LENGTH}
       />
@@ -98,7 +103,7 @@ export function AuthDialogChildren({
           label="Confirm password"
           name="confirm-password"
           type="password"
-          placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+          isRequired
           autoComplete="new-password"
           maxLength={MAX_PASSWORD_LENGTH}
         />

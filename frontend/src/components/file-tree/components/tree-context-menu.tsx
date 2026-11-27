@@ -34,6 +34,7 @@ type StartCreateHandler = (args: {
 type MenuRow = {
   key: string;
   content: ReactNode;
+  textValue: string;
   /** When true, the rename row keeps focus so the inline editor receives it. */
   keepFocus?: boolean;
   onSelect: () => void;
@@ -43,6 +44,7 @@ function dropdownItemToMenuRow(item: DropdownItem): MenuRow {
   return {
     key: item.value,
     content: item.label,
+    textValue: item.textValue,
     onSelect: () => item.onChange?.(),
   };
 }
@@ -50,6 +52,7 @@ function dropdownItemToMenuRow(item: DropdownItem): MenuRow {
 function addFilesRow(onSelect: () => void): MenuRow {
   return {
     key: 'add-files',
+    textValue: 'Add files',
     content: (
       <MenuItemLabel icon={<PaperclipPlus {...ICON_PROPS} />}>
         Add files
@@ -73,6 +76,7 @@ function createRows({
   return [
     {
       key: 'create-folder',
+      textValue: 'New Folder',
       content: (
         <MenuItemLabel icon={<FolderPen {...ICON_PROPS} />} shortcut="⌥⌘N">
           New Folder
@@ -86,6 +90,7 @@ function createRows({
     },
     {
       key: 'create-note',
+      textValue: 'New Note',
       content: (
         <MenuItemLabel icon={<Blog {...ICON_PROPS} />} shortcut="⌘N">
           New Note
@@ -405,7 +410,7 @@ function TreeMenuPopover({
             <AppMenuItem
               key={row.key}
               id={row.key}
-              textValue={row.key.replaceAll('-', ' ')}
+              textValue={row.textValue}
               onAction={row.onSelect}
               // The rename row closes the menu itself with restoreFocus: false
               // so the inline rename input can take focus; onClose must not
