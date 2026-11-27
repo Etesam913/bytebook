@@ -61,22 +61,27 @@ test.beforeEach(async ({ context }) => {
   await mockBinding(context, SAVE_NOTE_BINDING, { success: true, message: '' });
 });
 
-test('finds a note with Quick Open and opens its content while offline', async ({
+test('hands a search from the command palette to Quick Open while offline', async ({
   page,
 }) => {
   await page.goto('/');
-  const dialog = await openPalette(page);
-  const input = dialog.getByRole('searchbox');
+  const commands = await openPalette(page, EVENTS.COMMAND_PALETTE_OPEN);
+  const query = '#work AND f:redis';
   // Deliver the browser's offline event while keeping the mocked local Wails bridge reachable.
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
 
-  await input.fill('#work AND f:redis');
+  await commands.getByRole('searchbox').fill(query);
+  await commands.getByRole('menuitem', { name: `Search “${query}”` }).click();
 
+  const dialog = page.getByRole('dialog', { name: 'Quick Open', exact: true });
+  const input = dialog.getByRole('searchbox');
+  await expect(input).toHaveValue(query);
+  await expect(input).toBeFocused();
   await expect
     .poll(
       async () => (await getMockBindingCalls(page, searchBinding)).at(-1)?.[0]
     )
-    .toBe('#work AND f:redis');
+    .toBe(query);
   await dialog.getByRole('menuitem', { name: /Quantum Physics.md/ }).click();
   await expect(page).toHaveURL('/notes/Research%20Notes/Quantum%20Physics.md');
   await expect(getEditor(page)).toContainText('Current note');

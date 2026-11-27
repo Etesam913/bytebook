@@ -17,12 +17,16 @@ const PaletteResults = lazy(() =>
 
 export function PaletteBody({
   mode,
+  initialQuery,
+  openFileSearch,
   closeAndRun,
 }: {
   mode: 'files' | 'commands';
+  initialQuery: string;
+  openFileSearch: (query: string) => void;
   closeAndRun: (action: () => void) => void;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const helpRoot = useRef<HTMLDivElement>(null);
   return (
     <div
@@ -67,7 +71,7 @@ export function PaletteBody({
             autoCapitalize="off"
             autoComplete="off"
             spellCheck={false}
-            inputClassName="pr-8"
+            inputClassName={mode === 'files' ? 'pr-8' : ''}
             suffix={
               mode === 'files' && (
                 <Tooltip
@@ -96,7 +100,12 @@ export function PaletteBody({
             </p>
           }
         >
-          <PaletteResults query={query} mode={mode} closeAndRun={closeAndRun} />
+          <PaletteResults
+            query={query}
+            mode={mode}
+            openFileSearch={openFileSearch}
+            closeAndRun={closeAndRun}
+          />
         </Suspense>
       </Autocomplete>
     </div>

@@ -1,5 +1,5 @@
 import { PaletteBody } from './palette-body';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAtom, useAtomValue, useStore } from 'jotai';
 import { Dialog as AriaDialog } from 'react-aria-components/Dialog';
 import { Modal, ModalOverlay } from 'react-aria-components/Modal';
@@ -14,6 +14,7 @@ import { QUICK_OPEN, COMMAND_PALETTE_OPEN } from '@bindings/util/event-names';
 
 export function CommandPalette() {
   const [mode, setMode] = useAtom(commandPaletteModeAtom);
+  const [initialQuery, setInitialQuery] = useState('');
   function dismiss() {
     setMode(null);
   }
@@ -33,6 +34,7 @@ export function CommandPalette() {
       ...previous,
       isShowing: false,
     }));
+    setInitialQuery('');
     setMode(store.get(commandPaletteModeAtom) === null ? nextMode : null);
   }
   useCurrentWindowWailsEvent(QUICK_OPEN, () => {
@@ -58,6 +60,11 @@ export function CommandPalette() {
   function closeAndRun(action: () => void) {
     pendingAction.current = action;
     setMode(null);
+  }
+
+  function openFileSearch(query: string) {
+    setInitialQuery(query);
+    setMode('files');
   }
 
   if (mode === null || blocked) return null;
@@ -96,7 +103,13 @@ export function CommandPalette() {
               }
             }}
           >
-            <PaletteBody key={mode} mode={mode} closeAndRun={closeAndRun} />
+            <PaletteBody
+              key={mode}
+              mode={mode}
+              initialQuery={initialQuery}
+              openFileSearch={openFileSearch}
+              closeAndRun={closeAndRun}
+            />
           </div>
         </AriaDialog>
       </Modal>

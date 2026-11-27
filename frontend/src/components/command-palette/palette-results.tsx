@@ -5,6 +5,7 @@ import { Text } from 'react-aria-components/Text';
 import type { PaletteItem } from '@/types';
 import { SearchExcerpt } from '@components/search-excerpt';
 import { Folder } from '@/icons/folder';
+import { Magnifier } from '@/icons/magnifier';
 import { RenderNoteIcon } from '@/icons/render-note-icon';
 import { navigateToPath } from '@utils/routes';
 import { usePaletteResults } from './hooks/use-palette-results';
@@ -14,15 +15,26 @@ import { MotionButton } from '@components/buttons';
 export function PaletteResults({
   mode,
   query,
+  openFileSearch,
   closeAndRun,
 }: {
   query: string;
   mode: 'files' | 'commands';
+  openFileSearch: (query: string) => void;
   closeAndRun: (action: () => void) => void;
 }) {
   const { items: files, search } = usePaletteResults(query, mode === 'files');
   const commands = usePaletteCommands(query);
   const { currentSection } = commands;
+  const searchItem: PaletteItem | null =
+    mode === 'commands' && query.trim()
+      ? {
+          id: 'search-files',
+          label: `Search “${query}”`,
+          description: '',
+          action: { kind: 'search-files', query, icon: Magnifier },
+        }
+      : null;
   const items =
     mode === 'files'
       ? files
@@ -30,6 +42,7 @@ export function PaletteResults({
           ...commands.items,
           ...(currentSection?.items ?? []),
           ...commands.savedItems,
+          ...(searchItem ? [searchItem] : []),
         ];
 
   return (
@@ -50,6 +63,9 @@ export function PaletteResults({
               break;
             case 'command':
               closeAndRun(action.run);
+              break;
+            case 'search-files':
+              openFileSearch(action.query);
               break;
           }
         }}
@@ -98,6 +114,7 @@ export function PaletteResults({
                 </Collection>
               </MenuSection>
             )}
+            {searchItem && <PaletteResult item={searchItem} />}
           </>
         )}
       </Menu>
@@ -137,7 +154,7 @@ function PaletteResult({ item }: { item: PaletteItem }) {
           : item.label
       }
     >
-      {item.action.kind === 'command' ? (
+      {item.action.kind !== 'open-path' ? (
         <span aria-hidden="true" className="shrink-0">
           <item.action.icon width="1rem" height="1rem" />
         </span>

@@ -186,5 +186,6 @@ export type PaletteItem = {
   excerpt?: string | undefined;
   action:
     | { kind: 'open-path'; path: import('@utils/path').FileOrFolderPath }
-    | { kind: 'command'; icon: ComponentType<IconProps>; run: () => void };
+    | { kind: 'command'; icon: ComponentType<IconProps>; run: () => void }
+    | { kind: 'search-files'; icon: ComponentType<IconProps>; query: string };
 };
