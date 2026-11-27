@@ -98,7 +98,7 @@ export function FontFamilyRow({ setting }: { setting: FontFamilySetting }) {
               placeholder={isPending ? 'Loading fonts…' : 'Search fonts…'}
             />
             <Button className="flex h-full items-center px-2 outline-hidden focus-visible:bg-zinc-200 dark:focus-visible:bg-zinc-600">
-              <ChevronDown className="transition-transform duration-150 group-data-[open]/font-combobox:rotate-180" />
+              <ChevronDown className="transition-transform duration-150 group-data-open/font-combobox:rotate-180" />
             </Button>
           </div>
           <AppMenuPopover className="w-(--trigger-width)">

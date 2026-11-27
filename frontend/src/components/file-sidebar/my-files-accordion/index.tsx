@@ -17,7 +17,7 @@ export function MyFilesAccordion() {
         title: 'Files',
       }}
     >
-      <div className="flex flex-1 flex-col min-h-0 overflow-hidden [scrollbar-width:none]">
+      <div className="flex flex-1 flex-col min-h-0 overflow-hidden scrollbar-none">
         <FileTree />
       </div>
     </SidebarAccordionPanel>

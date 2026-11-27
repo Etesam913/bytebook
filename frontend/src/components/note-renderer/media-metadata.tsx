@@ -39,7 +39,7 @@ export function MediaMetadata({
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-3 overflow-x-auto [scrollbar-width:thin]',
+        'flex min-w-0 flex-1 items-center gap-3 overflow-x-auto scrollbar-thin',
         className
       )}
     >

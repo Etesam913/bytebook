@@ -100,7 +100,7 @@ export function TooltipContent({
           placement: actualPlacement,
         } = renderProps;
         return cn(
-          'group rounded-md px-2 py-1.5 text-sm shadow-md border bg-zinc-50 dark:bg-zinc-750 border-zinc-300 dark:border-zinc-600 whitespace-pre-wrap break-words max-w-xs z-1000 outline-none will-change-transform transition',
+          'group rounded-md px-2 py-1.5 text-sm shadow-md border bg-zinc-50 dark:bg-zinc-750 border-zinc-300 dark:border-zinc-600 whitespace-pre-wrap wrap-break-word max-w-xs z-1000 outline-none will-change-transform transition',
           isEntering && 'duration-150 ease-out',
           isExiting && 'duration-75 ease-in',
           (isEntering || isExiting) && 'opacity-0',

@@ -171,7 +171,7 @@ export function FilePickerMenuItem({
           {highlightHtml && (
             <div
               id={excerptId}
-              className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-0.5 whitespace-normal break-words"
+              className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-0.5 whitespace-normal wrap-break-word"
             >
               <SearchExcerpt html={highlightHtml} />
             </div>

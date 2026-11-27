@@ -211,7 +211,7 @@ function DragAndDropCaret({
         left: 0,
         top: 0,
       }}
-      className="absolute pointer-events-none z-[5] rounded-sm bg-(--accent-color) will-change-transform"
+      className="absolute pointer-events-none z-5 rounded-sm bg-(--accent-color) will-change-transform"
     />
   );
 }

@@ -61,7 +61,7 @@ export function BottomBar({
     >
       <BreadcrumbTrail
         aria-label="Note location"
-        className="overflow-x-auto text-zinc-500 dark:text-zinc-300 [scrollbar-width:thin]"
+        className="overflow-x-auto text-zinc-500 dark:text-zinc-300 scrollbar-thin"
       >
         {folderSegments.map((segment, index) => {
           const path = folderSegments.slice(0, index + 1).join('/');

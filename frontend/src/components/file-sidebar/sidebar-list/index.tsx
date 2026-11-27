@@ -145,7 +145,7 @@ export function SidebarList<T>({
   if (!data || data.length === 0) return <div>{emptyElement}</div>;
 
   return (
-    <div className="flex flex-1 flex-col min-h-0 overflow-hidden [scrollbar-width:none]">
+    <div className="flex flex-1 flex-col min-h-0 overflow-hidden scrollbar-none">
       <VirtualSidebarList
         {...props}
         data={data}

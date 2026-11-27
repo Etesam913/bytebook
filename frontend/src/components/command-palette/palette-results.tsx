@@ -32,21 +32,21 @@ export function PaletteResults({
   const searchItem: PaletteItem | null =
     mode === 'commands' && query.trim()
       ? {
-        id: 'search-files',
-        label: `Search “${query}”`,
-        description: '',
-        action: { kind: 'search-files', query, icon: Magnifier },
-      }
+          id: 'search-files',
+          label: `Search “${query}”`,
+          description: '',
+          action: { kind: 'search-files', query, icon: Magnifier },
+        }
       : null;
   const items =
     mode === 'files'
       ? files
       : [
-        ...commands.items,
-        ...(currentSection?.items ?? []),
-        ...commands.savedItems,
-        ...(searchItem ? [searchItem] : []),
-      ];
+          ...commands.items,
+          ...(currentSection?.items ?? []),
+          ...commands.savedItems,
+          ...(searchItem ? [searchItem] : []),
+        ];
 
   const searchFailed = mode === 'files' && search.isError;
   let emptyMessage = '';
@@ -181,7 +181,7 @@ function PaletteResult({ item }: { item: PaletteItem }) {
       id={item.id}
       isDisabled={item.isDisabled ?? false}
       textValue={item.label}
-      className="group data-[disabled]:opacity-50 flex items-center gap-1.5 rounded-md px-2 py-1 outline-none data-[focused]:bg-(--accent-color) data-[focused]:text-white"
+      className="group data-disabled:opacity-50 flex items-center gap-1.5 rounded-md px-2 py-1 outline-none data-focused:bg-(--accent-color) data-focused:text-white"
     >
       {item.action.kind !== 'open-path' ? (
         <span aria-hidden="true" className="shrink-0">
@@ -203,13 +203,13 @@ function PaletteResult({ item }: { item: PaletteItem }) {
           {item.description && (
             <Text
               slot="description"
-              className="max-w-[45%] truncate text-xs text-zinc-500 dark:text-zinc-400 group-data-[focused]:text-white/85 dark:group-data-[focused]:text-white/85"
+              className="max-w-[45%] truncate text-xs text-zinc-500 dark:text-zinc-400 group-data-focused:text-white/85 dark:group-data-focused:text-white/85"
             >
               {item.description}
             </Text>
           )}
           {item.shortcut && (
-            <Keyboard className="shrink-0 font-sans text-xs text-zinc-500 dark:text-zinc-400 group-data-[focused]:text-white/85 dark:group-data-[focused]:text-white/85">
+            <Keyboard className="shrink-0 font-sans text-xs text-zinc-500 dark:text-zinc-400 group-data-focused:text-white/85 dark:group-data-focused:text-white/85">
               {item.shortcut}
             </Keyboard>
           )}

@@ -1,6 +1,7 @@
 import globals from 'globals';
 import pluginJs from '@eslint/js';
 import tseslint from 'typescript-eslint';
+import betterTailwindcss from 'eslint-plugin-better-tailwindcss';
 import pluginReact from 'eslint-plugin-react';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import * as reactHooks from 'eslint-plugin-react-hooks';
@@ -56,6 +57,25 @@ export default defineConfig([
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    files: ['src/**/*.{js,jsx,ts,tsx}'],
+    plugins: {
+      'better-tailwindcss': betterTailwindcss,
+    },
+    settings: {
+      'better-tailwindcss': {
+        cwd: import.meta.dirname,
+        entryPoint: 'src/index.css',
+      },
+    },
+    rules: {
+      // Match IntelliSense's single-class suggestions and preserve utility overrides.
+      'better-tailwindcss/enforce-canonical-classes': [
+        'error',
+        { collapse: false },
       ],
     },
   },
