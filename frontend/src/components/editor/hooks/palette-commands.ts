@@ -15,7 +15,7 @@ export function useNotePaletteCommands({
   openFind: () => void;
 }) {
   const setCommands = useSetAtom(activeNoteCommandsAtom);
-  const { isPinned, isTocVisible, handleAction } = useNoteActions({
+  const { isTocVisible, handleAction } = useNoteActions({
     filePath,
     frontmatter,
   });
@@ -23,7 +23,6 @@ export function useNotePaletteCommands({
   useEffect(() => {
     setCommands({
       path: filePath.fullPath,
-      isPinned,
       isTocVisible,
       run: (command) => {
         if (command === 'find-in-note') {
@@ -42,5 +41,5 @@ export function useNotePaletteCommands({
       },
     });
     return () => setCommands(null);
-  }, [filePath, isPinned, isTocVisible, handleAction, openFind, setCommands]);
+  }, [filePath, isTocVisible, handleAction, openFind, setCommands]);
 }

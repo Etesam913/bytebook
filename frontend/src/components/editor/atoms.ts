@@ -1,5 +1,5 @@
 import { atom } from 'jotai';
-import type { NotePaletteCommand } from '@/types';
+import type { NoteEditorCommand } from '@/types';
 import type { RefObject } from 'react';
 
 // Element currently hovered by the draggable-block handle
@@ -28,7 +28,6 @@ export const previousMarkdownAtom = atom<{
 // Commands belong to the loaded note and are removed when its toolbar unmounts.
 export const activeNoteCommandsAtom = atom<{
   path: string;
-  isPinned: boolean;
   isTocVisible: boolean;
-  run: (command: NotePaletteCommand['id']) => void;
+  run: (command: NoteEditorCommand) => void;
 } | null>(null);

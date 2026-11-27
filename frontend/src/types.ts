@@ -172,22 +172,11 @@ export type SidebarReorderOptions = {
   onMovePanel: (key: SidebarPanelKey, direction: number) => void;
 };
 
-export type NotePaletteCommand = {
-  id:
-    | 'open-in-new-window'
-    | 'find-in-note'
-    | 'rename-note'
-    | 'edit-tags'
-    | 'pin-note'
-    | 'unpin-note'
-    | 'show-table-of-contents'
-    | 'hide-table-of-contents'
-    | 'reveal-in-finder';
-  label: string;
-  icon: ComponentType<IconProps>;
-  keywords: string;
-  shortcut?: string;
-};
+export type NoteEditorCommand =
+  | 'find-in-note'
+  | 'rename-note'
+  | 'show-table-of-contents'
+  | 'hide-table-of-contents';
 
 export type PaletteItem = {
   isDisabled?: boolean;

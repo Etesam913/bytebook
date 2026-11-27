@@ -22,10 +22,15 @@ export function PaletteResults({
 }) {
   const { items: files, search } = usePaletteResults(query, mode === 'files');
   const commands = usePaletteCommands(query);
+  const { currentSection } = commands;
   const items =
     mode === 'files'
       ? files
-      : [...commands.items, ...commands.noteItems, ...commands.savedItems];
+      : [
+          ...commands.items,
+          ...(currentSection?.items ?? []),
+          ...commands.savedItems,
+        ];
 
   return (
     <>
@@ -73,12 +78,12 @@ export function PaletteResults({
             <Collection items={commands.items}>
               {(item) => <PaletteResult item={item} />}
             </Collection>
-            {commands.noteItems.length > 0 && (
+            {currentSection && currentSection.items.length > 0 && (
               <MenuSection>
                 <Header className="px-2 pt-2 pb-1 text-xs text-zinc-500 dark:text-zinc-400">
-                  Current Note
+                  {currentSection.label}
                 </Header>
-                <Collection items={commands.noteItems}>
+                <Collection items={currentSection.items}>
                   {(item) => <PaletteResult item={item} />}
                 </Collection>
               </MenuSection>
