@@ -88,6 +88,7 @@ export function TreeSearchInput({
         suffix={
           <Tooltip
             placement="right"
+            className="bg-zinc-50/97 dark:bg-zinc-750/97 [&_svg]:fill-zinc-50/97 dark:[&_svg]:fill-zinc-750/97"
             content={<SearchHelpSections sections={FILTER_HELP_SECTIONS} />}
           >
             <AppIconButton

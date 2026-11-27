@@ -247,7 +247,7 @@ export function usePaletteCommands(query: string) {
     }
 
     currentSection = {
-      label: `Current ${itemType}`,
+      label: `Current ${itemType.toLowerCase()}`,
       items: matchingItems(currentCommands),
     };
   }

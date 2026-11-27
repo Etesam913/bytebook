@@ -91,12 +91,19 @@ export function PaletteResults({
           </Collection>
         ) : (
           <>
-            <Collection items={commands.items}>
-              {(item) => <PaletteResult item={item} />}
-            </Collection>
+            {commands.items.length > 0 && (
+              <MenuSection className="group/palette-section">
+                <Header className="px-2 pt-2 pb-1 text-xs text-zinc-500 group-first/palette-section:pt-0 dark:text-zinc-400">
+                  General
+                </Header>
+                <Collection items={commands.items}>
+                  {(item) => <PaletteResult item={item} />}
+                </Collection>
+              </MenuSection>
+            )}
             {currentSection && currentSection.items.length > 0 && (
-              <MenuSection>
-                <Header className="px-2 pt-2 pb-1 text-xs text-zinc-500 dark:text-zinc-400">
+              <MenuSection className="group/palette-section">
+                <Header className="px-2 pt-2 pb-1 text-xs text-zinc-500 group-first/palette-section:pt-0 dark:text-zinc-400">
                   {currentSection.label}
                 </Header>
                 <Collection items={currentSection.items}>
@@ -105,8 +112,8 @@ export function PaletteResults({
               </MenuSection>
             )}
             {commands.savedItems.length > 0 && (
-              <MenuSection>
-                <Header className="px-2 pt-2 pb-1 text-xs text-zinc-500 dark:text-zinc-400">
+              <MenuSection className="group/palette-section">
+                <Header className="px-2 pt-2 pb-1 text-xs text-zinc-500 group-first/palette-section:pt-0 dark:text-zinc-400">
                   Saved searches
                 </Header>
                 <Collection items={commands.savedItems}>
