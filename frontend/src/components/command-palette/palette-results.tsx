@@ -132,12 +132,15 @@ function PaletteResult({ item }: { item: PaletteItem }) {
           : item.label
       }
     >
-      {item.action.kind === 'open-path' &&
-        (item.action.path.type === 'folder' ? (
-          <Folder width="1rem" height="1rem" className="shrink-0" />
-        ) : (
-          <RenderNoteIcon filePath={item.action.path} size="sm" />
-        ))}
+      {item.action.kind === 'command' ? (
+        <span aria-hidden="true" className="shrink-0">
+          <item.action.icon width="1rem" height="1rem" />
+        </span>
+      ) : item.action.path.type === 'folder' ? (
+        <Folder width="1rem" height="1rem" className="shrink-0" />
+      ) : (
+        <RenderNoteIcon filePath={item.action.path} size="sm" />
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-3">
           <Text

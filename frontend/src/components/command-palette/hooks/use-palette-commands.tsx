@@ -18,6 +18,22 @@ import {
 } from '@/atoms';
 import type { NotePaletteCommand, PaletteItem } from '@/types';
 import { useOpenSettingsDialog } from '@hooks/dialogs';
+import { Blog } from '@/icons/blog';
+import { BookBookmark } from '@/icons/book-bookmark';
+import { CircleArrowLeft } from '@/icons/circle-arrow-left';
+import { CircleArrowRight } from '@/icons/circle-arrow-right';
+import { FilePen } from '@/icons/file-pen';
+import { Finder } from '@/icons/finder';
+import { FolderPen } from '@/icons/folder-pen';
+import { Gear } from '@/icons/gear';
+import { Magnifier } from '@/icons/magnifier';
+import { PinTack2 } from '@/icons/pin-tack-2';
+import { PinTackSlash } from '@/icons/pin-tack-slash';
+import { SearchContent2 } from '@/icons/search-content-2';
+import { ShareRight } from '@/icons/share-right';
+import { SidebarRightCollapse } from '@/icons/sidebar-right-collapse';
+import { Table } from '@/icons/table';
+import { TagPlus } from '@/icons/tag-plus';
 
 export function usePaletteCommands(query: string) {
   const store = useStore();
@@ -37,6 +53,7 @@ export function usePaletteCommands(query: string) {
     {
       id: 'new-note',
       label: 'New Note',
+      icon: Blog,
       keywords: 'create markdown',
       shortcut: '⌘N',
       run: () => store.set(requestTreeCreateAtom, 'file'),
@@ -44,6 +61,7 @@ export function usePaletteCommands(query: string) {
     {
       id: 'new-folder',
       label: 'New Folder',
+      icon: FolderPen,
       keywords: 'create directory',
       shortcut: '⌥⌘N',
       run: () => store.set(requestTreeCreateAtom, 'folder'),
@@ -51,6 +69,7 @@ export function usePaletteCommands(query: string) {
     {
       id: 'open-settings',
       label: 'Open Settings',
+      icon: Gear,
       keywords: 'preferences appearance',
       shortcut: '⌘,',
       run: openSettings,
@@ -58,6 +77,7 @@ export function usePaletteCommands(query: string) {
     {
       id: 'toggle-sidebar',
       label: 'Toggle Sidebar',
+      icon: SidebarRightCollapse,
       keywords: 'focus maximize',
       shortcut: '⌘S',
       run: () => store.set(isFileMaximizedAtom, (value) => !value),
@@ -65,6 +85,7 @@ export function usePaletteCommands(query: string) {
     {
       id: 'search-all-notes',
       label: 'Search All Notes',
+      icon: SearchContent2,
       keywords: 'find content filter',
       shortcut: '⇧⌘F',
       run: () => {
@@ -75,6 +96,7 @@ export function usePaletteCommands(query: string) {
     {
       id: 'go-back',
       label: 'Go Back',
+      icon: CircleArrowLeft,
       keywords: 'history previous',
       shortcut: '⌘[',
       run: () => window.history.back(),
@@ -82,6 +104,7 @@ export function usePaletteCommands(query: string) {
     {
       id: 'go-forward',
       label: 'Go Forward',
+      icon: CircleArrowRight,
       keywords: 'history next',
       shortcut: '⌘]',
       run: () => window.history.forward(),
@@ -95,31 +118,40 @@ export function usePaletteCommands(query: string) {
       id: command.id,
       label: command.label,
       description: command.shortcut,
-      action: { kind: 'command', run: command.run },
+      action: { kind: 'command', icon: command.icon, run: command.run },
     }));
   const noteCommands: NotePaletteCommand[] = [
     {
       id: 'open-in-new-window',
       label: 'Open in New Window',
+      icon: ShareRight,
       keywords: 'separate window detach',
       shortcut: '⌥⌘O',
     },
     {
       id: 'find-in-note',
       label: 'Find in Note',
+      icon: Magnifier,
       keywords: 'search text content',
       shortcut: '⌘F',
     },
-    { id: 'rename-note', label: 'Rename Note…', keywords: 'title name' },
+    {
+      id: 'rename-note',
+      label: 'Rename Note…',
+      icon: FilePen,
+      keywords: 'title name',
+    },
     {
       id: 'edit-tags',
       label: 'Edit Tags…',
+      icon: TagPlus,
       keywords: 'labels metadata',
       shortcut: '⇧⌘T',
     },
     {
       id: isNoteReady && activeNote.isPinned ? 'unpin-note' : 'pin-note',
       label: isNoteReady && activeNote.isPinned ? 'Unpin Note' : 'Pin Note',
+      icon: isNoteReady && activeNote.isPinned ? PinTackSlash : PinTack2,
       keywords: 'favorite bookmark',
       shortcut: '⌥⌘P',
     },
@@ -132,11 +164,13 @@ export function usePaletteCommands(query: string) {
         isNoteReady && activeNote.isTocVisible
           ? 'Hide Table of Contents'
           : 'Show Table of Contents',
+      icon: Table,
       keywords: 'outline headings toc',
     },
     {
       id: 'reveal-in-finder',
       label: 'Reveal in Finder',
+      icon: Finder,
       keywords: 'file location disk',
       shortcut: '⌥⌘R',
     },
@@ -163,6 +197,7 @@ export function usePaletteCommands(query: string) {
               : 'Open a note first',
         action: {
           kind: 'command',
+          icon: command.icon,
           run: () => {
             if (!isEnabled) return;
             if (isFileCommand && filePath) {
@@ -188,6 +223,7 @@ export function usePaletteCommands(query: string) {
       description: search.query,
       action: {
         kind: 'command',
+        icon: BookBookmark,
         run: () => {
           // Resolve at activation so updates or deletions cannot run stale queries.
           const current = queryClient

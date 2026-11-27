@@ -1,5 +1,5 @@
 import type { SidebarPanelKey } from '@utils/sidebar-panels';
-import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import type { ComponentType, Dispatch, ReactNode, SetStateAction } from 'react';
 import {
   AppearanceProjectSettingsJson,
   CodeProjectSettingsJson,
@@ -184,6 +184,7 @@ export type NotePaletteCommand = {
     | 'hide-table-of-contents'
     | 'reveal-in-finder';
   label: string;
+  icon: ComponentType<IconProps>;
   keywords: string;
   shortcut?: string;
 };
@@ -196,5 +197,5 @@ export type PaletteItem = {
   excerpt?: string | undefined;
   action:
     | { kind: 'open-path'; path: import('@utils/path').FileOrFolderPath }
-    | { kind: 'command'; run: () => void };
+    | { kind: 'command'; icon: ComponentType<IconProps>; run: () => void };
 };

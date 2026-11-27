@@ -2,10 +2,7 @@ export function SearchContent2({
   height = '1.25rem',
   width = '1.25rem',
   ...props
-}: {
-  height?: string;
-  width?: string;
-} & React.SVGProps<SVGSVGElement>) {
+}: React.SVGProps<SVGSVGElement>) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
