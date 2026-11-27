@@ -13,6 +13,7 @@ import { usePaletteResults } from './hooks/use-palette-results';
 import { usePaletteCommands } from './hooks/use-palette-commands';
 import { MotionButton } from '@components/buttons';
 import { Loader } from '@/icons/loader';
+import { cn } from '@utils/string-formatting';
 
 export function PaletteResults({
   mode,
@@ -31,29 +32,33 @@ export function PaletteResults({
   const searchItem: PaletteItem | null =
     mode === 'commands' && query.trim()
       ? {
-          id: 'search-files',
-          label: `Search “${query}”`,
-          description: '',
-          action: { kind: 'search-files', query, icon: Magnifier },
-        }
+        id: 'search-files',
+        label: `Search “${query}”`,
+        description: '',
+        action: { kind: 'search-files', query, icon: Magnifier },
+      }
       : null;
   const items =
     mode === 'files'
       ? files
       : [
-          ...commands.items,
-          ...(currentSection?.items ?? []),
-          ...commands.savedItems,
-          ...(searchItem ? [searchItem] : []),
-        ];
+        ...commands.items,
+        ...(currentSection?.items ?? []),
+        ...commands.savedItems,
+        ...(searchItem ? [searchItem] : []),
+      ];
 
   const searchFailed = mode === 'files' && search.isError;
   let emptyMessage = '';
+
+  // Only the first search spins; later keystrokes keep the previous results.
   const isLoading =
     items.length === 0 &&
     !searchFailed &&
     mode === 'files' &&
-    search.isSearching;
+    search.isSearching &&
+    !search.data;
+
   if (items.length === 0 && !searchFailed && !isLoading) {
     if (mode === 'commands') emptyMessage = 'No commands found.';
     else if (query.trim()) emptyMessage = 'No results found.';
@@ -127,7 +132,10 @@ export function PaletteResults({
       </Menu>
       <p
         role="status"
-        className="px-2 py-2 text-sm text-zinc-500 dark:text-zinc-400 empty:absolute empty:p-0"
+        className={cn(
+          'px-2 pb-2 text-sm text-zinc-500 dark:text-zinc-400 empty:absolute empty:p-0',
+          mode === 'files' ? 'pt-0.5' : 'pt-2'
+        )}
       >
         {isLoading ? (
           <span className="flex justify-center pt-1 pb-1">
