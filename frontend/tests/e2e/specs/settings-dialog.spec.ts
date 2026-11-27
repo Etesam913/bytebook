@@ -45,6 +45,7 @@ test('changes editor settings, writes a note, and restores both after reopening'
   const lineHeight = dialog.getByRole('textbox', {
     name: 'Editor line height',
   });
+
   await updateMockBindingResponse(page, updateSettings, {
     ...MOCK_PROJECT_SETTINGS_RESPONSE,
     data: {
@@ -55,28 +56,35 @@ test('changes editor settings, writes a note, and restores both after reopening'
       },
     },
   });
+
   await lineHeight.fill('2.4');
   await dialog.getByRole('tab', { name: 'Editor', exact: true }).click();
+
   await expect
     .poll(
       async () => (await getMockBindingCalls(page, updateSettings)).at(-1)?.[0]
     )
     .toMatchObject({ appearance: { editorLineHeight: 2.4 } });
+
   const savedSettings = (await getMockBindingCalls(page, updateSettings)).at(
     -1
   )![0];
+
   // The next read returns the actual settings payload submitted by the UI.
   await mockBinding(context, getSettings, {
     success: true,
     message: '',
     data: savedSettings,
   });
+
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
+
   await getEditor(page).fill('Written with my editor settings');
   await reopenSavedNote(page, 'Written with my editor settings');
 
   await expect(getEditor(page)).toHaveText('Written with my editor settings');
+
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await dialog.getByRole('tab', { name: 'Editor', exact: true }).click();
   await expect(lineHeight).toHaveValue('2.4');

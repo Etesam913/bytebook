@@ -64,6 +64,7 @@ export function createFileTreeDragGhost({
   });
   const root = createRoot(element);
   flushSync(() => root.render(<DragGhostRows paths={paths} />));
+
   return {
     element,
     destroy: () => {
@@ -79,6 +80,7 @@ function toWailsUrl(treePath: string): string | null {
     // Trailing slash tells parseDraggedFile this is a folder.
     return folderPath ? `${WAILS_URL}${folderPath.encodedFolderUrl}/` : null;
   }
+
   const filePath = createFilePath(treePath);
   return filePath ? `${WAILS_URL}${filePath.encodedFileUrl}` : null;
 }

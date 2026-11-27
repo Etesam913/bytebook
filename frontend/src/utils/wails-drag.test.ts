@@ -52,6 +52,7 @@ describe('installWailsDragHandlers', () => {
         handlePlatformFileDrop: (files: string[], x: number, y: number) =>
           calls.push(`native drop ${files.join(',')} ${x},${y}`),
       };
+
       runtimeWindow._wails = globals;
       const first = subscribe('first');
       const second = subscribe('second');
@@ -82,10 +83,12 @@ describe('installWailsDragHandlers', () => {
     const nativeEnter = () => {};
     const globals = { handleDragEnter: nativeEnter };
     runtimeWindow._wails = globals;
+
     const first = register({ onDragEnter: () => {} });
     const second = register({ onDragEnter: () => {} });
     first();
     second();
+
     const restoredEnter = globals.handleDragEnter;
     const calls: string[] = [];
     const third = register({ onDragEnter: () => calls.push('third') });

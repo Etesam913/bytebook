@@ -33,6 +33,7 @@ func TestMoveToTrash(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "content", string(content))
 	})
+
 	t.Run("Moves a folder and its contents", func(t *testing.T) {
 		setupTrash(t)
 		source := t.TempDir()
@@ -47,6 +48,7 @@ func TestMoveToTrash(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "content", string(content))
 	})
+
 	t.Run("Preserves files with the same basename", func(t *testing.T) {
 		setupTrash(t)
 		first := testutil.WriteFile(t, t.TempDir(), "file.txt", []byte("first"))
@@ -64,6 +66,7 @@ func TestMoveToTrash(t *testing.T) {
 			assert.Equal(t, expected, string(content))
 		}
 	})
+
 	t.Run("Reports a missing source", func(t *testing.T) {
 		setupTrash(t)
 
@@ -95,6 +98,7 @@ func TestMoveNotesToTrash(t *testing.T) {
 		assert.NoFileExists(t, sidecar)
 		assert.FileExists(t, sibling)
 	})
+
 	t.Run("Rejects traversal without moving files outside notes", func(t *testing.T) {
 		setupTrash(t)
 		project := t.TempDir()
@@ -106,6 +110,7 @@ func TestMoveNotesToTrash(t *testing.T) {
 		assert.Empty(t, items)
 		assert.FileExists(t, source)
 	})
+
 	t.Run("Trashes a selected folder once when its child is also selected", func(t *testing.T) {
 		setupTrash(t)
 		project := t.TempDir()
@@ -134,6 +139,7 @@ func TestUniqueTrashName(t *testing.T) {
 		_, err = os.Lstat(first)
 		assert.NoError(t, err)
 	})
+
 	t.Run("Returns destination access errors", func(t *testing.T) {
 		file := testutil.WriteFile(t, t.TempDir(), "file", nil)
 

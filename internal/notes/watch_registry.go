@@ -38,6 +38,7 @@ func (r *DirectoryWatchRegistry) Add(path string) {
 	// Keep identity before a rename removes the old pathname. Directory watches
 	// cover immediate children; the import coordinator registers descendants.
 	r.recordPathLocked(path)
+
 	entries, err := os.ReadDir(path)
 	if err == nil {
 		for _, entry := range entries {

@@ -16,6 +16,7 @@ function exportHighlightedCode(parts: string[], bold = false) {
       throw error;
     },
   });
+
   editor.update(
     () => {
       const nodes = parts.map((text, index) => {
@@ -28,6 +29,7 @@ function exportHighlightedCode(parts: string[], bold = false) {
     },
     { discrete: true }
   );
+
   return editor.read(() =>
     $convertToMarkdownString(getTransformers(''), undefined, true)
   );

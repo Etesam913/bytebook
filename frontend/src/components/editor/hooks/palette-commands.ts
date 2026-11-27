@@ -40,6 +40,7 @@ export function useNotePaletteCommands({
         handleAction(command);
       },
     });
+
     return () => setCommands(null);
   }, [filePath, isTocVisible, handleAction, openFind, setCommands]);
 }

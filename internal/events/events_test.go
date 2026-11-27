@@ -99,6 +99,7 @@ func TestWithBatchNotifiesAfterCommittedChanges(t *testing.T) {
 		params.notifyIndexUpdate = func() { calls++ }
 
 		params.withBatch(func(_ bleve.Index, _ *bleve.Batch) {})
+
 		require.NoError(t, idx.Close())
 		params.withBatch(func(_ bleve.Index, batch *bleve.Batch) { addBatchDocs(t, batch, 1) })
 

@@ -57,12 +57,14 @@ function applyAppearanceVariables({
   const style = document.documentElement.style;
   const accent =
     parseRGB(appearance.accentColor) ?? parseRGB(DEFAULT_ACCENT_COLOR);
+
   if (accent) {
     style.setProperty(
       '--accent-color-values',
       `${accent.r},${accent.g},${accent.b}`
     );
   }
+
   style.setProperty(
     '--editor-font-size-base',
     `${validateEditorFontSize(appearance.editorFontSize)}px`
@@ -141,6 +143,7 @@ export function useUpdateProjectSettingsMutation() {
         }
       }
     },
+
     mutationFn: async ({
       newProjectSettings,
     }: {
@@ -154,6 +157,7 @@ export function useUpdateProjectSettingsMutation() {
       );
       return normalizeProjectSettings(saved);
     },
+
     onSuccess: (settings) => {
       queryClient.setQueryData(queryKey, settings);
     },

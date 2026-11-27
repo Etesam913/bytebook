@@ -438,6 +438,7 @@ func TestFileWriteContent(t *testing.T) {
 		require.NoError(t, err)
 		assert.JSONEq(t, `[{"filePath":"empty.md","markdown":""}]`, string(payload))
 	})
+
 	t.Run("large notes notify windows with the saved content hash", func(t *testing.T) {
 		project, _, root, _, _ := setupProjectFolders(t)
 		content := bytes.Repeat([]byte("prose "), 100000)
@@ -452,6 +453,7 @@ func TestFileWriteContent(t *testing.T) {
 		assert.Len(t, change.ContentHash, 64)
 		assert.Equal(t, LargeMarkdownHash(content), change.ContentHash)
 	})
+
 	t.Run("failed markdown read does not emit a content replacement", func(t *testing.T) {
 		projectPath, _, notesPath, _, _ := setupProjectFolders(t)
 		path := filepath.Join(notesPath, "missing.md")

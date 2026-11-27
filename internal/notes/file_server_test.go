@@ -17,6 +17,7 @@ func TestLocalFileMiddleware(t *testing.T) {
 	require.NoError(t, os.Mkdir(filepath.Join(project, "notes-x"), 0755))
 	require.NoError(t, os.WriteFile(filepath.Join(project, "notes", "image.svg"), []byte("<svg/>"), 0644))
 	require.NoError(t, os.WriteFile(filepath.Join(project, "notes-x", "secret.txt"), []byte("secret"), 0644))
+
 	handler := LocalFileMiddleware(project)(http.NotFoundHandler())
 
 	t.Run("rejects range requests that escape to a sibling notes directory", func(t *testing.T) {

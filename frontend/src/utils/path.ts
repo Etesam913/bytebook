@@ -176,6 +176,7 @@ export function createFilePath(filePath: string): FilePath | null {
     lastDotIndex === -1 ? '' : note.substring(lastDotIndex + 1).toLowerCase();
   const noteWithoutExtension =
     lastDotIndex === -1 ? note : note.substring(0, lastDotIndex);
+
   const encodedPath = normalizedPath
     .split('/')
     .map(encodeURIComponent)

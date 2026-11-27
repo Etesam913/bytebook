@@ -31,6 +31,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err.Error())
 	}
+
 	indexHolder := search.NewIndexHolder(searchIndex)
 	defer indexHolder.Close()
 
@@ -72,17 +73,20 @@ func main() {
 	})
 
 	window := ui.CreateWindow(app, "/?restore")
+
 	events.ListenToEvents(events.EventParams{
 		App:               app,
 		ProjectPath:       projectPath,
 		Index:             indexHolder,
 		ImportCoordinator: importCoordinator,
 	})
+
 	syncEngine.ListenToEvents(app)
 
 	go menus.CreateApplicationMenus()
 
 	var runtimeReadyOnce sync.Once
+
 	window.OnWindowEvent(wailsEvents.Common.WindowRuntimeReady, func(e *application.WindowEvent) {
 		runtimeReadyOnce.Do(func() {
 			notes.AddProjectFoldersToWatcher(projectPath, watcher)

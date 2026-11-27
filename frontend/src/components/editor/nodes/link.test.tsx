@@ -27,6 +27,7 @@ function renderLink(editor: LexicalEditor, url: string) {
     },
     { discrete: true }
   );
+
   return dom!;
 }
 
@@ -54,6 +55,7 @@ describe('BytebookLinkNode', () => {
     const editor = createTestEditor();
     const note = renderLink(editor, 'wails:/notes/Folder/Note.md');
     const folder = renderLink(editor, 'wails:/notes/Folder/');
+
     expect(folder.classList.contains('link-internal')).toBe(true);
     expect(folder.querySelector('svg')).not.toBeNull();
     expect(folder.querySelector('svg')!.outerHTML).not.toBe(
@@ -66,6 +68,7 @@ describe('BytebookLinkNode', () => {
     expect(renderLink(editor, 'javascript:alert(1)').getAttribute('href')).toBe(
       'about:blank'
     );
+
     const external = renderLink(editor, 'https://example.com/docs');
     expect(external.getAttribute('href')).toBe('https://example.com/docs');
     expect(external.classList.contains('link-internal')).toBe(false);

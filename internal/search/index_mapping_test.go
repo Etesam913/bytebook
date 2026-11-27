@@ -105,6 +105,7 @@ func TestIndexFileMarkdown(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, result.Hits, 1)
 		assert.Equal(t, "folder/note.md", result.Hits[0].ID)
+
 		result, err = env.Index.Search(bleve.NewSearchRequest(bleve.NewMatchQuery("original")))
 		require.NoError(t, err)
 		assert.Zero(t, result.Total)
@@ -132,9 +133,11 @@ func TestIndexFileAttachment(t *testing.T) {
 		folderPath := env.createTestFolder(folderName)
 		env.createFile(folderPath, "tagged.pdf", "fake content")
 		require.NoError(t, sidecar.WriteTags(env.TmpDir, folderName, "tagged.pdf", []string{"old"}))
+
 		initialBatch := env.Index.NewBatch()
 		require.NoError(t, IndexFile(initialBatch, env.TmpDir, folderName, "tagged.pdf", nil))
 		require.NoError(t, env.Index.Batch(initialBatch))
+
 		require.NoError(t, sidecar.WriteTags(env.TmpDir, folderName, "tagged.pdf", []string{"a", "b"}))
 
 		batch := env.Index.NewBatch()
@@ -150,8 +153,10 @@ func TestIndexFileAttachment(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, result.Hits, 1)
 		assert.Equal(t, "tagged-folder/tagged.pdf", result.Hits[0].ID)
+
 		termQuery = bleve.NewTermQuery("old")
 		termQuery.SetField(FieldTags)
+
 		result, err = env.Index.Search(bleve.NewSearchRequest(termQuery))
 		require.NoError(t, err)
 		assert.Zero(t, result.Total)
@@ -179,6 +184,7 @@ func TestRegenerateSearchIndex(t *testing.T) {
 		})
 
 		require.ErrorIs(t, err, os.ErrPermission)
+
 		require.NoError(t, holder.Read(func(recovered bleve.Index) error {
 			document, err := recovered.Document("note.md")
 			require.NoError(t, err)

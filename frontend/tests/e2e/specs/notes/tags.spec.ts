@@ -56,38 +56,48 @@ test('tags a note, saves an edit, then removes the tag and reopens the updated n
   await mockBinding(context, SAVE_NOTE_BINDING, MOCK_SUCCESS_RESPONSE);
   await mockNote(context, 'Original content');
   await page.goto(NOTE_URL);
+
   const tags = page.getByTestId('note-tags');
   await tags.getByRole('button', { name: 'Tags (0)', exact: true }).click();
 
   await tags.getByRole('button', { name: /Edit Tags/i }).click();
+
   const dialog = page.getByRole('dialog', { name: 'Edit Tags', exact: true });
   await dialog.getByRole('option', { name: /dev tag/ }).click();
+
   const tagged = { success: true, message: '', data: { [notePath]: ['dev'] } };
   await setMockResponse(page, getTags, tagged);
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+
   await expect
     .poll(() => getMockBindingCalls(page, setTags))
     .toEqual([[[notePath], ['dev'], []]]);
+
   await emitWailsEvent(page, EVENTS.SEARCH_INDEX_UPDATE, undefined);
   await expect(
     tags.getByRole('button', { name: 'Tags (1)', exact: true })
   ).toBeVisible();
+
   await getEditor(page).fill('Tagged project notes');
   const taggedMarkdown = await reopenSavedNote(page, 'Tagged project notes');
   expect(taggedMarkdown).toContain('  - dev');
+
   await expect(
     tags.getByRole('button', { name: 'Tags (1)', exact: true })
   ).toBeVisible();
 
   const toggle = tags.getByRole('button', { name: 'Tags (1)', exact: true });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
   await toggle.click();
   const untagged = { success: true, message: '', data: { [notePath]: [] } };
   await setMockResponse(page, getTags, untagged);
+
   await tags.getByRole('button', { name: 'Remove tag dev' }).click();
   await expect(
     tags.getByRole('button', { name: 'Tags (0)', exact: true })
   ).toBeVisible();
+
   await getEditor(page).fill('Updated project notes');
   const markdown = await reopenSavedNote(page, 'Updated project notes');
 

@@ -146,6 +146,7 @@ export function replaceFrontMatter(
 ): string {
   // Create the new front matter string from the provided data
   const newFrontMatter = createFrontMatter(newFrontMatterData);
+
   if (frontMatterRegex.test(markdown)) {
     // If existing front matter is found, replace it with the new front matter
     return markdown.replace(frontMatterRegex, newFrontMatter);

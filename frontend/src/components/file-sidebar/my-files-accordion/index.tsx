@@ -1,6 +1,7 @@
 import { FileTree } from '@components/file-tree';
 import { Note } from '@/icons/page';
 import { SidebarAccordionPanel } from '../sidebar-accordion-panel';
+
 export function MyFilesAccordion() {
   return (
     <SidebarAccordionPanel

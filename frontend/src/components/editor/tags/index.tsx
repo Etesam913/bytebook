@@ -35,6 +35,7 @@ export function Tags({ filePath }: { filePath: FilePath }) {
         >
           <TagPlus height="0.9375rem" width="0.9375rem" /> Edit Tags
         </Button>
+
         {isLoading ? (
           <motion.span
             role="status"

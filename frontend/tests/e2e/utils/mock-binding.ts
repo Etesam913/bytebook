@@ -197,6 +197,7 @@ function getMethodId({
   methodIdCache.set(cacheKey, methodId);
   return methodId;
 }
+
 /**
  * Ensures that the Playwright browser context has a patched fetch method
  * which intercepts Wails backend calls and responds with mocked payloads

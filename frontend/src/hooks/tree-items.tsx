@@ -43,6 +43,7 @@ export function useAddTreeItemMutation() {
           'Names can only contain letters, numbers, spaces, hyphens, and underscores.'
         );
       }
+
       const newItemPath =
         addType === 'folder'
           ? createFolderPath(joinPath(parentFolderPath, trimmedName))

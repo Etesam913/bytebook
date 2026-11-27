@@ -71,6 +71,7 @@ test('hands a search from the command palette to Quick Open while offline', asyn
     .getByRole('searchbox');
   const commands = page.getByRole('dialog', { name: 'Command Palette' });
   const query = '#work AND f:redis';
+
   // Deliver the browser's offline event while keeping the mocked local Wails bridge reachable.
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
 
@@ -112,6 +113,7 @@ test('recovers from a failed search and opens an indexed folder', async ({
   await dialog.getByRole('searchbox').press('Enter');
   await expect(dialog).toBeVisible();
   await expect(page).toHaveURL('/');
+
   await updateMockBindingResponse(page, searchBinding, {
     ...MOCK_FULL_TEXT_SEARCH_RESPONSE,
     data: {
@@ -160,6 +162,7 @@ test('creates a note from the palette, writes content, and reopens it', async ({
   await mockNote(context, '');
   await page.goto('/notes/Economics%20Notes/Inflation.md');
   await expect(getEditor(page)).toBeVisible();
+
   const palette = await openPalette(page, EVENTS.COMMAND_PALETTE_OPEN);
   const input = palette.getByRole('searchbox');
   await expect(input).toHaveValue('> ');
@@ -169,15 +172,18 @@ test('creates a note from the palette, writes content, and reopens it', async ({
     .getByRole('menuitem', { name: 'New Note', exact: true })
     .click();
   await expect(palette).not.toBeVisible();
+
   // The palette creates beside the selected note through the tree's inline input.
   const nameInput = page.getByRole('textbox', { name: /^Rename Untitled/ });
   await nameInput.fill('Groceries');
+
   // The watcher may fire as soon as the mutation completes.
   await updateMockBindingResponse(page, BINDINGS.ALL_PATHS, {
     ...MOCK_ALL_PATHS_RESPONSE,
     data: [...MOCK_ALL_PATHS_RESPONSE.data, 'Economics Notes/Groceries.md'],
   });
   await nameInput.press('Enter');
+
   await expect
     .poll(() => getMockBindingCalls(page, addNote))
     .toEqual([['Economics Notes', 'Groceries']]);

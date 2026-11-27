@@ -116,6 +116,7 @@ func (s *firestoreStore) Write(ctx context.Context, doc Doc) error {
 			err = ErrStale
 		}
 	}
+
 	if err != nil {
 		return fmt.Errorf("writing %q: %w", doc.Path, err)
 	}
@@ -141,6 +142,7 @@ func (s *firestoreStore) ChangedSince(ctx context.Context, cursor time.Time, onD
 		if err != nil {
 			return fmt.Errorf("pulling remote changes: %w", err)
 		}
+
 		for _, snapshot := range snapshots {
 			doc, err := toDoc(snapshot)
 			if err != nil {
@@ -148,9 +150,11 @@ func (s *firestoreStore) ChangedSince(ctx context.Context, cursor time.Time, onD
 			}
 			onDoc(doc)
 		}
+
 		if len(snapshots) < PULL_PAGE_SIZE {
 			return nil
 		}
+
 		// Resuming from the last snapshot, not its timestamp, keeps documents
 		// that share that timestamp from being skipped.
 		page = s.changedSinceQuery(cursor).Limit(PULL_PAGE_SIZE).StartAfter(snapshots[len(snapshots)-1])
@@ -170,12 +174,14 @@ func (s *firestoreStore) Listen(ctx context.Context, cursor time.Time, onChange 
 		if err != nil {
 			return fmt.Errorf("listening for remote changes: %w", err)
 		}
+
 		for _, change := range snapshot.Changes {
 			// Sync never removes documents, so a removal is someone clearing data
 			// by hand in the console. Deleting local notes over that would be wrong.
 			if change.Kind == firestore.DocumentRemoved {
 				continue
 			}
+
 			doc, err := toDoc(change.Doc)
 			if err != nil {
 				return err
@@ -210,6 +216,7 @@ func (s *firestoreStore) Get(ctx context.Context, notePath string) (Doc, bool, e
 	if err != nil {
 		return Doc{}, false, fmt.Errorf("fetching %q: %w", notePath, err)
 	}
+
 	doc, err := toDoc(snapshot)
 	return doc, err == nil, err
 }

@@ -56,6 +56,7 @@ func SPAFallbackMiddleware() application.Middleware {
 					w.Header().Add(key, value)
 				}
 			}
+
 			w.WriteHeader(recorder.Code)
 			_, _ = w.Write(recorder.Body.Bytes())
 		})

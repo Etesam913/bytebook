@@ -55,13 +55,16 @@ func TestReconcileFiles(t *testing.T) {
 		index := createTempIndex(t, project)
 
 		batch := index.NewBatch()
+
 		for i := range 4 {
 			name := fmt.Sprintf("missing-%04d.md", i)
 			require.NoError(t, batch.Index(name, createNoteBleveDocument("stale", "", name)))
 		}
+
 		for _, name := range []string{"discovered.md", "later.md", "replaced.md", "parent/child.md"} {
 			require.NoError(t, batch.Index(name, createNoteBleveDocument("content", "", name)))
 		}
+
 		require.NoError(t, batch.Index("later.png", attachmentBleveDocument{Type: ATTACHMENT_TYPE, FileName: "later.png"}))
 		require.NoError(t, index.Batch(batch))
 		writeFilesRelative(t, root, map[string]string{"later.md": "new note", "later.png": "new attachment", "parent": "replaces directory"})
@@ -76,6 +79,7 @@ func TestReconcileFiles(t *testing.T) {
 		count, err := index.DocCount()
 		require.NoError(t, err)
 		assert.Equal(t, uint64(3), count)
+
 		for _, id := range []string{"discovered.md", "later.md", "later.png"} {
 			doc, err := index.Document(id)
 			require.NoError(t, err)

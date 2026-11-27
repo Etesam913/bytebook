@@ -15,6 +15,7 @@ function roundTrip(markdown: string) {
       throw error;
     },
   });
+
   let output = '';
   editor.update(
     () => {
@@ -22,6 +23,7 @@ function roundTrip(markdown: string) {
     },
     { discrete: true }
   );
+
   editor.read(() => {
     output = $convertToMarkdownString([CODE_TRANSFORMER], undefined, true);
   });

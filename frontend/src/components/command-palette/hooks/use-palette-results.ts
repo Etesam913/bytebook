@@ -11,6 +11,7 @@ export function usePaletteResults(query: string, enabled: boolean) {
   const recent = useAtomValue(mostRecentItemsAtom);
   const { data: allPaths } = useAllPaths();
   const current = useFilePathFromRoute();
+
   const search = useFileSearchQuery({
     query,
     enabled,
@@ -42,5 +43,6 @@ export function usePaletteResults(query: string, enabled: boolean) {
     action: { kind: 'open-path', path: result.path },
     excerpt: result.excerpt,
   }));
+
   return { items, search };
 }

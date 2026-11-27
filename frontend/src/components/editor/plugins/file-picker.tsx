@@ -49,6 +49,7 @@ export function FilePickerMenuPlugin() {
     // Allow punctuation in note names (e.g. "ete!sam", "my_note").
     punctuation: '',
   });
+
   const mostRecentItems = useAtomValue(mostRecentItemsAtom);
   const {
     data: searchPage,
@@ -61,6 +62,7 @@ export function FilePickerMenuPlugin() {
     keepPreviousResults: true,
     includeFolders: false,
   });
+
   const { data: allPaths } = useAllPaths();
   const currentFilePath = useFilePathFromRoute();
 

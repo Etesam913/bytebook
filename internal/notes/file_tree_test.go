@@ -45,6 +45,7 @@ func TestGetAllPaths(t *testing.T) {
 	t.Run("skips unreadable directories instead of failing the whole walk", func(t *testing.T) {
 		isolatedDir := t.TempDir()
 		isolatedNotes := filepath.Join(isolatedDir, "notes")
+
 		testutil.WriteFile(t, isolatedNotes, "readable/a.md", []byte("content"))
 
 		locked := filepath.Join(isolatedNotes, "locked")

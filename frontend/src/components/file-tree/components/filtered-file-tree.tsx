@@ -61,6 +61,7 @@ export function FilteredFileTree({
       </div>
     );
   }
+
   if (!paths || paths.length === 0) {
     return <TreeMessage>No matching files</TreeMessage>;
   }
@@ -73,6 +74,7 @@ export function FilteredFileTree({
       />
     );
   }
+
   const treePaths = addAncestorDirectoryPaths(paths);
   return (
     // The key remounts a fresh ephemeral model per result set — filtered sets
@@ -113,6 +115,7 @@ function FilteredTreeHost({
   }, [model, routeTargetPath]);
 
   useTreeRowHeight(model);
+
   return (
     <div className="contents">
       <FileTree
@@ -164,6 +167,7 @@ function SortedFileResults({
       ? routeTargetPath
       : (paths[0] ?? null)
   );
+
   const openContextMenu = useTreeSearchResultsContextMenu();
 
   function selectPath(
@@ -214,6 +218,7 @@ function SortedFileResults({
 
   function moveResultFocus(event: React.KeyboardEvent, index: number) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+
     let nextIndex: number;
     switch (event.key) {
       case 'ArrowDown':

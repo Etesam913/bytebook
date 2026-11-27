@@ -25,20 +25,24 @@ func renameFileWithSidecar(srcPath, dstPath string, rename func(string, string) 
 	if err != nil {
 		return fmt.Errorf("inspect source: %w", err)
 	}
+
 	if err := checkMoveDestination(source, dstPath); err != nil {
 		return err
 	}
+
 	if filepath.Clean(srcPath) == filepath.Clean(dstPath) {
 		return nil
 	}
 
 	var metadata os.FileInfo
 	srcSidecar, dstSidecar := sidecar.PathFor(srcPath), sidecar.PathFor(dstPath)
+
 	if !source.IsDir() {
 		metadata, err = os.Lstat(srcSidecar)
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("inspect source sidecar: %w", err)
 		}
+
 		// Reject orphan destination metadata even when the source has no sidecar.
 		if err := checkMoveDestination(metadata, dstSidecar); err != nil {
 			return err
@@ -48,6 +52,7 @@ func renameFileWithSidecar(srcPath, dstPath string, rename func(string, string) 
 	if err := rename(srcPath, dstPath); err != nil {
 		return fmt.Errorf("move file: %w", err)
 	}
+
 	if metadata == nil {
 		return nil
 	}
@@ -57,23 +62,28 @@ func renameFileWithSidecar(srcPath, dstPath string, rename func(string, string) 
 	if err == nil {
 		err = rename(srcSidecar, dstSidecar)
 	}
+
 	if err == nil {
 		return nil
 	}
+
 	// The watcher may already have moved this exact sidecar after seeing the file rename.
 	if destination, statErr := os.Lstat(dstSidecar); statErr == nil && os.SameFile(metadata, destination) {
 		return nil
 	}
 
 	moveErr := fmt.Errorf("move sidecar: %w", err)
+
 	// Never overwrite a new file that appeared at the original path during the move.
 	rollbackErr := checkMoveDestination(source, srcPath)
 	if rollbackErr == nil {
 		rollbackErr = rename(dstPath, srcPath)
 	}
+
 	if rollbackErr != nil {
 		return fmt.Errorf("file remains at %s after rollback failed: %w", dstPath, errors.Join(moveErr, rollbackErr))
 	}
+
 	return moveErr
 }
 

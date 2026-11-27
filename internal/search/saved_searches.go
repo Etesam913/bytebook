@@ -83,6 +83,7 @@ func RemoveSavedSearch(projectPath, name string) error {
 
 	// Find and remove the search
 	found := false
+
 	for i, search := range savedSearches.Searches {
 		if search.Name == name {
 			savedSearches.Searches = append(savedSearches.Searches[:i], savedSearches.Searches[i+1:]...)

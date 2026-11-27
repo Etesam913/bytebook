@@ -66,6 +66,7 @@ export function CodeMirrorEditor({
   useEffect(() => {
     return () => debouncedSetCode.flush();
   }, [debouncedSetCode]);
+
   const {
     data: {
       code: {
@@ -77,6 +78,7 @@ export function CodeMirrorEditor({
   } = useProjectSettingsQuery();
   const [, setSelected, clearSelection] = useLexicalNodeSelection(nodeKey);
   const isInNodeSelection = useNodeInNodeSelection(lexicalEditor, nodeKey);
+
   const [loadedLanguage, setLoadedLanguage] = useState<{
     language: Languages;
     extension: Extension;

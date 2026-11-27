@@ -31,6 +31,7 @@ export function NonMarkdownToolbar({
   const isPinned = pinnedNotes.has(filePath.fullPath);
 
   const { revealInFinder, pin, editTags, moveToTrash } = useContextMenuItems();
+
   useToggleSidebarEvent(animationControls);
 
   const items = [

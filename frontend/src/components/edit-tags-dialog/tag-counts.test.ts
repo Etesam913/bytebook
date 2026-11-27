@@ -49,6 +49,7 @@ describe('tag count overrides', () => {
       ['shared', 2],
       ['work', 1],
     ]);
+
     const result = mergeTagCounts(
       base,
       new Map([
@@ -56,6 +57,7 @@ describe('tag count overrides', () => {
         ['new', 2],
       ])
     );
+
     expect([...result]).toEqual([
       ['shared', 2],
       ['work', 0],

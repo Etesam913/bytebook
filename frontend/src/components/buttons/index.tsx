@@ -50,6 +50,7 @@ function splitMotionProps(allProps: Record<string, unknown>): {
 } {
   const motionProps: Record<string, unknown> = {};
   const buttonProps: Record<string, unknown> = {};
+
   for (const [key, value] of Object.entries(allProps)) {
     if (MOTION_KEYS.has(key)) {
       motionProps[key] = value;
@@ -91,6 +92,7 @@ function MotionButtonBase({
   const { motionProps, buttonProps } = splitMotionProps(
     allProps as unknown as Record<string, unknown>
   );
+
   return (
     <Button
       {...(buttonProps as ButtonProps)}

@@ -39,6 +39,7 @@ func TestOpenState(t *testing.T) {
 		projectPath := t.TempDir()
 		entry := Entry{Hash: "a", Rev: 3, ModTime: 42, Size: 7}
 		cursor := time.Date(2026, 11, 22, 10, 0, 0, 123, time.UTC)
+
 		first, err := OpenState(projectPath, "user-1")
 		require.NoError(t, err)
 		require.NoError(t, first.Put("folder/note.md", entry))
@@ -51,6 +52,7 @@ func TestOpenState(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, found)
 		assert.Equal(t, entry, stored)
+
 		storedCursor, err := second.Cursor()
 		require.NoError(t, err)
 		assert.True(t, cursor.Equal(storedCursor))
@@ -74,6 +76,7 @@ func TestStateEntries(t *testing.T) {
 		err := state.Delete("note.md")
 
 		require.NoError(t, err)
+
 		_, found, err := state.Get("note.md")
 		require.NoError(t, err)
 		assert.False(t, found)
@@ -90,6 +93,7 @@ func TestStateEntries(t *testing.T) {
 			visited[path] = entry
 			return nil
 		})
+
 		stopErr := state.Each(func(string, Entry) error { return stop })
 
 		require.NoError(t, err)
@@ -114,15 +118,18 @@ func TestStateBuffering(t *testing.T) {
 		updated, _, err := state.Get("saved.md")
 		require.NoError(t, err)
 		assert.EqualValues(t, 2, updated.Rev)
+
 		_, removedFound, err := state.Get("removed.md")
 		require.NoError(t, err)
 		assert.False(t, removedFound)
+
 		visited := map[string]int64{}
 		require.NoError(t, state.Each(func(path string, entry Entry) error {
 			visited[path] = entry.Rev
 			return nil
 		}))
 		assert.Equal(t, map[string]int64{"saved.md": 2, "new.md": 1}, visited)
+
 		storedCursor, err := state.Cursor()
 		require.NoError(t, err)
 		assert.True(t, cursor.Equal(storedCursor))
@@ -145,6 +152,7 @@ func TestStateBuffering(t *testing.T) {
 		require.NoError(t, err)
 		_, closedFound, err := second.Get("closed.md")
 		require.NoError(t, err)
+
 		cursor, err := second.Cursor()
 		require.NoError(t, err)
 		assert.True(t, flushedFound)

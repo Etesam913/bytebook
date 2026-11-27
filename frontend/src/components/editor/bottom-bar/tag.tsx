@@ -124,6 +124,7 @@ export function TagChips({
       </TagList>
     </TagGroup>
   );
+
   if (!animateLayout || reduceMotion) return group;
   return (
     <CollectionRendererContext.Provider value={animatedTagRenderer}>

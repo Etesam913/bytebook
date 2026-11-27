@@ -57,6 +57,7 @@ func FlushBatchIfFull(index bleve.Index, batch *bleve.Batch, batchSize int) erro
 	if batch.Size() < batchSize {
 		return nil
 	}
+
 	err := index.Batch(batch)
 	batch.Reset()
 	return err
@@ -128,6 +129,7 @@ func createIndex(pathToIndex string) (bleve.Index, error) {
 	indexMapping.AddDocumentMapping(NOTE_TYPE, createNoteDocumentMapping())
 	indexMapping.AddDocumentMapping(ATTACHMENT_TYPE, createAttachmentDocumentMapping())
 	indexMapping.AddDocumentMapping(FOLDER_TYPE, createFolderDocumentMapping())
+
 	index, err := bleve.New(pathToIndex, indexMapping)
 	if err != nil {
 		return nil, err
@@ -167,9 +169,11 @@ func buildDocument(projectPath, folder, fileName string, markdown *string) (any,
 		if err != nil {
 			return nil, fmt.Errorf("read note %s: %w", filepath.Join(folder, fileName), err)
 		}
+
 		text := string(content)
 		markdown = &text
 	}
+
 	return createNoteBleveDocument(*markdown, folder, fileName), nil
 }
 
@@ -180,9 +184,11 @@ func IndexFile(batch *bleve.Batch, projectPath, folder, fileName string, markdow
 	if err != nil {
 		return err
 	}
+
 	if err := batch.Index(filepath.Join(folder, fileName), document); err != nil {
 		return fmt.Errorf("index file %s: %w", filepath.Join(folder, fileName), err)
 	}
+
 	return nil
 }
 
@@ -210,6 +216,7 @@ func regenerateSearchIndex(projectPath string, index bleve.Index, operations ind
 	if err := os.MkdirAll(filepath.Dir(finalPath), 0o700); err != nil {
 		return nil, fmt.Errorf("create search directory: %w", err)
 	}
+
 	// Recovery may leave the active index at a staging path. Never reuse it.
 	tempPath, err := os.MkdirTemp(filepath.Dir(finalPath), INDEX_NAME+".regen-")
 	if err != nil {
@@ -258,6 +265,7 @@ func regenerateSearchIndex(projectPath string, index bleve.Index, operations ind
 	// directory. Keep the fully built staging index available during recovery.
 	recoverIndex := func(commitError error) (bleve.Index, error) {
 		errorsToReport := []error{commitError}
+
 		for _, path := range []string{tempPath, finalPath, oldPath} {
 			recovered, err := operations.open(path)
 			if err == nil {
@@ -266,15 +274,18 @@ func regenerateSearchIndex(projectPath string, index bleve.Index, operations ind
 			}
 			errorsToReport = append(errorsToReport, fmt.Errorf("reopen index at %s: %w", path, err))
 		}
+
 		return nil, errors.Join(errorsToReport...)
 	}
 
 	if err := operations.removeAll(finalPath); err != nil {
 		return recoverIndex(fmt.Errorf("remove previous index: %w", err))
 	}
+
 	if err := operations.rename(tempPath, finalPath); err != nil {
 		return recoverIndex(fmt.Errorf("replace search index: %w", err))
 	}
+
 	opened, err := operations.open(finalPath)
 	if err != nil {
 		return recoverIndex(fmt.Errorf("open rebuilt index: %w", err))

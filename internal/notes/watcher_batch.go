@@ -63,10 +63,12 @@ func emit[T comparable](events []*application.CustomEvent, name string, items []
 func (batch watcherBatch) events() []*application.CustomEvent {
 	oldFiles, newFiles := util.Set[string]{}, util.Set[string]{}
 	oldFolders, newFolders := util.Set[string]{}, util.Set[string]{}
+
 	for _, event := range batch.fileRenames {
 		oldFiles.Add(event.OldFilePath)
 		newFiles.Add(event.NewFilePath)
 	}
+
 	for _, event := range batch.folderRenames {
 		oldFolders.Add(event.OldFolderPath)
 		newFolders.Add(event.NewFolderPath)
@@ -84,6 +86,7 @@ func (batch watcherBatch) events() []*application.CustomEvent {
 	events = emit(events, util.EventFileDelete, batch.fileDeletes)
 	events = emit(events, util.EventFolderCreate, batch.folderCreates)
 	events = emit(events, util.EventFileCreate, batch.fileCreates)
+
 	if len(batch.fileWrites) > 0 {
 		events = append(events, &application.CustomEvent{Name: util.EventFileWrite, Data: latestFileWrites(batch.fileWrites)})
 	}

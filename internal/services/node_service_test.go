@@ -35,9 +35,11 @@ func TestNodeServiceAddAttachmentsFromPaths(t *testing.T) {
 			filepath.Join("notes", "assets", "images", "photo.png"),
 			filepath.Join("notes", "assets", "images", "document.pdf"),
 		}, response.Data)
+
 		copiedImage, err := os.ReadFile(filepath.Join(destinationPath, "photo.png"))
 		require.NoError(t, err)
 		assert.Equal(t, imageContent, copiedImage)
+
 		copiedDocument, err := os.ReadFile(filepath.Join(destinationPath, "document.pdf"))
 		require.NoError(t, err)
 		assert.Equal(t, documentContent, copiedDocument)
@@ -212,6 +214,7 @@ func TestNodeServiceImportFolders(t *testing.T) {
 		require.NoError(t, err)
 		assert.Empty(t, entries)
 	})
+
 	t.Run("Rejects copying a folder into its descendant", func(t *testing.T) {
 		project := t.TempDir()
 		require.NoError(t, os.MkdirAll(filepath.Join(project, "notes", "assets"), 0o755))
@@ -223,6 +226,7 @@ func TestNodeServiceImportFolders(t *testing.T) {
 		assert.Equal(t, "cannot copy a folder into itself", response.Message)
 		assert.NoDirExists(t, filepath.Join(project, "notes", "assets", "notes"))
 	})
+
 	t.Run("Returns earlier imports without publishing a folder containing a symlink", func(t *testing.T) {
 		project := t.TempDir()
 		require.NoError(t, os.Mkdir(filepath.Join(project, "notes"), 0o755))

@@ -44,6 +44,7 @@ func (t *TagsService) SetTagsOnNotes(
 				Message: "Failed to fully update tags",
 			}
 		}
+
 		eventData[folderAndNoteName] = tags
 	}
 
@@ -76,6 +77,7 @@ func (t *TagsService) GetTagsForNotes(
 				Data:    map[string][]string{},
 			}
 		}
+
 		tagsMap[folderAndNoteName] = tags
 	}
 
@@ -136,6 +138,7 @@ func (t *TagsService) DeleteTags(tagsToDelete []string) config.BackendResponseWi
 	searchRequest.SortBy([]string{"_id"})
 
 	searchResult := &bleve.SearchResult{}
+
 	err := t.Index.Read(func(idx bleve.Index) error {
 		// Collect every page before changing tags or emitting indexing events.
 		for {
@@ -192,6 +195,7 @@ func (t *TagsService) DeleteTags(tagsToDelete []string) config.BackendResponseWi
 			log.Printf("failed to delete tags from %s: %v", folderAndNoteName, err)
 			continue
 		}
+
 		eventData[folderAndNoteName] = updatedTags
 	}
 

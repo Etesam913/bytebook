@@ -89,6 +89,7 @@ func createFilenameQuery(prefixTerm string, boost float64) query.Query {
 		if filePart != "" {
 			conjunction.AddQuery(fieldMatch(FieldFileName, filePart))
 		}
+
 		conjunction.SetBoost(boost)
 		return conjunction
 	}
@@ -316,11 +317,13 @@ func BuildBooleanQueryFromUserInput(input string) (query.Query, *SearchSortOptio
 	// Collect non-skip token queries and the operator after each (to combine with next token)
 	var queries []query.Query
 	var operators []operator
+
 	for i, token := range filteredTokens {
 		q, skip := createTokenQuery(token)
 		if skip {
 			continue
 		}
+
 		// Wrap negated tokens: must-not the inner query, must match everything else
 		if token.IsNegated {
 			negatedBool := bleve.NewBooleanQuery()
@@ -328,7 +331,9 @@ func BuildBooleanQueryFromUserInput(input string) (query.Query, *SearchSortOptio
 			negatedBool.AddMustNot(q)
 			q = negatedBool
 		}
+
 		queries = append(queries, q)
+
 		// operator that connects this token to the next (only needed when there is a next)
 		if i+1 < len(filteredTokens) {
 			operators = append(operators, token.operator)
@@ -340,6 +345,7 @@ func BuildBooleanQueryFromUserInput(input string) (query.Query, *SearchSortOptio
 	}
 
 	currentQuery := queries[0]
+
 	for i := 1; i < len(queries); i++ {
 		nextQuery := queries[i]
 		prevOp := operators[i-1]
@@ -372,12 +378,14 @@ func emptyResult(sortOption *SearchSortOption) (query.Query, *SearchSortOption) 
 func separateSortTokens(tokens []searchToken) ([]searchToken, *SearchSortOption) {
 	filtered := make([]searchToken, 0, len(tokens))
 	var sortOption *SearchSortOption
+
 	for _, token := range tokens {
 		if extracted, ok := extractSortPrefix(token.Text); ok {
 			sortCopy := extracted
 			sortOption = &sortCopy
 			continue
 		}
+
 		filtered = append(filtered, token)
 	}
 	return filtered, sortOption
@@ -428,8 +436,10 @@ func createTokenQuery(token searchToken) (query.Query, bool) {
 func ScopeSearchQuery(q query.Query, includeFolders bool) query.Query {
 	scoped := bleve.NewBooleanQuery()
 	scoped.AddMust(q)
+
 	types := bleve.NewDisjunctionQuery()
 	supportedTypes := []string{NOTE_TYPE, ATTACHMENT_TYPE}
+
 	if includeFolders {
 		supportedTypes = append(supportedTypes, FOLDER_TYPE)
 		folderBoost := bleve.NewTermQuery(FOLDER_TYPE)
@@ -437,6 +447,7 @@ func ScopeSearchQuery(q query.Query, includeFolders bool) query.Query {
 		folderBoost.SetBoost(0.2)
 		scoped.AddShould(folderBoost)
 	}
+
 	// Set boosts on the leaf terms: Bleve does not apply a disjunction's boost.
 	for _, kind := range supportedTypes {
 		typeFilter := bleve.NewTermQuery(kind)
@@ -444,6 +455,7 @@ func ScopeSearchQuery(q query.Query, includeFolders bool) query.Query {
 		typeFilter.SetBoost(0)
 		types.AddQuery(typeFilter)
 	}
+
 	scoped.AddMust(types)
 	return scoped
 }

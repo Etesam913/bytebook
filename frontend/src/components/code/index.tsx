@@ -77,6 +77,7 @@ export function Code({
       isSelected={isSelected}
     />
   );
+
   const languageDisplay = languageDisplayConfig[language];
 
   const languageIcon = (

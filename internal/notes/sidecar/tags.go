@@ -34,11 +34,13 @@ func WriteTags(projectPath, folder, fileName string, tags []string) error {
 	if data == nil {
 		data = map[string]json.RawMessage{}
 	}
+
 	encoded, err := json.Marshal(sanitizeTags(tags))
 	if err != nil {
 		return err
 	}
 	data["tags"] = encoded
+
 	if err := os.MkdirAll(filepath.Dir(sidecarPath), 0755); err != nil {
 		return err
 	}
@@ -58,6 +60,7 @@ func AddTags(projectPath, folderAndFileName string, newTags []string) ([]string,
 	if err != nil {
 		return nil, err
 	}
+
 	finalTags := sanitizeTags(append(existing, newTags...))
 	if err := WriteTags(projectPath, folder, fileName, finalTags); err != nil {
 		return nil, err
@@ -72,9 +75,11 @@ func DeleteTags(projectPath, folderAndFileName string, tagsToDelete []string) ([
 	if err != nil {
 		return nil, err
 	}
+
 	finalTags := sanitizeTags(slices.DeleteFunc(existing, func(tag string) bool {
 		return slices.Contains(tagsToDelete, tag)
 	}))
+
 	if err := WriteTags(projectPath, folder, fileName, finalTags); err != nil {
 		return nil, err
 	}

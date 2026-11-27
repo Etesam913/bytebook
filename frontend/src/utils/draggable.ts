@@ -24,6 +24,7 @@ export function createGhostElementFromHtmlElement({
     'border-(--accent-color)!',
     'cm-background-selected',
   ];
+
   ghostElement.classList.remove(...SELECTED_CLASSES);
   for (const cls of SELECTED_CLASSES) {
     for (const el of Array.from(ghostElement.getElementsByClassName(cls))) {
@@ -36,6 +37,7 @@ export function createGhostElementFromHtmlElement({
   )) {
     excluded.remove();
   }
+
   if (ghostElement.hasAttribute(DRAG_GHOST_EXCLUDE_ATTR)) {
     ghostElement.removeAttribute(DRAG_GHOST_EXCLUDE_ATTR);
   }
@@ -46,5 +48,6 @@ export function createGhostElementFromHtmlElement({
       ghostElement.style.fontFamily = noteContainer.style.fontFamily;
     }
   }
+
   return ghostElement;
 }

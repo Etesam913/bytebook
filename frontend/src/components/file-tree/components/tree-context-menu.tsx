@@ -125,6 +125,7 @@ export function TreeContextMenu({
   };
 }) {
   const getItems = useTreeSearchResultsContextMenuItems();
+
   if (editing) {
     return (
       <EditableTreeContextMenu

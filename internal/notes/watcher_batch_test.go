@@ -23,6 +23,7 @@ func TestWatcherBatch(t *testing.T) {
 		events := batch.events()
 
 		require.Len(t, events, 7)
+
 		names := make([]string, len(events))
 		for i, event := range events {
 			names[i] = event.Name
@@ -36,6 +37,7 @@ func TestWatcherBatch(t *testing.T) {
 		assert.Equal(t, batch.fileCreates[1:2], events[5].Data)
 		assert.Equal(t, batch.fileWrites, events[6].Data)
 	})
+
 	t.Run("writes keep the latest content including empty markdown", func(t *testing.T) {
 		batch := watcherBatch{fileWrites: []util.FileWriteEventData{
 			{FilePath: "a.md", Markdown: "old"}, {FilePath: "b.md", Markdown: "other"}, {FilePath: "a.md", Markdown: ""},

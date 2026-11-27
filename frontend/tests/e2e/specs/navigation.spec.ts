@@ -31,12 +31,14 @@ test.describe('Navigation', () => {
     const sidebar = page.getByTestId('file-sidebar');
     await sidebar.getByRole('treeitem', { name: 'Economics Notes' }).click();
     await expect(page).toHaveURL('/notes/Economics%20Notes');
+
     if (process.env.PLAYWRIGHT_PRODUCTION === 'true')
       expect(editorRequests).toHaveLength(0);
     await sidebar
       .getByRole('treeitem', { name: 'Supply and Demand.md', exact: true })
       .click();
     await expect(getEditor(page)).toContainText('Economics research');
+
     if (process.env.PLAYWRIGHT_PRODUCTION === 'true')
       expect(editorRequests.length).toBeGreaterThan(0);
     await page.getByTestId('go-back-button').click();
@@ -47,6 +49,7 @@ test.describe('Navigation', () => {
     await page.getByTestId('go-forward-button').click();
 
     await expect(page).toHaveURL('/notes/Economics%20Notes');
+
     await page.getByTestId('go-forward-button').click();
     await expect(page).toHaveURL(NOTE_URL);
     await expect(getEditor(page)).toContainText('Economics research');

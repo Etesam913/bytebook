@@ -39,6 +39,7 @@ func TestNoteServiceSidecar(t *testing.T) {
 
 		_, err := os.Stat(sidecar.PathFor(oldNotePath))
 		assert.ErrorIs(t, err, os.ErrNotExist)
+
 		newNotePath := filepath.Join(projectPath, "notes", "folder", "new.md")
 		_, err = os.Stat(sidecar.PathFor(newNotePath))
 		assert.NoError(t, err)
@@ -58,6 +59,7 @@ func TestFileTreeServiceMovesSidecar(t *testing.T) {
 
 	_, err := os.Stat(sidecar.PathFor(oldNotePath))
 	assert.ErrorIs(t, err, os.ErrNotExist)
+
 	newNotePath := filepath.Join(projectPath, "notes", "to", "note.md")
 	_, err = os.Stat(sidecar.PathFor(newNotePath))
 	assert.NoError(t, err)
@@ -79,15 +81,18 @@ func TestMoveRejectsDestinationSidecarCollision(t *testing.T) {
 		res := service.MoveItemsToFolder([]string{"from/note.md"}, "to")
 
 		assert.False(t, res.Success)
+
 		content, err := os.ReadFile(source)
 		require.NoError(t, err)
 		assert.Equal(t, "# Note", string(content))
+
 		metadata, err := os.ReadFile(sidecar.PathFor(source))
 		require.NoError(t, err)
 		assert.Equal(t, sourceMetadata, metadata)
 		metadata, err = os.ReadFile(sidecar.PathFor(destination))
 		require.NoError(t, err)
 		assert.Equal(t, "orphan metadata", string(metadata))
+
 		_, err = os.Lstat(destination)
 		assert.ErrorIs(t, err, os.ErrNotExist)
 	})
@@ -113,12 +118,15 @@ func TestRenameFileWithSidecarRecovery(t *testing.T) {
 		err = renameFileWithSidecar(source, destination, rename)
 
 		assert.ErrorIs(t, err, renameFailure)
+
 		content, err := os.ReadFile(source)
 		require.NoError(t, err)
 		assert.Equal(t, "# Note", string(content))
+
 		actualMetadata, err := os.ReadFile(sidecar.PathFor(source))
 		require.NoError(t, err)
 		assert.Equal(t, metadata, actualMetadata)
+
 		_, err = os.Lstat(destination)
 		assert.ErrorIs(t, err, os.ErrNotExist)
 		_, err = os.Lstat(sidecar.PathFor(destination))
@@ -129,6 +137,7 @@ func TestRenameFileWithSidecarRecovery(t *testing.T) {
 		projectPath := t.TempDir()
 		source := writeTestNoteWithSidecar(t, projectPath, "from/note.md")
 		destination := filepath.Join(filepath.Dir(source), "new.md")
+
 		rename := func(oldPath, newPath string) error {
 			if err := os.Rename(oldPath, newPath); err != nil {
 				return err
@@ -145,6 +154,7 @@ func TestRenameFileWithSidecarRecovery(t *testing.T) {
 		assert.FileExists(t, source)
 		assert.FileExists(t, sidecar.PathFor(source))
 		assert.NoFileExists(t, destination)
+
 		content, err := os.ReadFile(sidecar.PathFor(destination))
 		require.NoError(t, err)
 		assert.Equal(t, "other metadata", string(content))
@@ -168,9 +178,11 @@ func TestRenameFileWithSidecarRecovery(t *testing.T) {
 		assert.ErrorIs(t, err, renameFailure)
 		assert.ErrorIs(t, err, os.ErrExist)
 		assert.ErrorContains(t, err, destination)
+
 		content, err := os.ReadFile(source)
 		require.NoError(t, err)
 		assert.Equal(t, "new source occupant", string(content))
+
 		content, err = os.ReadFile(destination)
 		require.NoError(t, err)
 		assert.Equal(t, "# Note", string(content))
@@ -233,8 +245,10 @@ func TestPairedFileMoves(t *testing.T) {
 		res := service.MoveItemsToFolder([]string{"from/photo.png"}, "to")
 
 		require.True(t, res.Success, res.Message)
+
 		destination := filepath.Join(projectPath, "notes", "to", "photo.png")
 		assert.FileExists(t, destination)
+
 		metadata, err := os.ReadFile(sidecar.PathFor(destination))
 		require.NoError(t, err)
 		assert.JSONEq(t, `{"tags":["photo"]}`, string(metadata))
@@ -253,6 +267,7 @@ func TestPairedFileMoves(t *testing.T) {
 		assert.False(t, res.Success)
 		assert.FileExists(t, source)
 		assert.NoFileExists(t, destination)
+
 		metadata, err := os.ReadFile(sidecar.PathFor(destination))
 		require.NoError(t, err)
 		assert.Equal(t, "orphan", string(metadata))
@@ -275,6 +290,7 @@ func TestPairedMovesPreserveOtherMoveBehavior(t *testing.T) {
 		content, err := os.ReadFile(filepath.Join(filepath.Dir(occupied), "note 1.txt"))
 		require.NoError(t, err)
 		assert.Equal(t, "# Note", string(content))
+
 		content, err = os.ReadFile(occupied)
 		require.NoError(t, err)
 		assert.Equal(t, "existing file", string(content))
@@ -310,10 +326,13 @@ func TestPairedMovesPreserveOtherMoveBehavior(t *testing.T) {
 		require.True(t, res.Success, res.Message)
 		entries, err := os.ReadDir(filepath.Dir(source))
 		require.NoError(t, err)
+
 		names := make([]string, 0, len(entries))
+
 		for _, entry := range entries {
 			names = append(names, entry.Name())
 		}
+
 		assert.ElementsMatch(t, []string{"NOTE.md", ".NOTE.md.json"}, names)
 	})
 }

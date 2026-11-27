@@ -13,6 +13,7 @@ export function useNoteIntersectionObserver(
 
   useEffect(() => {
     setSeenFileNodeKeys(new Set());
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -32,6 +33,7 @@ export function useNoteIntersectionObserver(
       }
     );
     setNoteIntersectionObserver(observer);
+
     return () => {
       observer.disconnect();
       setNoteIntersectionObserver(null);

@@ -15,6 +15,7 @@ export function useLinkedMentionsQuery(filePath: FilePath) {
         pathToNote,
         LINKED_MENTIONS_PAGE_SIZE
       );
+
       // Full paths of the notes that link here, without the note itself.
       return (res.data ?? [])
         .map(({ folder, note }) => (folder ? `${folder}/${note}` : note))

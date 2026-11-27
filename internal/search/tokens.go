@@ -40,6 +40,7 @@ func appendToken(tokens []searchToken, text string, isExact bool, isNegated bool
 					tokens[len(tokens)-1].operator = OpAND
 				}
 			}
+
 			return tokens
 		}
 	}

@@ -67,6 +67,7 @@ export function AppCheckbox({
             isIndeterminate={isIndeterminate}
           />
         );
+
         if (typeof children === 'function') {
           return children({ isSelected, isIndeterminate, box });
         }

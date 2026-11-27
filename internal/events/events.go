@@ -40,12 +40,14 @@ func ListenToEvents(params EventParams) {
 func on[T any](params EventParams, eventName string, handle func(EventParams, T)) {
 	params.App.Event.On(eventName, func(event *application.CustomEvent) {
 		log.Printf("%s: %+v", eventName, event.Data)
+
 		data, ok := event.Data.(T)
 		if !ok {
 			var want T
 			log.Printf("%s: event data is not %T", eventName, want)
 			return
 		}
+
 		handle(params, data)
 	})
 }
@@ -56,15 +58,19 @@ func (params EventParams) withBatch(fn func(idx bleve.Index, batch *bleve.Batch)
 	committed := func() bool {
 		idx := search.TrackBatches(params.Index.RLock())
 		defer params.Index.RUnlock()
+
 		batch := idx.NewBatch()
 		fn(idx, batch)
+
 		if batch.Size() > 0 {
 			if err := idx.Batch(batch); err != nil {
 				log.Println("Error indexing batch", err)
 			}
 		}
+
 		return idx.Committed()
 	}()
+
 	if committed {
 		if params.notifyIndexUpdate != nil {
 			params.notifyIndexUpdate()

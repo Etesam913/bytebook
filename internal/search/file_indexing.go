@@ -89,9 +89,11 @@ func indexFiles(projectPath string, bleveIndex bleve.Index, workerCount, batchSi
 	if err := indexFilesToBatch(projectPath, bleveIndex, batch, workerCount, batchSize, discover); err != nil {
 		return err
 	}
+
 	if err := flushBatch(bleveIndex, batch); err != nil {
 		return fmt.Errorf("flush final indexing batch: %w", err)
 	}
+
 	return nil
 }
 
@@ -113,6 +115,7 @@ func indexFilesToBatch(projectPath string, bleveIndex bleve.Index, batch *bleve.
 	})
 
 	workers.Add(workerCount)
+
 	for w := 0; w < workerCount; w++ {
 		group.Go(func() error {
 			defer workers.Done()
@@ -120,17 +123,20 @@ func indexFilesToBatch(projectPath string, bleveIndex bleve.Index, batch *bleve.
 			return nil
 		})
 	}
+
 	group.Go(func() error {
 		workers.Wait()
 		close(results)
 		return nil
 	})
+
 	group.Go(func() error {
 		if err := addResultsToIndex(ctx, bleveIndex, batch, results, batchSize); err != nil {
 			return err
 		}
 		return ctx.Err()
 	})
+
 	return group.Wait()
 }
 
@@ -138,6 +144,7 @@ func enqueueDocumentJob(ctx context.Context, jobs chan<- documentJob, job docume
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
@@ -148,6 +155,7 @@ func enqueueDocumentJob(ctx context.Context, jobs chan<- documentJob, job docume
 
 func addResultsToIndex(ctx context.Context, bleveIndex bleve.Index, bleveBatch *bleve.Batch, results <-chan documentResult, batchSize int) error {
 	indexCount := 0
+
 	for {
 		var docResult documentResult
 		select {
@@ -160,9 +168,11 @@ func addResultsToIndex(ctx context.Context, bleveIndex bleve.Index, bleveBatch *
 			}
 			docResult = result
 		}
+
 		if docResult.err != nil {
 			return fmt.Errorf("build document %s: %w", docResult.entryId, docResult.err)
 		}
+
 		if err := bleveBatch.Index(docResult.entryId, docResult.document); err != nil {
 			return fmt.Errorf("add document %s to indexing batch: %w", docResult.entryId, err)
 		}
@@ -181,26 +191,32 @@ func populateJobs(ctx context.Context, projectPath, root string, jobs chan<- doc
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
+
 		if err != nil {
 			return err
 		}
+
 		if path == filepath.Join(projectPath, "notes") {
 			return nil
 		}
+
 		if shouldSkipIndexedPath(projectPath, path) {
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
 		}
+
 		job, err := buildDocumentJob(projectPath, path)
 		if err != nil {
 			return err
 		}
+
 		job.isFolder = entry.IsDir()
 		if job.isFolder {
 			job.entryId += "/"
 		}
+
 		return enqueueDocumentJob(ctx, jobs, job)
 	})
 }
@@ -211,6 +227,7 @@ func shouldSkipIndexedPath(projectPath, filePath string) bool {
 	if err != nil {
 		return true
 	}
+
 	// filepath.Rel returns paths beginning with ".." for files outside the
 	// project notes directory; the dotted-part check skips those paths and
 	// hidden sidecar files.
@@ -219,6 +236,7 @@ func shouldSkipIndexedPath(projectPath, filePath string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -238,7 +256,9 @@ func startWorker(ctx context.Context, projectPath string, jobs <-chan documentJo
 			}
 			job = next
 		}
+
 		result := documentResult{entryId: job.entryId}
+
 		if job.isFolder {
 			result.document = folderBleveDocument{Type: FOLDER_TYPE, Folder: job.folder, FileName: job.entryName}
 		} else {

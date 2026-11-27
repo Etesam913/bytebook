@@ -30,6 +30,7 @@ export function MediaMetadata({
   const { mutate: deleteTagFromNote } = useDeleteTagFromNoteMutation(
     filePath.fullPath
   );
+
   const folderSegments = filePath.folder
     .split('/')
     .filter(Boolean)

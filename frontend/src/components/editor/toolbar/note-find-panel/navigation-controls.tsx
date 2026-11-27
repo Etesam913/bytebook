@@ -16,6 +16,7 @@ export function NavigationControls({
 }) {
   // aria-disabled (not isDisabled) keeps the buttons focusable so tooltips still open.
   const hasMatches = totalMatches > 0;
+
   return (
     <>
       <div

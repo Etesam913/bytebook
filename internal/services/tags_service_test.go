@@ -19,6 +19,7 @@ func TestSetTagsOnNotes(t *testing.T) {
 		project := t.TempDir()
 		paths := []string{"root.md", "nested/note.md", "nested/image.png"}
 		service := TagsService{ProjectPath: project}
+
 		for _, path := range paths {
 			writeTestNote(t, project, path, "original content")
 			_, err := notes.AddTags(project, path, []string{"keep", "remove"})
@@ -111,6 +112,7 @@ func TestDeleteTags(t *testing.T) {
 		service := TagsService{ProjectPath: project, Index: search.NewIndexHolder(index), searchLimit: 3}
 		// Cross two full pages so a single-page implementation cannot pass.
 		paths := make([]string, 0, 7)
+
 		for i := 0; i < 7; i++ {
 			path := fmt.Sprintf("nested/note-%04d.md", i)
 			tag := "remove-a"
@@ -120,6 +122,7 @@ func TestDeleteTags(t *testing.T) {
 			writeTestNote(t, project, path, fmt.Sprintf("---\ntags:\n  - %s\n  - keep\n---\n# Original content", tag))
 			paths = append(paths, path)
 		}
+
 		writeTestNote(t, project, "image.png", "original image")
 		_, err := notes.AddTags(project, "image.png", []string{"remove-a", "remove-b", "keep"})
 		require.NoError(t, err)
@@ -142,6 +145,7 @@ func TestDeleteTags(t *testing.T) {
 				assert.Contains(t, string(content), "# Original content", path)
 			}
 		}
+
 		content, err := os.ReadFile(filepath.Join(project, "notes", "unrelated.md"))
 		require.NoError(t, err)
 		assert.Equal(t, "---\ntags:\n  - unrelated\n---\n# Unchanged", string(content))
@@ -157,6 +161,7 @@ func TestDeleteTags(t *testing.T) {
 		response := service.DeleteTags([]string{"missing"})
 
 		assert.True(t, response.Success)
+
 		content, err := os.ReadFile(filepath.Join(project, "notes", "note.md"))
 		require.NoError(t, err)
 		assert.Equal(t, "# Unchanged", string(content))

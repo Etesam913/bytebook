@@ -16,5 +16,6 @@ func WriteFile(t testing.TB, root, relativePath string, content []byte) string {
 	path := filepath.Join(root, relativePath)
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
 	require.NoError(t, os.WriteFile(path, content, 0o644))
+
 	return path
 }

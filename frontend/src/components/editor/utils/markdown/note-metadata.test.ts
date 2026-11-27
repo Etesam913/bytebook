@@ -26,6 +26,7 @@ describe('parseFrontMatter', () => {
   it('parses simple key-value pairs', () => {
     const md = '---\ntitle: Hello\nauthor: Etesam\n---\n# body';
     const { frontMatter, content } = parseFrontMatter(md);
+
     expect(frontMatter).toEqual({ title: 'Hello', author: 'Etesam' });
     expect(content).toBe('# body');
   });
@@ -33,6 +34,7 @@ describe('parseFrontMatter', () => {
   it('parses array values written as YAML lists', () => {
     const md = '---\ntags:\n  - python\n  - go\n---\nbody';
     const { frontMatter, content } = parseFrontMatter(md);
+
     expect(frontMatter).toEqual({ tags: ['python', 'go'] });
     expect(content).toBe('body');
   });
@@ -48,7 +50,9 @@ describe('parseFrontMatter', () => {
       '---',
       '# body',
     ].join('\n');
+
     const { frontMatter, content } = parseFrontMatter(md);
+
     expect(frontMatter).toEqual({
       title: 'Hello',
       tags: ['a', 'b'],
@@ -74,6 +78,7 @@ describe('parseFrontMatter', () => {
   it('returns empty content when the markdown is only frontmatter', () => {
     const md = '---\ntitle: Hello\n---';
     const { frontMatter, content } = parseFrontMatter(md);
+
     expect(frontMatter).toEqual({ title: 'Hello' });
     expect(content).toBe('');
   });
@@ -98,6 +103,7 @@ describe('replaceFrontMatter', () => {
     const original = '---\ntitle: Old\n---\n# body';
     const updated = replaceFrontMatter(original, { title: 'New' });
     const { frontMatter, content } = parseFrontMatter(updated);
+
     expect(frontMatter).toEqual({ title: 'New' });
     expect(content).toBe('\n# body');
   });
@@ -111,6 +117,7 @@ describe('replaceFrontMatter', () => {
     const data = { title: 'Hello', tags: ['a', 'b'] };
     const md = replaceFrontMatter('# body', data);
     const { frontMatter, content } = parseFrontMatter(md);
+
     expect(frontMatter).toEqual(data);
     expect(content).toBe('# body');
   });
@@ -119,6 +126,7 @@ describe('replaceFrontMatter', () => {
     const original = '---\ntitle: Old\ntags:\n  - x\n---\n# body';
     const data = { title: 'New', tags: ['a', 'b'] };
     const updated = replaceFrontMatter(original, data);
+
     expect(parseFrontMatter(updated).frontMatter).toEqual(data);
   });
 

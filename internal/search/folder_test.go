@@ -26,6 +26,7 @@ func TestAddFolderToBatch(t *testing.T) {
 
 		require.NoError(t, AddFolderToBatch(batch, "Projects/Old/../Research/"))
 		require.NoError(t, flushBatch(env.Index, batch))
+
 		result, err := env.Index.Search(request)
 
 		require.NoError(t, err)
@@ -77,6 +78,7 @@ func TestIndexDiscoveredFolders(t *testing.T) {
 		count, err := env.Index.DocCount()
 		require.NoError(t, err)
 		assert.Equal(t, uint64(batchSize+1), count)
+
 		last, err := env.Index.Document(fmt.Sprintf("folder-%d/", batchSize))
 		require.NoError(t, err)
 		assert.NotNil(t, last)

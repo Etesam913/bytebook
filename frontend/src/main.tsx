@@ -42,6 +42,7 @@ const queryClient = new QueryClient({
     },
   }),
 });
+
 ReactDOM.createRoot(rootElem).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

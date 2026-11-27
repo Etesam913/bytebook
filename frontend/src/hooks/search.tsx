@@ -63,6 +63,7 @@ export type FolderSearchResult = {
   /** The path of the folder */
   folderPath: FolderPath;
 };
+
 export type SearchResult =
   | NoteSearchResult
   | AttachmentSearchResult
@@ -209,11 +210,13 @@ export function useFileSearchQuery({
   const debouncedQuery = useDebouncedValue(query, 20);
   const hasQuery = query.trim().length > 0;
   const isCurrentQuery = query === debouncedQuery;
+
   const result = useQuery({
     ...searchQueries.files({ query: debouncedQuery, limit, includeFolders }),
     enabled: enabled && hasQuery && isCurrentQuery,
     ...(keepPreviousResults ? { placeholderData: keepPreviousData } : {}),
   });
+
   const queryClient = useQueryClient();
   useWailsEvent(SEARCH_INDEX_UPDATE, () => {
     if (enabled)
@@ -221,6 +224,7 @@ export function useFileSearchQuery({
         queryKey: queryKeys.fileSearchAll(),
       });
   });
+
   return {
     ...result,
     data:
@@ -296,6 +300,7 @@ export function useRegenerateSearchIndexMutation() {
         }
         return response;
       })();
+
       // Errors toast via the global MutationCache handler
       toast.promise(resultPromise, {
         loading: 'Regenerating search index...',

@@ -56,6 +56,7 @@ export function ContextMenu() {
         });
       }
     }
+
     wasShowingRef.current = isShowing;
   }, [isShowing]);
 

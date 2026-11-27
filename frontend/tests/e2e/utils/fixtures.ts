@@ -22,9 +22,11 @@ export const test = base.extend<{ app: void }>({
         BINDINGS.FULL_TEXT_SEARCH,
         ok({ results: [], total: 0, hasMore: false })
       );
+
       await use();
     },
     { auto: true },
   ],
 });
+
 export { expect } from '@playwright/test';

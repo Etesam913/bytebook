@@ -17,6 +17,7 @@ func CopyDroppedFolder(source, destination, projectPath string) (string, error) 
 	if err != nil {
 		return "", err
 	}
+
 	// Keep incomplete imports outside the watched notes tree. Publishing the
 	// completed folder lets the existing bulk importer discover it in one pass.
 	staging, err := os.MkdirTemp(projectPath, ".folder-import-")
@@ -24,10 +25,12 @@ func CopyDroppedFolder(source, destination, projectPath string) (string, error) 
 		return "", err
 	}
 	defer os.RemoveAll(staging)
+
 	copied := filepath.Join(staging, "content")
 	if err := copyFolderContents(source, copied); err != nil {
 		return "", err
 	}
+
 	destination, err = uniqueFolderImportDestination(destination)
 	if err != nil {
 		return "", err
@@ -35,6 +38,7 @@ func CopyDroppedFolder(source, destination, projectPath string) (string, error) 
 	if err := os.Rename(copied, destination); err != nil {
 		return "", err
 	}
+
 	return destination, nil
 }
 

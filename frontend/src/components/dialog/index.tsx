@@ -22,6 +22,7 @@ export function DialogErrorText({
   className?: string;
 }) {
   const [elementRef, bounds] = useMeasure();
+
   return (
     <AnimatePresence>
       {errorText.length > 0 && (

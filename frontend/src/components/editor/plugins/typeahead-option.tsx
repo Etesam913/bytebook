@@ -25,6 +25,7 @@ export class TypeaheadOption extends MenuOption {
     }
   ) {
     super(title);
+
     this.title = title;
     this.keywords = options.keywords || [];
     if (options.icon !== undefined) this.icon = options.icon;

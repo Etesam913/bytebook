@@ -117,6 +117,7 @@ export function FolderRenderer({
   usePreventBoundaryOverscrollFlicker({ scrollElementRef: internalListRef });
 
   const { data: allPaths, isLoading } = useAllPaths();
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { isDropActive, dragProps } = useFolderRendererDrop({
     folderPath,

@@ -142,6 +142,7 @@ export function normalizeProjectSettings(
   data: ProjectSettingsJson
 ): ProjectSettings {
   const { pinnedNotes, appearance, code } = data;
+
   const {
     theme,
     noteWidth,

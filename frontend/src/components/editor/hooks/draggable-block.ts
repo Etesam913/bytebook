@@ -55,6 +55,7 @@ export function useDraggableBlock(
   useEffect(() => {
     if (!noteContainerRef?.current) return;
     const noteContainerValue = noteContainerRef.current;
+
     function handleMouseMove(e: MouseEvent) {
       if (e.buttons !== 0) return;
       const target = e.target;
@@ -111,6 +112,7 @@ function useInsertFilesOnEditorDrop({
       // timeout helps to avoid issue with stale caret
       dragAndDropCaretMotionValues.opacity.set(0);
     }, 100);
+
     const data = event.data;
     const droppedFiles = data.droppedFiles ?? [];
     if (droppedFiles.length === 0) return;

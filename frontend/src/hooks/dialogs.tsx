@@ -230,6 +230,7 @@ export function useOpenEditTagsDialog() {
           <EditTagDialogChildren filePaths={filePaths} errorText={errorText} />
         </Suspense>
       ),
+
       onSubmit: (formData) => {
         // Cmd+Enter can submit the dialog while its tag fields are loading.
         if (!formData.has('tag-names-to-add')) return Promise.resolve(false);

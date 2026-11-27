@@ -25,6 +25,7 @@ export function useTreeFilter() {
   });
 
   const queryClient = useQueryClient();
+
   useWailsEvent(SEARCH_INDEX_UPDATE, () => {
     void queryClient.invalidateQueries({
       queryKey: queryKeys.treeFilterPathsAll(),

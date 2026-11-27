@@ -60,6 +60,7 @@ function getFloatingPosition({
   edge: 'top' | 'bottom';
 }) {
   const containerBounds = container?.getBoundingClientRect();
+
   return {
     top:
       bounds[edge] - (containerBounds?.top ?? 0) + (container?.scrollTop ?? 0),
@@ -115,29 +116,34 @@ export function $openLinkEditor({
 }): boolean {
   const selection = $getSelection();
   if (!editor.isEditable() || !$isRangeSelection(selection)) return false;
+
   const anchorLink = $getNearestNodeOfType(
     selection.anchor.getNode(),
     LinkNode
   );
   const focusLink = $getNearestNodeOfType(selection.focus.getNode(), LinkNode);
+
   const link =
     anchorLink &&
     anchorLink.is(focusLink) &&
     !($isAutoLinkNode(anchorLink) && anchorLink.getIsUnlinked())
       ? anchorLink
       : null;
+
   const nativeSelection = window.getSelection();
   let bounds = link
     ? editor.getElementByKey(link.getKey())?.getBoundingClientRect()
     : nativeSelection?.rangeCount
       ? nativeSelection.getRangeAt(0).getBoundingClientRect()
       : null;
+
   // An empty paragraph's collapsed DOM range has a zero rectangle.
   if (!bounds || (bounds.width === 0 && bounds.height === 0)) {
     bounds = editor
       .getElementByKey(selection.anchor.getNode().getKey())
       ?.getBoundingClientRect();
   }
+
   if (!bounds) return false;
   setFloatingData({
     isOpen: true,
@@ -179,6 +185,7 @@ export function handleToolbarBlockElementClick({
     });
   } else {
     setCurrentBlockType(block);
+
     switch (block) {
       case 'ul':
         editor.dispatchCommand(INSERT_UNORDERED_LIST_COMMAND, undefined);
@@ -210,6 +217,7 @@ export function handleToolbarTextFormattingClick({
   textFormat: TextFormatType;
 }) {
   editor.dispatchCommand(FORMAT_TEXT_COMMAND, textFormat);
+
   if (currentSelectionFormat.includes(textFormat)) {
     setCurrentSelectionFormat(
       currentSelectionFormat.filter((format) => format !== textFormat)
@@ -295,6 +303,7 @@ function updateToolbarOnSelectionChange(
       'underline',
       'strikethrough',
     ];
+
     formats.forEach((format) => {
       if (selection.hasFormat(format)) {
         selectionTextFormats.push(format);
@@ -314,6 +323,7 @@ function updateToolbarOnSelectionChange(
 
 function $hasSelectedText(selection: RangeSelection) {
   if (selection.isCollapsed()) return false;
+
   // The endpoints usually contain a word. Avoid collecting thousands of nodes
   // just to decide whether the selection can show the formatting toolbar.
   const slices = $caretRangeFromSelection(selection).getTextSlices();
@@ -325,6 +335,7 @@ function $hasSelectedText(selection: RangeSelection) {
 function getSelectionBounds(range: Range, editor: LexicalEditor) {
   if (range.commonAncestorContainer !== editor.getRootElement())
     return range.getBoundingClientRect();
+
   // Measuring a range across blocks forces layout of every paragraph it spans.
   // Position the toolbar on its opening line even when the selection spans pages.
   const start = range.cloneRange();
@@ -369,6 +380,7 @@ export function updateToolbar({
       const nativeSelection = selection?.rangeCount
         ? selection.getRangeAt(0)
         : null;
+
       const domRect =
         nativeSelection && getSelectionBounds(nativeSelection, editor);
       if (domRect) {
@@ -387,6 +399,7 @@ export function updateToolbar({
       const link = $getNearestNodeOfType(selection.anchor.getNode(), LinkNode);
       const element = link && editor.getElementByKey(link.getKey());
       const bounds = element?.getBoundingClientRect();
+
       const isPreviewOpen =
         link &&
         bounds &&
@@ -398,8 +411,10 @@ export function updateToolbar({
       anchorNode.getKey() === 'root'
         ? anchorNode
         : anchorNode.getTopLevelElementOrThrow();
+
     const elementKey = element.getKey();
     const elementDOM = editor.getElementByKey(elementKey);
+
     updateToolbarOnSelectionChange(setCurrentSelectionFormat);
     if (!elementDOM) return;
 

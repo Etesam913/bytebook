@@ -5,6 +5,7 @@ import { Point, Rect } from './geometry';
 describe('Point', () => {
   it('exposes the constructor coordinates via getters', () => {
     const p = new Point(3, 7);
+
     expect(p.x).toBe(3);
     expect(p.y).toBe(7);
   });
@@ -14,6 +15,7 @@ describe('Rect', () => {
   describe('constructor', () => {
     it('exposes ltrb getters', () => {
       const r = new Rect({ left: 10, top: 20, right: 30, bottom: 40 });
+
       expect(r.left).toBe(10);
       expect(r.top).toBe(20);
       expect(r.right).toBe(30);
@@ -22,6 +24,7 @@ describe('Rect', () => {
 
     it('normalizes when top > bottom or left > right', () => {
       const r = new Rect({ left: 30, top: 40, right: 10, bottom: 20 });
+
       expect(r.left).toBe(10);
       expect(r.right).toBe(30);
       expect(r.top).toBe(20);
@@ -46,24 +49,28 @@ describe('Rect', () => {
 
     it('flags isOnTopSide for y above top', () => {
       const out = r.contains(new Point(20, 10));
+
       expect(out.result).toBe(false);
       expect(out.reason.isOnTopSide).toBe(true);
     });
 
     it('flags isOnBottomSide for y below bottom', () => {
       const out = r.contains(new Point(20, 50));
+
       expect(out.result).toBe(false);
       expect(out.reason.isOnBottomSide).toBe(true);
     });
 
     it('flags isOnLeftSide for x left of left edge', () => {
       const out = r.contains(new Point(0, 30));
+
       expect(out.result).toBe(false);
       expect(out.reason.isOnLeftSide).toBe(true);
     });
 
     it('flags isOnRightSide for x right of right edge', () => {
       const out = r.contains(new Point(40, 30));
+
       expect(out.result).toBe(false);
       expect(out.reason.isOnRightSide).toBe(true);
     });
@@ -79,12 +86,14 @@ describe('Rect', () => {
 
     it('returns a copy when no overrides are given', () => {
       const copy = base.generateNewRect({});
+
       expect(copy).toEqual(base);
       expect(copy).not.toBe(base);
     });
 
     it('applies partial overrides while keeping the rest', () => {
       const moved = base.generateNewRect({ left: 0, right: 50 });
+
       expect(moved.left).toBe(0);
       expect(moved.right).toBe(50);
       expect(moved.top).toBe(20);
@@ -95,6 +104,7 @@ describe('Rect', () => {
   describe('static factories', () => {
     it('fromLWTH constructs from left/width/top/height', () => {
       const r = Rect.fromLWTH(10, 20, 30, 40);
+
       expect(r.left).toBe(10);
       expect(r.right).toBe(30);
       expect(r.top).toBe(30);

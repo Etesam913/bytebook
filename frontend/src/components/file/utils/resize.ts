@@ -59,6 +59,7 @@ export function useMediaResizeMove({
 }) {
   // Captured on move start; the element is not measured on every delta.
   const aspectRatioRef = useRef(1);
+
   return useMove({
     onMoveStart(e) {
       const elementBox = elementRef.current;

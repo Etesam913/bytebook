@@ -32,6 +32,7 @@ export function AccordionItem({
         });
         document.body.appendChild(ghostElement);
         e.dataTransfer.setDragImage(ghostElement, -25, -25);
+
         // Clean up the ghost element after the drag ends
         function handleDragEnd() {
           ghostElement.remove();

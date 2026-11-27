@@ -31,6 +31,7 @@ test('authors code in an expanded block and reopens its saved content', async ({
     if (/chunk-(?:vendor-cm|codemirror-editor)\./.test(request.url()))
       codeRequests.push(request.url());
   });
+
   await page.goto(NOTE_URL);
   await expect(getEditor(page)).toBeVisible();
   if (process.env.PLAYWRIGHT_PRODUCTION === 'true')
@@ -39,15 +40,18 @@ test('authors code in an expanded block and reopens its saved content', async ({
   await getEditor(page).click();
   await page.keyboard.type('/python');
   await page.getByRole('option', { name: 'Python', exact: true }).click();
+
   const code = getEditor(page).locator('.cm-content');
   await expect(code).toBeVisible();
   await code.fill('print("first")');
   await code.press('End');
   await page.getByRole('button', { name: 'Maximize', exact: true }).click();
+
   const expanded = page.getByRole('dialog', { name: 'Python code block' });
   await expect(expanded).toBeVisible();
   const expandedCode = expanded.locator('.cm-content');
   await expect(expandedCode).toHaveText('print("first")');
+
   // Typing at the restored caret also checks selection survives the remount.
   await expandedCode.press('Enter');
   await page.keyboard.insertText('print("second")');
@@ -55,9 +59,11 @@ test('authors code in an expanded block and reopens its saved content', async ({
     'print("first")',
     'print("second")',
   ]);
+
   await expanded.getByRole('button', { name: 'Minimize', exact: true }).click();
   await expect(expanded).not.toBeVisible();
   await expect(code).toContainText('print("second")');
+
   const markdown = await reopenSavedNote(page, 'print("second")');
 
   expect(markdown).toContain('```python');

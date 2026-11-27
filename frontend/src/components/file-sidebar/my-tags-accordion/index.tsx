@@ -7,6 +7,7 @@ import { SidebarAccordionPanel } from '../sidebar-accordion-panel';
 export function MyTagsAccordion() {
   const { data: tags, isError, isLoading, refetch } = useTagsQuery();
   const hasTags = tags && tags?.length > 0;
+
   return (
     <SidebarAccordionPanel
       panelKey="tags"

@@ -79,6 +79,7 @@ export function FloatingLinkPreview({
     isLinkMenuOpen &&
     floatingData.previousSelection !== null &&
     !floatingData.previousSelection.isCollapsed();
+
   const inputRef = useRef<HTMLInputElement>(null);
   const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 

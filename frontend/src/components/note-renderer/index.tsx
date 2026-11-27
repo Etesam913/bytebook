@@ -22,6 +22,7 @@ export function NoteRenderer({
 }) {
   const { extension } = filePath;
   const animationControls = useAnimationControls();
+
   const toolbar = (
     <NonMarkdownToolbar
       animationControls={animationControls}

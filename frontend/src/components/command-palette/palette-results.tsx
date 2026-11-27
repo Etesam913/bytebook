@@ -29,6 +29,7 @@ export function PaletteResults({
   const { items: files, search } = usePaletteResults(query, mode === 'files');
   const commands = usePaletteCommands(query);
   const { currentSection } = commands;
+
   const searchItem: PaletteItem | null =
     mode === 'commands' && query.trim()
       ? {

@@ -169,6 +169,7 @@ export async function applyTreeCreate({
       addType: isFolder ? 'folder' : 'file',
       newName,
     });
+
     if (placeholderPath !== realPath) {
       settlePlaceholder({
         model,

@@ -19,5 +19,6 @@ export function createCodeGhost({
   const label = document.createElement('span');
   label.textContent = languageDisplayConfig[language].label;
   preview.appendChild(label);
+
   return preview;
 }

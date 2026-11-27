@@ -35,5 +35,6 @@ export function AutosaveFlush({
   useEffect(() => {
     return () => autosave.flush();
   }, [autosave]);
+
   return null;
 }

@@ -107,6 +107,7 @@ func TestSameStemFiles(t *testing.T) {
 		require.NoError(t, Move(oldPath, newPath))
 
 		assert.NoFileExists(t, filepath.Join(projectPath, "notes", "testfolder", ".report.md.json"))
+
 		tags, err := ReadTags(projectPath, "testfolder", "renamed.md")
 		require.NoError(t, err)
 		assert.Equal(t, []string{"report.md"}, tags)

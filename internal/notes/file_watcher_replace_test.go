@@ -42,6 +42,7 @@ func TestWatcherReplacementEventOrder(t *testing.T) {
 		fw.hasFileChanged(path)
 		info, err := os.Stat(path)
 		require.NoError(t, err)
+
 		replacement := testutil.WriteFile(t, t.TempDir(), "replacement.md", []byte("after!"))
 		require.NoError(t, os.Chtimes(replacement, info.ModTime(), info.ModTime()))
 
@@ -58,6 +59,7 @@ func TestWatcherReplacementEventOrder(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, os.SameFile(currentInfo, fw.knownWatchedDirectories.fileInfo(path)))
 	})
+
 	t.Run("create before remove still updates empty content", func(t *testing.T) {
 		project, _, root, _, _ := setupProjectFolders(t)
 		path := testutil.WriteFile(t, root, "note.md", []byte("before"))
@@ -76,6 +78,7 @@ func TestWatcherReplacementEventOrder(t *testing.T) {
 		assert.Equal(t, util.EventFileWrite, events[0].Name)
 		assert.Equal(t, []util.FileWriteEventData{{FilePath: "note.md", Markdown: ""}}, events[0].Data)
 	})
+
 	t.Run("real deletion and unrelated create remain separate", func(t *testing.T) {
 		project, _, root, _, _ := setupProjectFolders(t)
 		fw := newTestFileWatcher(t, project)
@@ -100,11 +103,13 @@ func TestNativeWatcherReplacement(t *testing.T) {
 	fw.hasFileChanged(path)
 	info, err := os.Stat(path)
 	require.NoError(t, err)
+
 	// Preserve size and timestamp so replacement detection cannot rely on the write cache.
 	replacement := testutil.WriteFile(t, t.TempDir(), "replacement.md", []byte("after!"))
 	require.NoError(t, os.Chtimes(replacement, info.ModTime(), info.ModTime()))
 
 	require.NoError(t, os.Rename(replacement, path))
+
 	// Let the native fsnotify backend supply the replacement events through one debounce.
 	deadline := time.NewTimer(3 * time.Second)
 	defer deadline.Stop()
@@ -121,6 +126,7 @@ collect:
 			t.Fatal("timed out waiting for replacement events")
 		}
 	}
+
 	fw.resolveFileQueue(make(exactPathCache))
 
 	events := fw.batch.events()

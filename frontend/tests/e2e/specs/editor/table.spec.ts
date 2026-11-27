@@ -32,17 +32,21 @@ test('authors a table and reopens its saved content', async ({
     { file: SERVICE_FILES.SETTINGS_SERVICE, method: 'GetProjectSettings' },
     MOCK_PROJECT_SETTINGS_RESPONSE
   );
+
   // Start with an empty document for the table authoring workflow.
   await mockNote(context, '');
   await mockBinding(context, SAVE_NOTE_BINDING, { success: true, message: '' });
+
   const dialog = await openTableDialog(page);
   await dialog.getByRole('button', { name: 'Create Table' }).click();
   await expect(dialog).not.toBeVisible();
+
   const editor = getEditor(page);
   const rows = editor.locator('table tr');
   const firstCell = rows.first().locator('td, th').first();
   await firstCell.click();
   await page.keyboard.type('Keep this cell');
+
   const cellActions = page.getByRole('button', {
     name: 'Table cell actions',
   });
@@ -55,6 +59,7 @@ test('authors a table and reopens its saved content', async ({
 
   await firstCell.locator('p').fill('Saved table content');
   await reopenSavedNote(page, 'Saved table content');
+
   await expect(rows).toHaveCount(4);
   await expect(firstCell).toHaveText('Saved table content');
 });

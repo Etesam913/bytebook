@@ -18,6 +18,7 @@ describe('throttle', () => {
     throttled();
     throttled();
     throttled();
+
     expect(calls).toBe(1);
   });
 
@@ -27,6 +28,7 @@ describe('throttle', () => {
     throttled(); // immediate
     throttled(); // queued
     jest.advanceTimersByTime(40);
+
     expect(calls).toBe(2);
   });
 
@@ -37,6 +39,7 @@ describe('throttle', () => {
     throttled(2); // queued
     throttled(3); // overwrites the queued args
     jest.advanceTimersByTime(40);
+
     expect(received).toEqual([1, 3]);
   });
 
@@ -54,6 +57,7 @@ describe('createDebounced', () => {
     debounced();
     debounced();
     jest.advanceTimersByTime(30);
+
     expect(calls).toBe(1);
   });
 
@@ -74,6 +78,7 @@ describe('createDebounced', () => {
     debounced(2);
     debounced(3);
     jest.advanceTimersByTime(30);
+
     expect(received).toEqual([3]);
   });
 
@@ -84,6 +89,7 @@ describe('createDebounced', () => {
     jest.advanceTimersByTime(30);
     debounced();
     jest.advanceTimersByTime(30);
+
     expect(calls).toBe(2);
   });
 
@@ -93,9 +99,12 @@ describe('createDebounced', () => {
     debounced(1);
     debounced(2);
     debounced.flush();
+
     expect(received).toEqual([2]);
+
     debounced.flush();
     jest.advanceTimersByTime(500);
+
     expect(received).toEqual([2]);
   });
 
@@ -103,6 +112,7 @@ describe('createDebounced', () => {
     let calls = 0;
     const debounced = createDebounced(() => calls++, 30);
     debounced.flush();
+
     expect(calls).toBe(0);
   });
 
@@ -112,6 +122,7 @@ describe('createDebounced', () => {
     debounced();
     debounced.cancel();
     jest.advanceTimersByTime(30);
+
     expect(calls).toBe(0);
   });
 
@@ -124,6 +135,7 @@ describe('createDebounced', () => {
     debounced('x');
     debounced.setFn((s: string) => received.push(`b:${s}`));
     jest.advanceTimersByTime(30);
+
     expect(received).toEqual(['b:x']);
   });
 });

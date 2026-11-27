@@ -27,6 +27,7 @@ func TestTagsFacadeDispatch(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, []string{"b", "a"}, repeated)
+
 		after, err := os.ReadFile(notePath)
 		require.NoError(t, err)
 		persistedTags, exists := getTagsFromFrontmatter(string(after))
@@ -63,6 +64,7 @@ func TestTagsFacadeDispatch(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, []string{"b", "a"}, repeated)
+
 		after, err := os.ReadFile(sidecar.PathFor(imagePath))
 		require.NoError(t, err)
 		assert.Equal(t, string(before), string(after), "reapplying tags must not rewrite their order")

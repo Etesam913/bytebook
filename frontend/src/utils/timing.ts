@@ -45,6 +45,7 @@ export function createLeadingThrottle(ms: number) {
     return true;
   };
 }
+
 export type Debounced<TArgs extends unknown[]> = {
   (...args: TArgs): void;
   /** Runs the pending call now, if there is one */
@@ -54,6 +55,7 @@ export type Debounced<TArgs extends unknown[]> = {
   /** Swaps in the callback that pending and future calls will run */
   setFn: (fn: (...args: TArgs) => void) => void;
 };
+
 export function createDebounced<TArgs extends unknown[]>(
   initialFn: (...args: TArgs) => void,
   ms: number

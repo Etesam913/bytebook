@@ -50,6 +50,7 @@ func (f *fakeServer) Write(_ context.Context, doc Doc) error {
 	if len(doc.Content) > MAX_CONTENT_BYTES {
 		return ErrTooLarge
 	}
+
 	f.mu.Lock()
 	f.attempts++
 	if f.refusing {
@@ -60,28 +61,34 @@ func (f *fakeServer) Write(_ context.Context, doc Doc) error {
 		f.mu.Unlock()
 		return fmt.Errorf("network unreachable")
 	}
+
 	if f.docs[doc.Path].Rev != doc.Rev-1 {
 		f.mu.Unlock()
 		return ErrStale
 	}
+
 	f.clock = f.clock.Add(time.Second)
 	doc.UpdatedAt = f.clock
 	f.docs[doc.Path] = doc
 	f.writes++
+
 	listeners := make([]func(Doc), 0, len(f.listeners))
 	for _, listener := range f.listeners {
 		listeners = append(listeners, listener)
 	}
+
 	notify := func() {
 		for _, listener := range listeners {
 			listener(doc)
 		}
 	}
+
 	if f.holding {
 		f.held = append(f.held, notify)
 		f.mu.Unlock()
 		return nil
 	}
+
 	f.mu.Unlock()
 	notify()
 	return nil
@@ -98,6 +105,7 @@ func (f *fakeServer) release() {
 	held := f.held
 	f.holding, f.held = false, nil
 	f.mu.Unlock()
+
 	for _, notify := range held {
 		notify()
 	}
@@ -129,12 +137,16 @@ func (f *fakeServer) ChangedSince(_ context.Context, cursor time.Time, onDoc fun
 			docs = append(docs, doc)
 		}
 	}
+
 	f.mu.Unlock()
+
 	sort.Slice(docs, func(i, j int) bool { return docs[i].UpdatedAt.Before(docs[j].UpdatedAt) })
+
 	// Called without the lock held, since applying a document can write back.
 	for _, doc := range docs {
 		onDoc(doc)
 	}
+
 	return nil
 }
 
@@ -144,12 +156,15 @@ func (f *fakeServer) Listen(ctx context.Context, cursor time.Time, onChange func
 	f.nextKey++
 	f.listeners[key] = onChange
 	f.mu.Unlock()
+
 	// A real listener first delivers everything already past the cursor.
 	_ = f.ChangedSince(ctx, cursor, onChange)
 	<-ctx.Done()
+
 	f.mu.Lock()
 	delete(f.listeners, key)
 	f.mu.Unlock()
+
 	return nil
 }
 
@@ -167,6 +182,7 @@ func (f *fakeServer) liveDocs() map[string]string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	live := map[string]string{}
+
 	for _, doc := range f.docs {
 		if !doc.Deleted {
 			live[doc.Path] = doc.Content
@@ -192,10 +208,13 @@ func newDevice(t *testing.T, server *fakeServer) *device {
 	t.Helper()
 	projectPath := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(projectPath, "notes"), 0o755))
+
 	engine := NewEngine(projectPath)
+
 	engine.connect = func(context.Context, string, oauth2.TokenSource) (RemoteStore, error) {
 		return server, nil
 	}
+
 	t.Cleanup(engine.Stop)
 	return &device{t: t, engine: engine, projectPath: projectPath}
 }
@@ -220,6 +239,7 @@ func (d *device) notes() map[string]string {
 	d.t.Helper()
 	found := map[string]string{}
 	root := filepath.Join(d.projectPath, "notes")
+
 	require.NoError(d.t, filepath.WalkDir(root, func(absolute string, entry os.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || filepath.Ext(absolute) != ".md" {
 			return err
@@ -229,6 +249,7 @@ func (d *device) notes() map[string]string {
 		found[filepath.ToSlash(relative)] = string(content)
 		return err
 	}))
+
 	return found
 }
 
@@ -237,11 +258,13 @@ func (d *device) idle() bool {
 	if session == nil {
 		return true
 	}
+
 	session.timersMu.Lock()
 	pending := len(session.timers)
 	session.timersMu.Unlock()
 	session.queue.mu.Lock()
 	defer session.queue.mu.Unlock()
+
 	return pending == 0 && len(session.queue.tasks) == 0 && !session.queue.busy
 }
 
@@ -249,31 +272,39 @@ func (d *device) idle() bool {
 func settle(t *testing.T, server *fakeServer, devices ...*device) {
 	t.Helper()
 	signedIn := 0
+
 	for _, d := range devices {
 		if d.engine.currentSession() != nil {
 			signedIn++
 		}
 	}
+
 	quiet, lastWrites := 0, -1
 	deadline := time.Now().Add(10 * time.Second)
+
 	for time.Now().Before(deadline) {
 		listeners, writes := server.counts()
 		allIdle := listeners == signedIn && writes == lastWrites
+
 		for _, d := range devices {
 			allIdle = allIdle && d.idle()
 		}
+
 		lastWrites = writes
 		if allIdle {
 			quiet++
 		} else {
 			quiet = 0
 		}
+
 		// Several quiet checks in a row, so work handed between devices is not missed.
 		if quiet >= 5 {
 			return
 		}
+
 		time.Sleep(2 * time.Millisecond)
 	}
+
 	t.Fatal("devices never settled")
 }
 
@@ -282,6 +313,7 @@ func setupEngineTest(t *testing.T) {
 	trashRoot := t.TempDir()
 	t.Setenv("BYTEBOOK_TRASH_DIR", filepath.Join(trashRoot, "trash"))
 	t.Setenv("XDG_DATA_HOME", trashRoot)
+
 	debounce, retry := WRITE_DEBOUNCE, RETRY_DELAY
 	WRITE_DEBOUNCE, RETRY_DELAY = 5*time.Millisecond, 20*time.Millisecond
 	t.Cleanup(func() { WRITE_DEBOUNCE, RETRY_DELAY = debounce, retry })
@@ -293,12 +325,16 @@ func syncedPair(t *testing.T) (*fakeServer, *device, *device) {
 	setupEngineTest(t)
 	server := newFakeServer()
 	first, second := newDevice(t, server), newDevice(t, server)
+
 	first.write("folder/note.md", "original")
 	first.write("other.md", "other")
+
 	first.signIn()
 	second.signIn()
+
 	settle(t, server, first, second)
 	require.Equal(t, first.notes(), second.notes())
+
 	return server, first, second
 }
 

@@ -125,6 +125,7 @@ func (s *session) readLocal(notePath string, entry Entry) (localNote, error) {
 	if err != nil {
 		return localNote{}, err
 	}
+
 	info, err := os.Stat(absolute)
 	if errors.Is(err, fs.ErrNotExist) || (err == nil && info.IsDir()) {
 		return localNote{}, nil
@@ -132,15 +133,18 @@ func (s *session) readLocal(notePath string, entry Entry) (localNote, error) {
 	if err != nil {
 		return localNote{}, fmt.Errorf("inspecting %q: %w", notePath, err)
 	}
+
 	local := localNote{exists: true, modTime: info.ModTime().UnixNano(), size: info.Size()}
 	if synced(entry).Exists && entry.ModTime == local.modTime && entry.Size == local.size {
 		local.hash = entry.Hash
 		return local, nil
 	}
+
 	local.content, err = s.readContent(notePath)
 	if err != nil {
 		return localNote{}, err
 	}
+
 	local.hash = hashContent(local.content)
 	return local, nil
 }
@@ -151,10 +155,12 @@ func (s *session) readContent(notePath string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	content, err := notes.ReadMarkdown(absolute)
 	if err != nil {
 		return nil, fmt.Errorf("reading %q: %w", notePath, err)
 	}
+
 	return content, nil
 }
 
@@ -196,29 +202,35 @@ func (s *session) reconcileNote(notePath string, doc *Doc) {
 	if !isNote(notePath) || s.refused.Load() {
 		return
 	}
+
 	entry, _, err := s.state.Get(notePath)
 	if err != nil {
 		s.fail(notePath, err)
 		return
 	}
+
 	if doc != nil && doc.Rev <= entry.Rev {
 		// Already applied: this device's own write echoing back, or a re-read.
 		return
 	}
+
 	local, err := s.readLocal(notePath, entry)
 	if err != nil {
 		s.fail(notePath, err)
 		return
 	}
+
 	// With no pulled document, the remote is assumed unchanged since the last sync.
 	remote := Remote{Rev: entry.Rev, Hash: entry.Hash, Deleted: entry.Deleted}
 	if doc != nil {
 		remote = Remote{Rev: doc.Rev, Hash: doc.Hash, Deleted: doc.Deleted}
 	}
+
 	action := Decide(Local{Exists: local.exists, Hash: local.hash}, synced(entry), remote)
 	if action != ActionNone && action != ActionRecordOnly && !s.reconciling.Load() {
 		s.engine.setStatus(Status{State: StateSyncing})
 	}
+
 	s.apply(action, change{path: notePath, local: local, entry: entry, doc: doc})
 }
 
@@ -241,6 +253,7 @@ func (s *session) apply(action Action, c change) {
 	case ActionConflictCopy:
 		err = s.keepBoth(c)
 	}
+
 	switch {
 	case err == nil:
 		s.logAction(action, c.path)
@@ -267,14 +280,17 @@ func (s *session) catchUp(notePath string) {
 	if err == nil {
 		err = s.state.Delete(notePath)
 	}
+
 	if err != nil {
 		s.fail(notePath, err)
 		return
 	}
+
 	if found {
 		s.applyRemote(doc)
 		return
 	}
+
 	// No document at all: the note uploads again from revision 1.
 	s.syncPath(notePath)
 }
@@ -294,15 +310,18 @@ func (s *session) upload(c change) error {
 	if err != nil {
 		return err
 	}
+
 	doc := Doc{
 		Path:    c.path,
 		Content: string(content),
 		Hash:    hashContent(content),
 		Rev:     c.remoteRevision() + 1,
 	}
+
 	if err := s.remote.Write(s.ctx, doc); err != nil {
 		return err
 	}
+
 	return s.state.Put(c.path, liveEntry(doc.Hash, doc.Rev, c.local.modTime, c.local.size))
 }
 
@@ -311,17 +330,21 @@ func (s *session) download(c change) error {
 	if err != nil {
 		return err
 	}
+
 	if err := os.MkdirAll(filepath.Dir(absolute), 0o755); err != nil {
 		return fmt.Errorf("creating folder for %q: %w", c.path, err)
 	}
+
 	content := []byte(c.doc.Content)
 	if err := notes.WriteMarkdown(absolute, content); err != nil {
 		return fmt.Errorf("writing %q: %w", c.path, err)
 	}
+
 	info, err := os.Stat(absolute)
 	if err != nil {
 		return fmt.Errorf("inspecting %q: %w", c.path, err)
 	}
+
 	// The watcher reports this write next; the entry recorded here is what
 	// makes that event a no-op instead of an upload.
 	return s.state.Put(c.path, liveEntry(hashContent(content), c.doc.Rev, info.ModTime().UnixNano(), info.Size()))
@@ -333,6 +356,7 @@ func (s *session) tombstone(c change) error {
 	if err := s.remote.Write(s.ctx, doc); err != nil {
 		return err
 	}
+
 	return s.state.Put(c.path, deletedEntry(doc.Rev))
 }
 
@@ -341,9 +365,11 @@ func (s *session) tombstone(c change) error {
 func (s *session) trashLocal(c change) error {
 	s.trashMu.Lock()
 	defer s.trashMu.Unlock()
+
 	if _, err := trash.MoveNotesToTrash(s.engine.projectPath, []string{c.path}); err != nil {
 		return fmt.Errorf("moving %q to trash: %w", c.path, err)
 	}
+
 	return s.state.Put(c.path, deletedEntry(c.doc.Rev))
 }
 
@@ -352,9 +378,11 @@ func (s *session) recordOnly(c change) error {
 	if c.doc == nil {
 		return nil
 	}
+
 	if c.doc.Deleted || !c.local.exists {
 		return s.state.Put(c.path, deletedEntry(c.doc.Rev))
 	}
+
 	return s.state.Put(c.path, liveEntry(c.local.hash, c.doc.Rev, c.local.modTime, c.local.size))
 }
 
@@ -365,22 +393,28 @@ func (s *session) keepBoth(c change) error {
 	if err != nil {
 		return err
 	}
+
 	extension := path.Ext(c.path)
 	stamp := time.Now().Format("2006-01-02 150405")
 	copyPath := fmt.Sprintf("%s (conflict %s)%s", strings.TrimSuffix(c.path, extension), stamp, extension)
+
 	absolute, err := config.NotesPath(s.engine.projectPath, copyPath)
 	if err != nil {
 		return err
 	}
+
 	if absolute, err = util.CreateUniqueNameForFileIfExists(absolute); err != nil {
 		return fmt.Errorf("naming conflict copy of %q: %w", c.path, err)
 	}
+
 	if err := notes.WriteMarkdown(absolute, content); err != nil {
 		return fmt.Errorf("writing conflict copy of %q: %w", c.path, err)
 	}
+
 	if err := s.download(c); err != nil {
 		return err
 	}
+
 	// Upload the copy now instead of waiting for the watcher to report it.
 	relative, err := filepath.Rel(config.NotesDir(s.engine.projectPath), absolute)
 	if err != nil {
@@ -408,6 +442,7 @@ func (s *session) retryFailed() {
 		failed = append(failed, notePath)
 	}
 	s.outcomesMu.Unlock()
+
 	for _, notePath := range failed {
 		s.syncPath(notePath)
 	}
@@ -443,9 +478,11 @@ func (s *session) notePathsUnder(folder string) util.Set[string] {
 	for _, notePath := range s.trackedUnder(folder) {
 		notePaths.Add(notePath)
 	}
+
 	for _, notePath := range s.notesOnDisk(folder) {
 		notePaths.Add(notePath)
 	}
+
 	return notePaths
 }
 
@@ -455,6 +492,7 @@ func (s *session) trackedUnder(folder string) []string {
 	if folder != "" {
 		prefix = folder + "/"
 	}
+
 	var notePaths []string
 	err := s.state.Each(func(notePath string, _ Entry) error {
 		if strings.HasPrefix(notePath, prefix) {
@@ -462,9 +500,11 @@ func (s *session) trackedUnder(folder string) []string {
 		}
 		return nil
 	})
+
 	if err != nil {
 		log.Printf("Error listing synced notes under %q: %v", folder, err)
 	}
+
 	return notePaths
 }
 
@@ -475,6 +515,7 @@ func (s *session) notesOnDisk(folder string) []string {
 	if err != nil {
 		return nil
 	}
+
 	var notePaths []string
 	err = filepath.WalkDir(root, func(absolute string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -487,9 +528,11 @@ func (s *session) notesOnDisk(folder string) []string {
 		}
 		return nil
 	})
+
 	if err != nil {
 		log.Printf("Error listing notes under %q: %v", folder, err)
 	}
+
 	return notePaths
 }
 
@@ -502,17 +545,21 @@ func (s *session) reconcile() {
 		return
 	}
 	notePaths := s.notePathsUnder("")
+
 	// Every write to the sync state forces a flush to disk, so they are
 	// buffered here and saved once per STATE_FLUSH_INTERVAL notes.
 	s.state.StartBuffering()
+
 	started := time.Now()
 	since := "the beginning"
 	if !cursor.IsZero() {
 		since = cursor.Local().Format(time.DateTime)
 	}
+
 	log.Printf("[sync] reconcile started: %d notes to check, pulling server changes since %s", len(notePaths), since)
 	s.actionSummary()
 	s.reconciling.Store(true)
+
 	defer func() {
 		s.reconciling.Store(false)
 		if err := s.state.StopBuffering(); err != nil {
@@ -555,6 +602,7 @@ func (s *session) reconcile() {
 			}
 		}
 	}
+
 	s.engine.setStatus(progress)
 
 	// A zero cursor, on this device's first sync, pulls every document. The
@@ -572,6 +620,7 @@ func (s *session) reconcile() {
 		s.reconcileFailed(err)
 		return
 	}
+
 	s.reconcileNeedsRetry = false
 	log.Printf("[sync] pulled %d changed documents from the server, checking local notes", pulled)
 
@@ -579,6 +628,7 @@ func (s *session) reconcile() {
 	// waits here, so no two goroutines ever touch the same note.
 	work := make(chan string)
 	var workers sync.WaitGroup
+
 	for range SYNC_WORKERS {
 		workers.Add(1)
 		go func() {
@@ -589,12 +639,14 @@ func (s *session) reconcile() {
 			}
 		}()
 	}
+
 	for notePath := range notePaths {
 		if s.ctx.Err() != nil || s.refused.Load() {
 			break
 		}
 		work <- notePath
 	}
+
 	close(work)
 	workers.Wait()
 }
@@ -611,9 +663,11 @@ func (s *session) reconcileFailed(err error) {
 // advanceCursor moves the pull cursor forward to a document's server time.
 func (s *session) advanceCursor(updatedAt time.Time) {
 	cursor, err := s.state.Cursor()
+
 	if err == nil && updatedAt.After(cursor) {
 		err = s.state.SetCursor(updatedAt)
 	}
+
 	if err != nil {
 		log.Printf("Error advancing sync cursor: %v", err)
 	}

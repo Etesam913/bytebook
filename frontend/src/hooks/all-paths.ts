@@ -78,6 +78,7 @@ export function useAllPathsInvalidation() {
   useWailsEvent(FILE_CREATE, invalidate);
   useWailsEvent(FOLDER_DELETE, invalidate);
   useWailsEvent(FILE_DELETE, invalidate);
+
   useRenameEvents(({ renames, isFolder }) => {
     remapAllPathsCache({ queryClient, renames, isFolder });
     invalidate();

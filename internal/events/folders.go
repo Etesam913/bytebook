@@ -34,6 +34,7 @@ func handleFolderCreateEvent(params EventParams, data []util.FolderCreateEventDa
 			log.Println("Folder create event data missing folderPath")
 			continue
 		}
+
 		params.ImportCoordinator.EnqueueFolderImport(folder.FolderPath)
 	}
 }
@@ -64,6 +65,7 @@ func deleteFolderDocumentsFromIndex(idx bleve.Index, batch *bleve.Batch, folderP
 	searchRequest := bleve.NewSearchRequest(createFolderAndDescendantsQuery(folderPath))
 	searchRequest.Size = batchSize
 	searchRequest.SortBy([]string{"_id"})
+
 	for {
 		searchResult, err := idx.Search(searchRequest)
 		if err != nil {
@@ -72,12 +74,14 @@ func deleteFolderDocumentsFromIndex(idx bleve.Index, batch *bleve.Batch, folderP
 		if len(searchResult.Hits) == 0 {
 			return nil
 		}
+
 		for _, hit := range searchResult.Hits {
 			batch.Delete(hit.ID)
 			if err := search.FlushBatchIfFull(idx, batch, batchSize); err != nil {
 				return fmt.Errorf("flushing folder deletes: %w", err)
 			}
 		}
+
 		searchRequest.SetSearchAfter(searchResult.Hits[len(searchResult.Hits)-1].Sort)
 	}
 }
@@ -130,6 +134,7 @@ func renameFolderInIndex(params EventParams, oldFolderPath, newFolderPath string
 			log.Printf("Error deleting documents for folder %s: %v", oldFolderPath, err)
 			return
 		}
+
 		if err := search.IndexFolderTreeToBatch(params.ProjectPath, newFolderPath, idx, batch, params.effectiveBatchSize()); err != nil {
 			batch.Reset()
 			log.Printf("Error re-indexing folder %s: %v", newFolderPath, err)
@@ -144,6 +149,7 @@ func renameFolderInIndex(params EventParams, oldFolderPath, newFolderPath string
 func rewriteLinksForFolderRename(params EventParams, oldFolderPath, newFolderPath string) {
 	oldPrefix := strings.TrimSuffix(filepath.ToSlash(oldFolderPath), "/") + "/"
 	newPrefix := strings.TrimSuffix(filepath.ToSlash(newFolderPath), "/") + "/"
+
 	remap := func(target string) string {
 		if rest, found := strings.CutPrefix(target, oldPrefix); found {
 			return newPrefix + rest
@@ -153,10 +159,12 @@ func rewriteLinksForFolderRename(params EventParams, oldFolderPath, newFolderPat
 
 	// Keyed by current path; the value is the folder the note's links were written against.
 	sources := make(map[string]string)
+
 	if params.Index != nil {
 		idx := params.Index.RLock()
 		hits := FindNotesWithLinkPrefix(idx, oldPrefix, search.MAX_BULK_LOOKUP_RESULTS)
 		params.Index.RUnlock()
+
 		for _, hit := range hits {
 			hit = filepath.ToSlash(hit)
 			sources[remap(hit)], _ = util.SplitFolderAndFile(hit)
@@ -165,6 +173,7 @@ func rewriteLinksForFolderRename(params EventParams, oldFolderPath, newFolderPat
 
 	notesRoot := filepath.Join(params.ProjectPath, "notes")
 	newFolderOnDisk := filepath.Join(notesRoot, newFolderPath)
+
 	err := filepath.WalkDir(newFolderOnDisk, func(pathToFile string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			log.Printf("Error walking path %s: %v", pathToFile, err)
@@ -176,19 +185,24 @@ func rewriteLinksForFolderRename(params EventParams, oldFolderPath, newFolderPat
 			}
 			return nil
 		}
+
 		if filepath.Ext(entry.Name()) != ".md" {
 			return nil
 		}
+
 		relPath, err := filepath.Rel(notesRoot, pathToFile)
 		if err != nil {
 			log.Printf("Error resolving note path %s: %v", pathToFile, err)
 			return nil
 		}
+
 		newPath := filepath.ToSlash(relPath)
 		oldPath := oldPrefix + strings.TrimPrefix(newPath, newPrefix)
 		sources[newPath], _ = util.SplitFolderAndFile(oldPath)
+
 		return nil
 	})
+
 	if err != nil {
 		log.Printf("Error walking directory %s: %v", newFolderOnDisk, err)
 	}

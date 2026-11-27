@@ -103,6 +103,7 @@ export function createNoteComposer(
       },
     },
   });
+
   editor.registerRootListener((root) => {
     if (!root) return;
     layout = observeEditorLayout(root);
@@ -111,11 +112,13 @@ export function createNoteComposer(
       layout = undefined;
     };
   });
+
   editor.update(
     () => {
       $importNoteMarkdown(content, folder);
     },
     { tag: ['note:initial-load', SKIP_DOM_SELECTION_TAG] }
   );
+
   return [editor, createLexicalComposerContext(null, editorConfig.theme)];
 }

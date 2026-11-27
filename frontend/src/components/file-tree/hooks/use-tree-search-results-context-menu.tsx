@@ -36,6 +36,7 @@ export function useTreeSearchResultsContextMenuItems() {
         revealInFinder({ path: target })
       );
     }
+
     items.push(
       pin({
         paths: targets.map(stripTrailingSlash),
@@ -66,6 +67,7 @@ export function useTreeSearchResultsContextMenu() {
     y: number;
   }) => {
     const targets = selectedPaths.includes(path) ? selectedPaths : [path];
+
     setContextMenuData({
       isShowing: true,
       items: getItems({ path, selectedPaths }),

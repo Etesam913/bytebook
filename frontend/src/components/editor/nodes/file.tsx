@@ -14,6 +14,7 @@ import type { FileDimensions } from './types';
 import { File } from '@components/file';
 
 export type FileType = 'image' | 'video' | 'pdf' | 'unknown';
+
 const DEFAULT_DIMENSIONS = { width: 312 };
 
 export interface FilePayload {
@@ -106,6 +107,7 @@ export class FileNode extends DecoratorNode<JSX.Element> {
     key?: NodeKey | undefined;
   }) {
     super(key);
+
     this.__src = src;
     this.__alt = alt;
     if (dimensions) {

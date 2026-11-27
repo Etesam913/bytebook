@@ -30,6 +30,7 @@ func WriteJsonToPath(pathname string, data any) (err error) {
 	if err != nil {
 		return err
 	}
+
 	tmpPath := tmpFile.Name()
 
 	// Clean up the temp file on any failure after this point.
@@ -76,6 +77,7 @@ func SafeJoin(base, relPath string) (string, error) {
 	if !within {
 		return "", fmt.Errorf("path %q escapes base directory", relPath)
 	}
+
 	return joined, nil
 }
 
@@ -134,6 +136,7 @@ func DestinationCollides(oldPath, newPath string) (bool, error) {
 		}
 		return false, err
 	}
+
 	return !os.SameFile(oldInfo, newInfo), nil
 }
 
@@ -148,6 +151,7 @@ func DestinationCollides(oldPath, newPath string) (bool, error) {
 // would otherwise fail because the original path no longer exists.
 func DedupeDescendantPaths(paths []string) []string {
 	sortedPaths := append([]string(nil), paths...)
+
 	slices.SortFunc(sortedPaths, func(a, b string) int {
 		aDepth := strings.Count(strings.TrimSuffix(a, "/"), "/")
 		bDepth := strings.Count(strings.TrimSuffix(b, "/"), "/")
@@ -158,9 +162,11 @@ func DedupeDescendantPaths(paths []string) []string {
 	})
 
 	normalized := make([]string, 0, len(sortedPaths))
+
 	for _, path := range sortedPaths {
 		candidatePath := strings.TrimSuffix(path, "/")
 		shouldSkip := false
+
 		for _, keptPath := range normalized {
 			parentPath := strings.TrimSuffix(keptPath, "/")
 			if candidatePath == parentPath || strings.HasPrefix(candidatePath, parentPath+"/") {
@@ -168,9 +174,11 @@ func DedupeDescendantPaths(paths []string) []string {
 				break
 			}
 		}
+
 		if shouldSkip {
 			continue
 		}
+
 		normalized = append(normalized, path)
 	}
 
@@ -217,11 +225,14 @@ func CleanFileName(name string) string {
 
 	// 6) Truncate to 255 bytes without cutting UTF-8 codepoints
 	const maxFilenameBytes = 255
+
 	if len(name) > maxFilenameBytes {
 		cutoff := maxFilenameBytes
+
 		for cutoff > 0 && !utf8.ValidString(name[:cutoff]) {
 			cutoff--
 		}
+
 		name = name[:cutoff]
 	}
 

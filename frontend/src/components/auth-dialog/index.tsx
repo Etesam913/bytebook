@@ -111,6 +111,7 @@ export function AuthDialogChildren({
         <ForgotPassword email={email} />
       )}
       <DialogErrorText errorText={errorText} />
+
       <MotionButton
         {...getDefaultButtonVariants({
           disabled: isPending,

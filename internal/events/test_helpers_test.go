@@ -20,9 +20,11 @@ func createTestIndex(t *testing.T) bleve.Index {
 	tmpDir := t.TempDir()
 	index, err := search.OpenOrCreateIndex(tmpDir)
 	require.NoError(t, err)
+
 	t.Cleanup(func() {
 		index.Close()
 	})
+
 	return index
 }
 
@@ -36,10 +38,12 @@ func createTestParams(t *testing.T) EventParams {
 
 	watcher, err := fsnotify.NewWatcher()
 	require.NoError(t, err)
+
 	t.Cleanup(func() { watcher.Close() })
 
 	registry := notes.NewDirectoryWatchRegistry()
 	coordinator := ingest.NewBulkImportCoordinator(projectPath, holder, watcher, registry)
+
 	t.Cleanup(coordinator.Shutdown)
 
 	return EventParams{
@@ -56,6 +60,7 @@ func createTestParams(t *testing.T) EventParams {
 func rawIndex(params EventParams) bleve.Index {
 	idx := params.Index.RLock()
 	params.Index.RUnlock()
+
 	return idx
 }
 
@@ -70,6 +75,7 @@ func setupNotesDir(t *testing.T, projectPath string) string {
 	notesDir := filepath.Join(projectPath, "notes")
 	err := os.MkdirAll(notesDir, 0755)
 	require.NoError(t, err)
+
 	return notesDir
 }
 

@@ -51,9 +51,11 @@ func (h *IndexHolder) Swap(fn func(old bleve.Index) (bleve.Index, error)) error 
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	newIdx, err := fn(h.idx)
+
 	if newIdx != nil {
 		h.idx = newIdx
 	}
+
 	return err
 }
 
@@ -61,8 +63,10 @@ func (h *IndexHolder) Swap(fn func(old bleve.Index) (bleve.Index, error)) error 
 func (h *IndexHolder) Close() error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+
 	if h.idx == nil {
 		return nil
 	}
+
 	return h.idx.Close()
 }

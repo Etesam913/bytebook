@@ -85,6 +85,7 @@ export function NotesEditor({
   const isSwitching = openNote?.filePath.fullPath !== filePath.fullPath;
   const shouldLoad = isSwitching && canReadFile;
   const query = useNoteMarkdownQuery(filePath, shouldLoad);
+
   const [toolbarElement, setToolbarElement] = useState<HTMLDivElement | null>(
     null
   );
@@ -142,6 +143,7 @@ function LoadedNotesEditor({
 }) {
   const projectSettings = useProjectSettingsQuery().data;
   const setNoteContainerRef = useSetAtom(noteContainerRefAtom);
+
   // UTF-8 uses at least one byte per UTF-16 code unit. Skip encoding notes already over the limit.
   const isLargeNote =
     markdown.length >= LARGE_NOTE_THRESHOLD_BYTES ||
@@ -159,10 +161,12 @@ function LoadedNotesEditor({
       initialFrontmatter: frontMatter,
     };
   });
+
   const setPreviousMarkdown = useSetAtom(previousMarkdownAtom);
   useEffect(() => {
     setPreviousMarkdown({ markdown });
   }, [markdown, setPreviousMarkdown]);
+
   const noteContainerRef = useRef<HTMLDivElement | null>(null);
   const [editorAnchorElem, setEditorAnchorElem] = useState<HTMLElement | null>(
     null
@@ -184,6 +188,7 @@ function LoadedNotesEditor({
     setNoteContainerRef(noteContainerRef);
     return () => setNoteContainerRef(null);
   }, [setNoteContainerRef]);
+
   useNoteIntersectionObserver(noteContainerRef);
 
   return (

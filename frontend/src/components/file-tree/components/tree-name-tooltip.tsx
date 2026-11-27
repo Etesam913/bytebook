@@ -48,6 +48,7 @@ export function TreeNameTooltip({ model }: { model: FileTree }) {
     // Keyboard-focused row, so keyboard users can read truncated names too.
     let focusRow: HTMLElement | null = null;
     let observedRoot: ShadowRoot | null = null;
+
     const observer = new MutationObserver(() => sync());
     function sync() {
       // Pierre attaches the shadow root in a later layout effect, so resolve
@@ -79,6 +80,7 @@ export function TreeNameTooltip({ model }: { model: FileTree }) {
       if (!next) setIsOpen(false);
       setDismissedPath((prev) => (next?.path === prev ? prev : null));
     }
+
     // pointerover is retargeted between shadow-DOM rows. pointermove keeps
     // exposing the current row through composedPath(), including after mount.
     const onPointer = (event: PointerEvent) => {
@@ -91,6 +93,7 @@ export function TreeNameTooltip({ model }: { model: FileTree }) {
       }
       sync();
     };
+
     const onFocus = (event: FocusEvent) => {
       const next = event.type === 'focusin' ? findRow(event) : null;
       focusRow = next?.matches(':focus-visible') ? next : null;
@@ -98,11 +101,13 @@ export function TreeNameTooltip({ model }: { model: FileTree }) {
       if (focusRow) pointerRow = null;
       sync();
     };
+
     function findRow(event: Event) {
       const host = model.getFileTreeContainer();
       const path = event.composedPath();
       return host && path.includes(host) ? (path.find(isRow) ?? null) : null;
     }
+
     document.addEventListener('pointermove', onPointer, {
       signal,
       capture: true,
@@ -113,6 +118,7 @@ export function TreeNameTooltip({ model }: { model: FileTree }) {
     });
     document.addEventListener('focusin', onFocus, { signal, capture: true });
     document.addEventListener('focusout', onFocus, { signal, capture: true });
+
     return () => {
       controller.abort();
       observer.disconnect();
@@ -132,6 +138,7 @@ export function TreeNameTooltip({ model }: { model: FileTree }) {
     document.addEventListener('contextmenu', dismiss, options);
     document.addEventListener('keydown', onKeyDown, options);
     window.addEventListener('blur', dismiss, options);
+
     return () => controller.abort();
   }, []);
 

@@ -64,6 +64,7 @@ export function SavePlugin({
               ...existingFrontmatter,
             };
           }
+
           const notesTags = queryClient.getQueryData(
             tagQueries.forNotes([filePath.fullPath]).queryKey
           );
@@ -95,6 +96,7 @@ export function SavePlugin({
               DEFAULT_SONNER_OPTIONS
             );
           });
+
           store.set(previousMarkdownAtom, {
             markdown: markdownWithFrontmatter,
             savedHash,

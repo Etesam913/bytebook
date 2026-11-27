@@ -22,6 +22,7 @@ export function PinnedAccordion() {
   } = useProjectSettingsQuery();
   const { data: allPaths } = useAllPaths();
   const folderPaths = new Set(allPaths?.filter((path) => path.endsWith('/')));
+
   const pinnedItems = [...pinnedNotes].reduce<FileOrFolderPath[]>(
     (acc, path) => {
       // Settings omit the folder marker, so resolve folders from the tree snapshot.
@@ -48,6 +49,7 @@ export function PinnedAccordion() {
     },
     []
   );
+
   const setContextMenuData = useSetAtom(contextMenuDataAtom);
   const { pin } = useContextMenuItems();
 

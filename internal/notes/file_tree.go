@@ -36,15 +36,18 @@ func GetAllPaths(projectPath string) ([]string, error) {
 			}
 			return nil
 		}
+
 		if p == notesRoot {
 			return nil
 		}
+
 		if len(d.Name()) > 0 && d.Name()[0] == '.' {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
 		}
+
 		rel, relErr := filepath.Rel(notesRoot, p)
 		if relErr != nil {
 			return relErr
@@ -56,6 +59,7 @@ func GetAllPaths(projectPath string) ([]string, error) {
 		paths = append(paths, rel)
 		return nil
 	})
+
 	if err != nil {
 		return nil, err
 	}

@@ -56,6 +56,7 @@ func (f *FolderService) RenameFolder(oldFolderName string, newFolderName string)
 			Message: fmt.Sprintf("Invalid folder name: %s", oldFolderName),
 		}
 	}
+
 	pathToNewFolder, err := config.NotesPath(f.ProjectPath, newFolderName)
 	if err != nil {
 		return config.BackendResponseWithoutData{
@@ -71,6 +72,7 @@ func (f *FolderService) RenameFolder(oldFolderName string, newFolderName string)
 			Message: fmt.Sprintf("Source folder does not exist: %s", oldFolderName),
 		}
 	}
+
 	if collides {
 		return config.BackendResponseWithoutData{
 			Success: false,

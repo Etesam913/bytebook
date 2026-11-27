@@ -39,6 +39,7 @@ export function SavedSearchAccordionButton({
       itemType: 'saved-search',
       itemName: savedSearch.name,
     });
+
     setContextMenuData({
       x,
       y,

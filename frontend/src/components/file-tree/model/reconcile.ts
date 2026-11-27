@@ -26,6 +26,7 @@ export function reconcileTreePaths(
   const removedWithChildren = currentModelPaths.filter(
     (path) => !next.has(path) && model.getItem(path) !== null
   );
+
   // A recursive folder remove takes its children with it, so drop child
   // paths whose ancestor folder is also being removed.
   const removedFolders = removedWithChildren.filter((path) =>
@@ -37,6 +38,7 @@ export function reconcileTreePaths(
         (folder) => folder !== path && path.startsWith(folder)
       )
   );
+
   if (added.length === 0 && removed.length === 0) {
     setSortedTreePaths(model, preparedNext.paths);
     return;

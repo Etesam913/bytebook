@@ -33,6 +33,7 @@ export function $importNoteMarkdown(markdown: string, folder: string) {
     if (line) paragraph.append($createTextNode(line));
     return paragraph;
   });
+
   const root = $getRoot();
   root.splice(0, root.getChildrenSize(), paragraphs);
   if ($getSelection()) root.selectStart();

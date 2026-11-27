@@ -50,6 +50,7 @@ func (s *SettingsService) UpdateProjectSettings(
 			Message: "Failed to write project settings",
 		}
 	}
+
 	return config.BackendResponseWithData[config.ProjectSettingsJson]{
 		Success: true,
 		Data:    newProjectSettings,

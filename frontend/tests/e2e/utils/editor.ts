@@ -37,6 +37,7 @@ export async function mockNote(context: BrowserContext, markdown: string) {
     { file: SERVICE_FILES.NOTE_SERVICE, method: 'DoesNoteExist' },
     true
   );
+
   await mockNoteMarkdown(context, markdown);
 }
 
@@ -49,6 +50,7 @@ export async function reopenSavedNote(
   const markers = Array.isArray(expectedContent)
     ? expectedContent
     : [expectedContent];
+
   const [, , markdown] = await lastCallMatching(page, markers);
   if (typeof markdown !== 'string') throw new Error('Missing saved markdown');
   await mockBinding(
@@ -59,6 +61,7 @@ export async function reopenSavedNote(
     },
     { success: true, message: '', data: markdown }
   );
+
   await page.reload();
   await expect(getEditor(page)).toBeVisible();
   return markdown;
@@ -66,6 +69,7 @@ export async function reopenSavedNote(
 
 async function lastCallMatching(page: Page, markers: string[]) {
   let call: unknown[] = [];
+
   await expect(async () => {
     call = (await getMockBindingCalls(page, SAVE_NOTE_BINDING)).at(-1) ?? [];
     const [, , markdown] = call;

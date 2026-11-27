@@ -29,6 +29,7 @@ func (s *SyncService) SetAuthSession(uid, idToken string, expiresAtMs int64) con
 // Returns once pending uploads have finished or timed out.
 func (s *SyncService) ClearAuthSession() config.BackendResponseWithoutData {
 	s.Engine.Stop()
+
 	return config.BackendResponseWithoutData{Success: true}
 }
 

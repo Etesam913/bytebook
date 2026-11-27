@@ -11,9 +11,11 @@ function decodeText(text: string): string {
         apos: "'",
       };
       if (!code.startsWith('#')) return named[code.toLowerCase()] ?? entity;
+
       const value = code.toLowerCase().startsWith('#x')
         ? Number.parseInt(code.slice(2), 16)
         : Number.parseInt(code.slice(1), 10);
+
       return value > 0 && value <= 0x10ffff
         ? String.fromCodePoint(value)
         : entity;

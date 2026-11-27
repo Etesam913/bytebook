@@ -298,11 +298,13 @@ func TestFullTextSearchPages(t *testing.T) {
 	assert.True(t, partial.Data.HasMore)
 	assert.Equal(t, uint64(5), partial.Data.Total)
 	require.True(t, full.Success)
+
 	types := make([]string, 0, 5)
 	for _, result := range full.Data.Results {
 		types = append(types, result.Type)
 	}
 	assert.ElementsMatch(t, []string{"note", "note", "note", "folder", "folder"}, types)
+
 	assert.False(t, full.Data.HasMore)
 	assert.True(t, empty.Success)
 	assert.Empty(t, empty.Data.Results)
@@ -317,11 +319,13 @@ func TestFullTextSearchSyntax(t *testing.T) {
 	writeTestNote(t, project, "work/alpha.md", "---\ntags:\n  - work\n---\n# Alpha\ncache invalidation\n[target](redis.md)")
 	writeTestNote(t, project, "personal/other.md", "# Other\nunrelated content")
 	indexTestNotes(t, project, idx, "work/redis.md", "work/alpha.md", "personal/other.md")
+
 	batch := idx.NewBatch()
 	require.NoError(t, search.AddFolderToBatch(batch, "Projects/Redis"))
 	require.NoError(t, search.AddFolderToBatch(batch, "Unrelated"))
 	require.NoError(t, idx.Batch(batch))
 	service := SearchService{ProjectPath: project, Index: search.NewIndexHolder(idx)}
+
 	assertNames := func(t *testing.T, query string, expected []string) {
 		t.Helper()
 		page := service.FullTextSearch(query, 100, false)

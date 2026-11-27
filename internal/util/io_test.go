@@ -146,6 +146,7 @@ func TestIsDirectory(t *testing.T) {
 	t.Run("returns false for missing paths", func(t *testing.T) {
 		tempDir := t.TempDir()
 		missingPath := filepath.Join(tempDir, "missing")
+
 		assert.False(t, IsDirectory(missingPath))
 	})
 }

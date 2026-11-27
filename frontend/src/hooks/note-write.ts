@@ -24,6 +24,7 @@ export function useNoteWriteEvent({
 }) {
   const store = useStore();
   const revision = useRef(0);
+
   useEffect(
     () => () => {
       revision.current++;
@@ -62,6 +63,7 @@ export function useNoteWriteEvent({
         },
         { tag: 'note:write-from-external' }
       );
+
       store.set(previousMarkdownAtom, { markdown });
       setFrontmatter(frontMatter);
     } catch (error) {

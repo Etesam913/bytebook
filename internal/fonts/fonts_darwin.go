@@ -25,11 +25,14 @@ import (
 
 func systemFamilies() ([]string, error) {
 	families := C.CTFontManagerCopyAvailableFontFamilyNames()
+
 	if families == 0 {
 		return nil, fmt.Errorf("CoreText returned no font collection")
 	}
+
 	defer C.CFRelease(C.CFTypeRef(families))
 	result := make([]string, 0, int(C.CFArrayGetCount(families)))
+
 	for i := C.CFIndex(0); i < C.CFArrayGetCount(families); i++ {
 		name := C.familyName(families, i)
 		if name == nil {
@@ -38,5 +41,6 @@ func systemFamilies() ([]string, error) {
 		result = append(result, C.GoString(name))
 		C.free(unsafe.Pointer(name))
 	}
+
 	return result, nil
 }

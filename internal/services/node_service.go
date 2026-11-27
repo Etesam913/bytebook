@@ -26,10 +26,12 @@ func addFilePathsToProject(projectPath string, filePaths []string, folderPath st
 	for _, file := range filePaths {
 		cleanedFileName := util.CleanFileName(filepath.Base(file))
 		fileInProjectPath := filepath.Join(destination, cleanedFileName)
+
 		info, err := os.Stat(file)
 		if err != nil {
 			return newFilePaths, err
 		}
+
 		if info.IsDir() {
 			importedPath, err := notes.CopyDroppedFolder(file, fileInProjectPath, projectPath)
 			if err != nil {
@@ -38,10 +40,12 @@ func addFilePathsToProject(projectPath string, filePaths []string, folderPath st
 			newFilePaths = append(newFilePaths, filepath.Join("notes", folderPath, filepath.Base(importedPath)))
 			continue
 		}
+
 		fileInProjectPath, err = util.CreateUniqueNameForFileIfExists(fileInProjectPath)
 		if err != nil {
 			return newFilePaths, err
 		}
+
 		_, newFileName := filepath.Split(fileInProjectPath)
 
 		// This is the path url that the frontend will access
@@ -50,6 +54,7 @@ func addFilePathsToProject(projectPath string, filePaths []string, folderPath st
 		if err := util.CopyFile(file, fileInProjectPath); err != nil {
 			return newFilePaths, err
 		}
+
 		newFilePaths = append(newFilePaths, fileServerPath)
 	}
 

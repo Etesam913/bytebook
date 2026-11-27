@@ -35,6 +35,7 @@ export function TagAccordionButton({
       itemType: 'tag',
       itemName: sidebarTagName,
     });
+
     setContextMenuData({
       x,
       y,
@@ -54,6 +55,7 @@ export function TagAccordionButton({
             const tagsToDelete = Array.from(newSelectionRange).map((tag) =>
               getTagNameFromSelectionRange(tag)
             );
+
             setDialogData({
               isOpen: true,
               isPending: false,

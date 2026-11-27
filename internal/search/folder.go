@@ -24,6 +24,7 @@ func createFolderDocumentMapping() *mapping.DocumentMapping {
 
 	documentMapping.AddFieldMappingsAt(FieldType, bleve.NewKeywordFieldMapping())
 	addNameFields(documentMapping)
+
 	return documentMapping
 }
 
@@ -34,15 +35,19 @@ func AddFolderToBatch(batch *bleve.Batch, folderPath string) error {
 	if normalized == "." {
 		return nil
 	}
+
 	if filepath.IsAbs(normalized) {
 		return fmt.Errorf("folder path must be relative: %q", folderPath)
 	}
+
 	for _, part := range strings.Split(normalized, "/") {
 		if strings.HasPrefix(part, ".") {
 			return nil
 		}
 	}
+
 	parent, name := filepath.Split(normalized)
+
 	return batch.Index(normalized+"/", folderBleveDocument{
 		Type: FOLDER_TYPE, Folder: strings.TrimSuffix(parent, "/"), FileName: name,
 	})
@@ -56,17 +61,21 @@ func IndexDiscoveredFolders(projectPath string, directories []string, index blev
 
 func indexDiscoveredFolders(projectPath string, directories []string, index bleve.Index, batchSize int) error {
 	batch := index.NewBatch()
+
 	for _, directory := range directories {
 		relative, err := filepath.Rel(filepath.Join(projectPath, "notes"), directory)
 		if err != nil {
 			return fmt.Errorf("relative folder path: %w", err)
 		}
+
 		if err := AddFolderToBatch(batch, relative); err != nil {
 			return err
 		}
+
 		if err := FlushBatchIfFull(index, batch, batchSize); err != nil {
 			return err
 		}
 	}
+
 	return flushBatch(index, batch)
 }

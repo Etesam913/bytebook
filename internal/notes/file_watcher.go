@@ -70,6 +70,7 @@ func addPendingWatcherEvent(events *[]pendingPath, paths *util.Set[string], even
 	if (*paths).Has(event.path) {
 		return
 	}
+
 	(*paths).Add(event.path)
 	*events = append(*events, event)
 }
@@ -355,11 +356,13 @@ func (fw *FileWatcher) processEvent(event fsnotify.Event) {
 		fw.handleSettingsUpdate()
 		return
 	}
+
 	if isDir {
 		fw.handleFolderEvents(event)
 	} else {
 		fw.handleFileEvents(event)
 	}
+
 	fw.handleDebounceReset()
 }
 
@@ -368,8 +371,10 @@ func (fw *FileWatcher) resolveFileQueue(paths exactPathCache) {
 	fw.resolveFileReplacements(paths)
 	queue := fw.files
 	fw.files = pendingQueue{}
+
 	matches := fw.matchRenameIdentities(queue.renames, queue.creates, paths)
 	consumed := make(map[int]bool)
+
 	for i, pending := range queue.renames {
 		matchedIndex, paired := matches[i]
 		if !paired {
@@ -378,22 +383,27 @@ func (fw *FileWatcher) resolveFileQueue(paths exactPathCache) {
 			fw.knownWatchedDirectories.forgetFile(pending.path)
 			continue
 		}
+
 		matched := queue.creates[matchedIndex]
 		consumed[matchedIndex] = true
 		fw.knownWatchedDirectories.forgetFile(pending.path)
 		fw.renameFileState(pending.path, matched.path)
+
 		oldPath, newPath := fw.pathFromNotes(pending.path), fw.pathFromNotes(matched.path)
 		if oldPath == newPath {
 			fw.emitFileWriteEvent(matched.path)
 			continue
 		}
+
 		fw.hasFileChanged(matched.path)
 		fw.batch.fileRenames = append(fw.batch.fileRenames, util.FileRenameEventData{OldFilePath: oldPath, NewFilePath: newPath})
 	}
+
 	for i, pending := range queue.creates {
 		if consumed[i] || !paths.exists(pending.path) {
 			continue
 		}
+
 		previous := fw.knownWatchedDirectories.fileInfo(pending.path)
 		current, err := os.Lstat(pending.path)
 		if previous != nil && err == nil && current.Mode().IsRegular() && !os.SameFile(previous, current) {
@@ -401,9 +411,11 @@ func (fw *FileWatcher) resolveFileQueue(paths exactPathCache) {
 			fw.emitFileWriteEvent(pending.path)
 			continue
 		}
+
 		fw.hasFileChanged(pending.path)
 		fw.batch.fileCreates = append(fw.batch.fileCreates, util.FileCreateEventData{FilePath: fw.pathFromNotes(pending.path)})
 	}
+
 	for _, pending := range queue.creates {
 		fw.knownWatchedDirectories.recordPath(pending.path)
 	}
@@ -415,6 +427,7 @@ func (fw *FileWatcher) resolveFolderQueue(paths exactPathCache) {
 	fw.folders = pendingQueue{}
 	matches := fw.matchRenameIdentities(queue.renames, queue.creates, paths)
 	consumed := make(map[int]bool)
+
 	for i, pending := range queue.renames {
 		matchedIndex, paired := matches[i]
 		fw.removeFolderTreeWatches(pending.path)
@@ -422,19 +435,23 @@ func (fw *FileWatcher) resolveFolderQueue(paths exactPathCache) {
 			fw.batch.folderDeletes = append(fw.batch.folderDeletes, util.FolderDeleteEventData{FolderPath: fw.pathFromNotes(pending.path)})
 			continue
 		}
+
 		matched := queue.creates[matchedIndex]
 		consumed[matchedIndex] = true
 		fw.addFolderTreeToWatcher(matched.path)
+
 		oldPath, newPath := fw.pathFromNotes(pending.path), fw.pathFromNotes(matched.path)
 		if oldPath != newPath {
 			fw.batch.folderRenames = append(fw.batch.folderRenames, util.FolderRenameEventData{OldFolderPath: oldPath, NewFolderPath: newPath})
 		}
 	}
+
 	for i, pending := range queue.creates {
 		if !consumed[i] && paths.exists(pending.path) {
 			fw.batch.folderCreates = append(fw.batch.folderCreates, util.FolderCreateEventData{FolderPath: fw.pathFromNotes(pending.path)})
 		}
 	}
+
 	for _, pending := range queue.creates {
 		fw.knownWatchedDirectories.recordPath(pending.path)
 	}
@@ -447,9 +464,11 @@ func (fw *FileWatcher) emitDebouncedEvents() {
 	paths := make(exactPathCache)
 	fw.resolveFileQueue(paths)   // File queue, including replacements.
 	fw.resolveFolderQueue(paths) // Folder queue and subtree watch updates.
+
 	for _, event := range fw.batch.events() {
 		fw.app.Event.EmitEvent(event)
 	}
+
 	fw.batch = watcherBatch{}
 }
 

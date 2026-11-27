@@ -63,6 +63,7 @@ func uniqueTrashName(trashDir, src string) (string, error) {
 		if suffix > 0 {
 			candidate = fmt.Sprintf("%d_%s", suffix, name)
 		}
+
 		path := filepath.Join(trashDir, candidate)
 		if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
 			return path, nil
@@ -97,6 +98,7 @@ func MoveNotesToTrash(projectPath string, folderAndNotes []string) ([]TrashResto
 			failedNames = append(failedNames, fileName)
 			continue
 		}
+
 		if !fileInfo.IsDir() {
 			sidecarPath := sidecar.PathFor(fullPath)
 			if sidecarExists, err := util.FileOrFolderExists(sidecarPath); err != nil {
@@ -123,6 +125,7 @@ func MoveNotesToTrash(projectPath string, folderAndNotes []string) ([]TrashResto
 			failedNames = append(failedNames, fileName)
 			continue
 		}
+
 		restoreInfo.RelatedItems = relatedItems
 		restoreItems = append(restoreItems, restoreInfo)
 	}
@@ -144,6 +147,7 @@ func restoreFromTrash(trashedPath, originalPath string) error {
 	if !exists {
 		return apperr.Userf("trashed item no longer exists")
 	}
+
 	destinationExists, err := util.FileOrFolderExists(originalPath)
 	if err != nil {
 		return fmt.Errorf("could not check restore destination: %w", err)
@@ -151,11 +155,13 @@ func restoreFromTrash(trashedPath, originalPath string) error {
 	if destinationExists {
 		return apperr.Userf("an item already exists at the restore destination")
 	}
+
 	if err := os.MkdirAll(filepath.Dir(originalPath), 0755); err != nil {
 		return fmt.Errorf("could not create restore directory: %w", err)
 	}
 	if err := os.Rename(trashedPath, originalPath); err != nil {
 		return fmt.Errorf("could not restore item from trash: %w", err)
 	}
+
 	return removeTrashInfo(trashedPath)
 }

@@ -22,6 +22,7 @@ export async function setupWailsEvents(context: BrowserContext): Promise<void> {
       object: number;
       method: number;
     };
+
     if (body.object === 6 && body.method === 18) {
       await route.fulfill({ json: 'test' });
     } else {
@@ -51,6 +52,7 @@ export async function emitWailsEvent<E extends WailsEvents.WailsEventName>(
       if (!globalWindow._wails?.dispatchWailsEvent) {
         throw new Error('Wails event dispatch is unavailable');
       }
+
       globalWindow._wails.dispatchWailsEvent({ name: eventName, data, sender });
     },
     { eventName, data, sender }

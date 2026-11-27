@@ -125,6 +125,7 @@ export function RouteDebugView() {
     }
     updateConstraints();
     window.addEventListener('resize', updateConstraints);
+
     return () => window.removeEventListener('resize', updateConstraints);
   }, [isCollapsed]);
 

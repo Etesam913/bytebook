@@ -16,6 +16,7 @@ export function SettingsButton({
 }) {
   const openSettings = useOpenSettingsDialog();
   const isFullscreen = useAtomValue(isFullscreenAtom);
+
   const button = (
     <Button
       onPress={openSettings}
@@ -28,6 +29,7 @@ export function SettingsButton({
       {endIndicator}
     </Button>
   );
+
   return tooltip ? (
     <Tooltip content={tooltip} placement="right">
       {button}

@@ -5,6 +5,7 @@ import {
   KEY_ARROW_UP_COMMAND,
   LexicalEditor,
 } from 'lexical';
+
 export function getCodemirrorKeymap({
   isExpanded,
   lexicalEditor,
@@ -31,6 +32,7 @@ export function getCodemirrorKeymap({
               bubbles: true,
               cancelable: true,
             });
+
             lexicalEditor.update(() => {
               lexicalEditor.dispatchCommand(KEY_ARROW_UP_COMMAND, arrowUpEvent);
             });
@@ -55,6 +57,7 @@ export function getCodemirrorKeymap({
               bubbles: true,
               cancelable: true,
             });
+
             lexicalEditor.update(() => {
               lexicalEditor.dispatchCommand(
                 KEY_ARROW_DOWN_COMMAND,

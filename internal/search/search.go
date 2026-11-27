@@ -43,17 +43,21 @@ func HighlightSearchResults(idx bleve.Index, q query.Query, page *bleve.SearchRe
 	request.Size = count
 	request.Highlight = bleve.NewHighlightWithStyle("html")
 	request.Highlight.Fields = HIGHLIGHT_FIELDS
+
 	highlights, err := idx.Search(request)
 	if err != nil {
 		return fmt.Errorf("highlight search results: %w", err)
 	}
 	fragments := make(map[string]blevesearch.FieldFragmentMap, count)
+
 	for _, hit := range highlights.Hits {
 		fragments[hit.ID] = hit.Fragments
 	}
+
 	for _, hit := range page.Hits[:count] {
 		hit.Fragments = fragments[hit.ID]
 	}
+
 	return nil
 }
 
@@ -118,6 +122,7 @@ func extractTags(hit *blevesearch.DocumentMatch) []string {
 			tags = []string{t}
 		}
 	}
+
 	return tags
 }
 
@@ -164,6 +169,7 @@ func buildSearchResult(hit *blevesearch.DocumentMatch) (SearchResult, bool) {
 	}
 	folder, folderOK := hit.Fields[FieldFolder].(string)
 	name, nameOK := hit.Fields[FieldFileName].(string)
+
 	if !folderOK || !nameOK {
 		return SearchResult{}, false
 	}
@@ -172,6 +178,7 @@ func buildSearchResult(hit *blevesearch.DocumentMatch) (SearchResult, bool) {
 	if docType == FOLDER_TYPE {
 		return result, true
 	}
+
 	// Attachments store no last_updated, so it reads as "".
 	result.LastUpdated = stringField(hit, FieldLastUpdated)
 	result.Created = stringField(hit, FieldCreatedDate)
@@ -187,11 +194,13 @@ func ProcessDocumentSearchResults(searchResult *bleve.SearchResult) []SearchResu
 	if searchResult == nil {
 		return results
 	}
+
 	for _, hit := range searchResult.Hits {
 		if result, ok := buildSearchResult(hit); ok {
 			results = append(results, result)
 		}
 	}
+
 	return results
 }
 

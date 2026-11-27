@@ -41,9 +41,11 @@ async function publishImportedNotes(page: Page, names: string[]) {
     EVENTS.FILE_CREATE,
     paths.map((filePath) => ({ filePath }))
   );
+
   const folder = page
     .getByTestId('file-sidebar')
     .getByRole('treeitem', { name: 'Economics Notes', exact: true });
+
   await expect(folder).toHaveAttribute('aria-expanded', 'false');
   await folder.click();
 }
@@ -88,16 +90,19 @@ test('creates a folder beside the selected note and opens it', async ({
   await sidebar
     .getByRole('button', { name: 'New Folder', exact: true })
     .click();
+
   const input = page.getByRole('textbox', {
     name: 'Rename Untitled',
     exact: true,
   });
   await input.fill('My Todos');
+
   // The watcher may fire as soon as the mutation completes.
   await updateMockBindingResponse(page, BINDINGS.ALL_PATHS, {
     ...MOCK_ALL_PATHS_RESPONSE,
     data: [...MOCK_ALL_PATHS_RESPONSE.data, 'Economics Notes/My Todos/'],
   });
+
   await input.press('Enter');
 
   await expect
@@ -108,9 +113,11 @@ test('creates a folder beside the selected note and opens it', async ({
     page.getByRole('heading', { name: 'My Todos', exact: true })
   ).toBeVisible();
   await expect(page.getByText('This folder is empty')).toBeVisible();
+
   await emitWailsEvent(page, EVENTS.FOLDER_CREATE, [
     { folderPath: 'Economics Notes/My Todos' },
   ]);
+
   await expect(
     sidebar.getByRole('treeitem', { name: 'My Todos', exact: true })
   ).toBeVisible();
@@ -136,21 +143,25 @@ test('renames a folder and reopens its notes at the new path', async ({
       path.replace('Economics Notes', 'Course Notes')
     ),
   });
+
   const menu = await openContextMenu(
     page
       .getByTestId('file-sidebar')
       .getByRole('treeitem', { name: 'Economics Notes', exact: true })
   );
   await menu.getByRole('menuitem', { name: 'Rename', exact: true }).click();
+
   const input = page.getByRole('textbox', {
     name: 'Rename Economics Notes',
     exact: true,
   });
   await input.fill('Course Notes');
   await input.press('Enter');
+
   await expect
     .poll(() => getMockBindingCalls(page, rename))
     .toEqual([['Economics Notes', 'Course Notes']]);
+
   await emitWailsEvent(page, EVENTS.FOLDER_RENAME, [
     {
       oldFolderPath: 'Economics Notes',
@@ -162,6 +173,7 @@ test('renames a folder and reopens its notes at the new path', async ({
     .getByTestId('file-sidebar')
     .getByRole('treeitem', { name: 'Course Notes', exact: true });
   await expect(renamed).toHaveAttribute('aria-expanded', 'true');
+
   await page
     .getByTestId('file-sidebar')
     .getByRole('treeitem', { name: 'Inflation.md', exact: true })
@@ -183,6 +195,7 @@ test('edits tags on same-named notes across folders', async ({
     file: SERVICE_FILES.TAGS_SERVICE,
     method: 'SetTagsOnNotes',
   } as const;
+
   await mockNote(context, SAMPLE_NOTE_MARKDOWN);
   await mockBinding(context, BINDINGS.ALL_PATHS, {
     ...MOCK_ALL_PATHS_RESPONSE,
@@ -194,10 +207,12 @@ test('edits tags on same-named notes across folders', async ({
     data: { [paths[0]]: [], [paths[1]]: [] },
   });
   await mockBinding(context, setTags, MOCK_SUCCESS_RESPONSE);
+
   await page.goto('/');
   const sidebar = page.getByTestId('file-sidebar');
   await sidebar.getByRole('treeitem', { name: 'First', exact: true }).click();
   await sidebar.getByRole('treeitem', { name: 'Second', exact: true }).click();
+
   const notes = sidebar.getByRole('treeitem', {
     name: 'shared.md',
     exact: true,
@@ -219,11 +234,13 @@ test('edits tags on same-named notes across folders', async ({
   ).toBeVisible();
 
   await dialog.getByRole('option', { name: /dev tag/ }).click();
+
   await updateMockBindingResponse(page, getTags, {
     success: true,
     message: '',
     data: { [paths[0]]: ['dev'], [paths[1]]: ['dev'] },
   });
+
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect
@@ -232,6 +249,7 @@ test('edits tags on same-named notes across folders', async ({
   await expect
     .poll(() => getMockBindingCalls(page, setTags))
     .toEqual([[paths, ['dev'], []]]);
+
   await expect(dialog).not.toBeVisible();
 });
 
@@ -265,6 +283,7 @@ test('moves a folder to trash via context menu', async ({ page, context }) => {
   const contextMenu = await openContextMenu(economicsItem);
   await expect(contextMenu).toBeVisible();
   await contextMenu.getByText('Move to Trash').click();
+
   await expect
     .poll(() =>
       getMockBindingCalls(page, {
@@ -313,15 +332,19 @@ test('imports a batch of picked notes and opens an imported note', async ({
   await expect(
     page.getByRole('heading', { name: 'Economics Notes', exact: true })
   ).toBeVisible();
+
   await openAttachmentPicker(page);
   await expect(page.locator('[data-sonner-toast]')).toContainText(
     'Upload complete'
   );
+
   await publishImportedNotes(page, ['upload-first.md', 'upload-second.md']);
+
   const sidebar = page.getByTestId('file-sidebar');
   await expect(
     sidebar.getByRole('treeitem', { name: 'upload-first.md', exact: true })
   ).toBeVisible();
+
   await sidebar
     .getByRole('treeitem', { name: 'upload-second.md', exact: true })
     .press('Enter');
@@ -358,6 +381,7 @@ test('recovers from a failed dropped-file import and opens the retried note', as
   await expect(
     page.getByText(/Upload stopped.*Could not copy file/)
   ).toBeVisible();
+
   await expect(
     page.getByRole('treeitem', { name: 'upload-retry.md', exact: true })
   ).toHaveCount(0);
@@ -367,9 +391,11 @@ test('recovers from a failed dropped-file import and opens the retried note', as
     message: '',
     data: ['notes/Economics Notes/upload-retry.md'],
   });
+
   await emitWailsEvent(page, EVENTS.FOLDER_CONTENT_DROP, drop);
   await expect(page.getByText(/Upload complete/)).toBeVisible();
   await publishImportedNotes(page, ['upload-retry.md']);
+
   await page
     .getByTestId('file-sidebar')
     .getByRole('treeitem', { name: 'upload-retry.md', exact: true })
@@ -400,6 +426,7 @@ test('recovers from a failed move and moves the open note after retrying', async
   await mockNote(context, '# Research in progress');
   await page.goto('/notes/Source/Inflation.md');
   await expect(getEditor(page)).toContainText('Research in progress');
+
   const sidebar = page.getByTestId('file-sidebar');
   const note = sidebar.getByRole('treeitem', {
     name: 'Inflation.md',
@@ -412,16 +439,19 @@ test('recovers from a failed move and moves the open note after retrying', async
   await expect
     .poll(() => getMockBindingCalls(page, move))
     .toEqual([[['Source/Inflation.md'], 'Target']]);
+
   await expect(note).toBeVisible();
   await expect(page).toHaveURL('/notes/Source/Inflation.md');
   await expect(getEditor(page)).toContainText('Research in progress');
 
   await updateMockBindingResponse(page, move, MOCK_SUCCESS_RESPONSE);
+
   await note.dragTo(target);
   await expect
     .poll(async () => (await getMockBindingCalls(page, move)).length)
     .toBe(2);
   await expect(page).toHaveURL('/notes/Source/Inflation.md');
+
   await simulateWatcherChange(
     page,
     ['Source/', 'Target/', 'Target/Inflation.md'],
@@ -439,10 +469,12 @@ async function countFoldOverlays(page: Page) {
   await page.evaluate(() => {
     const root = document.documentElement;
     root.dataset.foldOverlays = '0';
+
     const shadowRoot = document.querySelector(
       '#file-tree file-tree-container'
     )?.shadowRoot;
     if (!shadowRoot) throw new Error('file tree shadow root not found');
+
     new MutationObserver((records) => {
       const added = records
         .flatMap((record) => [...record.addedNodes])
@@ -465,6 +497,7 @@ test('animates a folder opening and closing, then removes the overlay', async ({
     .getByTestId('file-sidebar')
     .getByRole('treeitem', { name: 'Economics Notes', exact: true });
   await expect(folder).toHaveAttribute('aria-expanded', 'false');
+
   await countFoldOverlays(page);
   const overlay = page.locator('[data-file-tree-fold-overlay]');
 
@@ -498,6 +531,7 @@ test('animates a folder that a drag rests on until the tree opens it', async ({
     name: 'Economics Notes',
     exact: true,
   });
+
   await expect(target).toHaveAttribute('aria-expanded', 'false');
   await countFoldOverlays(page);
 
@@ -506,9 +540,11 @@ test('animates a folder that a drag rests on until the tree opens it', async ({
   // The first move starts the drag; the second delivers dragover to the row.
   await target.hover();
   await target.hover();
+
   // The tree opens a hovered folder on a timer, not on any input event.
   await expect(target).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-fold-overlays', '1');
+
   await page.mouse.up();
   await expect(page.locator('[data-file-tree-fold-overlay]')).toHaveCount(0);
 });
@@ -524,6 +560,7 @@ test('toggles folders without the fold animation under reduced motion', async ({
     exact: true,
   });
   await expect(folder).toHaveAttribute('aria-expanded', 'false');
+
   await countFoldOverlays(page);
 
   await folder.click();

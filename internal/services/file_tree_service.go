@@ -48,12 +48,14 @@ func (f *FileTreeService) MoveItemsToFolder(itemPaths []string, newFolder string
 	normalizedItemPaths := util.DedupeDescendantPaths(itemPaths)
 
 	failedItemNames := []string{}
+
 	for _, pathToItem := range normalizedItemPaths {
 		fullPathToItem, err := config.NotesPath(f.ProjectPath, pathToItem)
 		if err != nil {
 			failedItemNames = append(failedItemNames, pathToItem)
 			continue
 		}
+
 		fullPathWithNewFolder, err := config.NotesPath(f.ProjectPath, filepath.Join(newFolder, filepath.Base(pathToItem)))
 		if err != nil {
 			failedItemNames = append(failedItemNames, pathToItem)
@@ -73,6 +75,7 @@ func (f *FileTreeService) MoveItemsToFolder(itemPaths []string, newFolder string
 		if len(failedItemNames) > 3 {
 			failedNames += ", etc..."
 		}
+
 		return config.BackendResponseWithoutData{
 			Success: false,
 			Message: fmt.Sprintf("Failed to move %s into %s", failedNames, newFolder),

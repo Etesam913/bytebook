@@ -44,16 +44,20 @@ func moveToTrash(src, homeDir string) (string, error) {
 		}
 		trashDir = filepath.Join(homeDir, ".Trash")
 	}
+
 	if err := os.MkdirAll(trashDir, 0755); err != nil {
 		return "", fmt.Errorf("could not create macOS trash directory: %w", err)
 	}
+
 	dest, err := uniqueTrashName(trashDir, src)
 	if err != nil {
 		return "", err
 	}
+
 	if err := os.Rename(src, dest); err != nil {
 		return "", fmt.Errorf("could not move file to macOS trash fallback: %w", err)
 	}
+
 	return dest, nil
 }
 
@@ -70,6 +74,7 @@ func RestoreNotesFromTrash(projectPath string, restoreItems []TrashRestoreInfo) 
 		if err := restoreFromTrash(restoreItem.TrashedPath, restoreItem.OriginalPath); err != nil {
 			return err
 		}
+
 		for _, relatedItem := range restoreItem.RelatedItems {
 			if err := validatePathInsideNotes(notesPath, relatedItem.OriginalPath); err != nil {
 				return err
@@ -88,8 +93,10 @@ func validatePathInsideNotes(notesPath, path string) error {
 	if err != nil {
 		return fmt.Errorf("could not validate restore path: %w", err)
 	}
+
 	if _, err := util.SafeJoin(notesPath, relativePath); err != nil {
 		return fmt.Errorf("restore path must stay inside the notes directory: %w", err)
 	}
+
 	return nil
 }

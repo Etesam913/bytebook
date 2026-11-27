@@ -30,6 +30,7 @@ export function LinkedMentions({ filePath }: { filePath: FilePath }) {
           Failed to load linked mentions
         </p>
       )}
+
       {isLoading ? (
         <div
           role="status"

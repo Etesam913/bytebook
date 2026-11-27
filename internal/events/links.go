@@ -33,12 +33,15 @@ func rewriteNoteLinks(projectPath string, sources map[string]string, remap func(
 			markdown, changed := notes.RewriteLinks(
 				string(content), filepath.ToSlash(oldFolder), filepath.ToSlash(newFolder), remap,
 			)
+
 			if !changed {
 				return nil
 			}
+
 			if err := os.WriteFile(absPath, []byte(markdown), 0644); err != nil {
 				log.Printf("Error writing note %s after link rewrite: %v", notePath, err)
 			}
+
 			return nil
 		})
 	}
@@ -53,15 +56,18 @@ func rewriteNoteLinks(projectPath string, sources map[string]string, remap func(
 // It must run before the index is updated, while hits still carry the old paths.
 func rewriteLinksForFileRenames(params EventParams, data []util.FileRenameEventData) {
 	renamed := make(map[string]string, len(data))
+
 	for _, item := range data {
 		oldPath, newPath := filepath.ToSlash(item.OldFilePath), filepath.ToSlash(item.NewFilePath)
 		if oldPath != newPath {
 			renamed[oldPath] = newPath
 		}
 	}
+
 	if len(renamed) == 0 {
 		return
 	}
+
 	remap := func(target string) string {
 		if newPath, ok := renamed[target]; ok {
 			return newPath
@@ -71,16 +77,20 @@ func rewriteLinksForFileRenames(params EventParams, data []util.FileRenameEventD
 
 	// Keyed by current path so a moved note that links to a moved note is rewritten once.
 	sources := make(map[string]string)
+
 	if params.Index != nil {
 		idx := params.Index.RLock()
+
 		for oldPath := range renamed {
 			for _, hit := range FindNotesWithLink(idx, oldPath, search.MAX_BULK_LOOKUP_RESULTS) {
 				hit = filepath.ToSlash(hit)
 				sources[remap(hit)], _ = util.SplitFolderAndFile(hit)
 			}
 		}
+
 		params.Index.RUnlock()
 	}
+
 	for oldPath, newPath := range renamed {
 		if filepath.Ext(newPath) == ".md" {
 			sources[newPath], _ = util.SplitFolderAndFile(oldPath)
@@ -95,6 +105,7 @@ func rewriteLinksForFileRenames(params EventParams, data []util.FileRenameEventD
 func FindNotesWithLink(index bleve.Index, targetPath string, pageSize int) []string {
 	termQuery := bleve.NewTermQuery(targetPath)
 	termQuery.SetField(search.FieldLinks)
+
 	return findNotesByLinkQuery(index, termQuery, pageSize)
 }
 
@@ -104,6 +115,7 @@ func FindNotesWithLink(index bleve.Index, targetPath string, pageSize int) []str
 func FindNotesWithLinkPrefix(index bleve.Index, targetPrefix string, pageSize int) []string {
 	prefixQuery := bleve.NewPrefixQuery(targetPrefix)
 	prefixQuery.SetField(search.FieldLinks)
+
 	return findNotesByLinkQuery(index, prefixQuery, pageSize)
 }
 
@@ -113,11 +125,13 @@ func findNotesByLinkQuery(index bleve.Index, linkQuery query.Query, pageSize int
 	}
 
 	searchRequest := bleve.NewSearchRequest(linkQuery)
+
 	if pageSize > 0 {
 		searchRequest.Size = pageSize
 	} else {
 		searchRequest.Size = search.MAX_BULK_LOOKUP_RESULTS
 	}
+
 	searchRequest.Fields = []string{}
 
 	result, err := index.Search(searchRequest)
@@ -127,8 +141,10 @@ func findNotesByLinkQuery(index bleve.Index, linkQuery query.Query, pageSize int
 	}
 
 	paths := make([]string, 0, len(result.Hits))
+
 	for _, hit := range result.Hits {
 		paths = append(paths, hit.ID)
 	}
+
 	return paths
 }

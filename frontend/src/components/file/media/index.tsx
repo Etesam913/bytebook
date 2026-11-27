@@ -82,10 +82,12 @@ export function MediaContainer({
   const widthMotionValue = useMotionValue<number>(
     dimensionsWrittenToNode.width
   );
+
   // Menu actions and undo update the node without going through the resize handle.
   useEffect(() => {
     widthMotionValue.set(dimensionsWrittenToNode.width);
   }, [dimensionsWrittenToNode.width, widthMotionValue]);
+
   const { moveProps } = useMediaResizeMove({
     elementRef: mediaRef,
     handleRef: resizeHandleRef,
@@ -226,6 +228,7 @@ function useMediaContextMenu({
   const setContextMenuData = useSetAtom(contextMenuDataAtom);
   const { revealInFinder } = useContextMenuItems();
   const isALocalFile = src.startsWith('/notes/');
+
   function getContextMenuTargetKeys() {
     return editor.getEditorState().read(() => {
       const selectedMediaKeys =

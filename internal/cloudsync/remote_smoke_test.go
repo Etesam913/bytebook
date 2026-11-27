@@ -25,14 +25,18 @@ func TestFirestoreSmoke(t *testing.T) {
 	if database := os.Getenv("BYTEBOOK_SYNC_DATABASE"); database != "" {
 		DATABASE_ID = database
 	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	tokenSource := oauth2.StaticTokenSource(&oauth2.Token{AccessToken: idToken})
+
 	store, err := NewFirestoreStore(ctx, uid, tokenSource)
 	require.NoError(t, err)
 	defer store.Close()
+
 	// A unique path per run, so a document left by a failed run cannot interfere.
 	doc := Doc{Path: fmt.Sprintf("smoke/%d.md", time.Now().UnixNano()), Content: "# Smoke", Hash: "a", Rev: 1}
+
 	t.Cleanup(func() {
 		_, err := store.(*firestoreStore).files.Doc(DocID(doc.Path)).Delete(context.Background())
 		assert.NoError(t, err)
@@ -93,6 +97,7 @@ func TestFirestoreSmoke(t *testing.T) {
 		defer stopListening()
 		received := make(chan Doc, 1)
 		listenErr := make(chan error, 1)
+
 		go func() {
 			listenErr <- store.Listen(listenCtx, cursor, func(changed Doc) {
 				if changed.Path == doc.Path {
@@ -100,6 +105,7 @@ func TestFirestoreSmoke(t *testing.T) {
 				}
 			})
 		}()
+
 		tombstone := Doc{Path: doc.Path, Rev: 2, Deleted: true}
 
 		require.NoError(t, store.Write(ctx, tombstone))
@@ -111,8 +117,10 @@ func TestFirestoreSmoke(t *testing.T) {
 		case <-ctx.Done():
 			t.Fatal("listener never saw the write")
 		}
+
 		stopListening()
 		assert.NoError(t, <-listenErr)
+
 		after, err := pull(ctx, store, cursor)
 		require.NoError(t, err)
 		require.NotNil(t, findDoc(after, doc.Path))

@@ -33,6 +33,7 @@ func TestWatcherRenameIdentity(t *testing.T) {
 		for _, name := range []string{"dest/b.png", "copy.md", "dest/a.md"} {
 			fw.processEvent(fsnotify.Event{Name: filepath.Join(root, name), Op: fsnotify.Create})
 		}
+
 		fw.resolveFileQueue(make(exactPathCache))
 
 		assert.ElementsMatch(t, []util.FileRenameEventData{
@@ -42,6 +43,7 @@ func TestWatcherRenameIdentity(t *testing.T) {
 		assert.Empty(t, fw.batch.fileDeletes)
 		assert.Equal(t, []util.FileCreateEventData{{FilePath: "copy.md"}}, fw.batch.fileCreates)
 	})
+
 	t.Run("does not pair a move out with an unrelated create", func(t *testing.T) {
 		project, _, root, _, _ := setupProjectFolders(t)
 		oldPath := filepath.Join(root, "old.md")
@@ -91,6 +93,7 @@ collect:
 			t.Fatal("timed out waiting for filesystem rename events")
 		}
 	}
+
 	fw.resolveFileQueue(make(exactPathCache))
 
 	assert.ElementsMatch(t, []util.FileRenameEventData{
@@ -113,6 +116,7 @@ func TestWatcherAmbiguousIdentity(t *testing.T) {
 	for _, name := range []string{"first.md", "second.md"} {
 		fw.processEvent(fsnotify.Event{Name: filepath.Join(root, name), Op: fsnotify.Create})
 	}
+
 	fw.resolveFileQueue(make(exactPathCache))
 
 	assert.Empty(t, fw.batch.fileRenames)
@@ -133,9 +137,11 @@ func TestWatcherFolderBatchIdentity(t *testing.T) {
 		fw.processEvent(fsnotify.Event{Name: filepath.Join(root, name), Op: fsnotify.Rename})
 		fw.processEvent(fsnotify.Event{Name: filepath.Join(root, name), Op: fsnotify.Rename})
 	}
+
 	for _, name := range []string{"b-new", "a-new"} {
 		fw.processEvent(fsnotify.Event{Name: filepath.Join(root, name), Op: fsnotify.Create})
 	}
+
 	fw.resolveFolderQueue(make(exactPathCache))
 
 	assert.ElementsMatch(t, []util.FolderRenameEventData{
@@ -160,6 +166,7 @@ func TestWatcherCreateThenCaseOnlyRename(t *testing.T) {
 	require.NoError(t, os.Rename(oldPath, newPath))
 	fw.processEvent(fsnotify.Event{Name: oldPath, Op: fsnotify.Rename})
 	fw.processEvent(fsnotify.Event{Name: newPath, Op: fsnotify.Create})
+
 	fw.resolveFileQueue(make(exactPathCache))
 
 	assert.Equal(t, []util.FileRenameEventData{{OldFilePath: "note.md", NewFilePath: "Note.md"}}, fw.batch.fileRenames)
@@ -176,6 +183,7 @@ func TestWatcherCreateQueueResetsBetweenFlushes(t *testing.T) {
 	fw.processEvent(fsnotify.Event{Name: first, Op: fsnotify.Create})
 	fw.processEvent(fsnotify.Event{Name: first, Op: fsnotify.Create})
 	assert.Len(t, fw.files.creates, 1)
+
 	fw.resolveFileQueue(make(exactPathCache))
 	assert.Equal(t, []util.FileCreateEventData{{FilePath: "first.png"}}, fw.batch.fileCreates)
 

@@ -59,6 +59,7 @@ export function SidebarAccordionPanel({
   if (!layout) {
     throw new Error('SidebarAccordionPanel must be inside FileSidebar');
   }
+
   const { containerRef, flexWeightMVs, storedWeightsRef, reorderOptions } =
     layout;
   const [openState, setOpenState] = useAtom(fileSidebarOpenStateAtom);

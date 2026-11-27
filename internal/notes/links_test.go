@@ -95,6 +95,7 @@ func TestRewriteLinks(t *testing.T) {
 			}
 			return target
 		}
+
 		markdown, changed := RewriteLinks("[b](../ideas/b.md) [d](../ideas/d.md)", "projects", "projects", remap)
 		assert.True(t, changed)
 		assert.Equal(t, "[b](../ideas/c.md) [d](../ideas/d.md)", markdown)

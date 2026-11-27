@@ -32,6 +32,7 @@ func TestHandleFolderCreateEvent(t *testing.T) {
 			doc, err := rawIndex(params).Document(filepath.Join("folder1", "one.md"))
 			return err == nil && doc != nil
 		}, 5*time.Second, 20*time.Millisecond)
+
 		require.Eventually(t, func() bool {
 			doc, err := rawIndex(params).Document(filepath.Join("folder2", "two.md"))
 			return err == nil && doc != nil
@@ -75,6 +76,7 @@ func TestDeleteFolderDocumentsFromIndex(t *testing.T) {
 			assert.NoError(t, err)
 			assert.Nil(t, doc, gone)
 		}
+
 		doc, err := idx.Document(filepath.Join("folder-other", "three.md"))
 		assert.NoError(t, err)
 		assert.NotNil(t, doc)
@@ -108,6 +110,7 @@ func TestDeleteFolderDocumentsFromIndex(t *testing.T) {
 		for i := range noteCount {
 			createNoteInFolder(t, params.ProjectPath, "big", fmt.Sprintf("note-%d.md", i), "# note")
 		}
+
 		require.NoError(t, search.IndexFolderTree(params.ProjectPath, "", rawIndex(params)))
 		idx := rawIndex(params)
 		countBefore, err := idx.DocCount()
@@ -192,6 +195,7 @@ func TestRewriteLinksForFolderRename(t *testing.T) {
 			{FilePath: "ideas-old/o.md"},
 			{FilePath: "projects/a.md"},
 		})
+
 		require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(notesDir, newFolder)), 0755))
 		require.NoError(t, os.Rename(filepath.Join(notesDir, "ideas"), filepath.Join(notesDir, newFolder)))
 
@@ -257,6 +261,7 @@ func TestFolderRenamePreservesIndexedTags(t *testing.T) {
 			require.NoError(t, os.WriteFile(filepath.Join(params.ProjectPath, "notes", folder, "photo.png"), []byte("image"), 0644))
 			require.NoError(t, sidecar.WriteTags(params.ProjectPath, folder, "photo.png", []string{"sidecar-tag"}))
 		}
+
 		require.NoError(t, search.IndexFolderTree(params.ProjectPath, "", idx))
 		tags, err := search.GetTags(idx)
 		require.NoError(t, err)
@@ -264,11 +269,13 @@ func TestFolderRenamePreservesIndexedTags(t *testing.T) {
 
 		require.NoError(t, os.Rename(filepath.Join(params.ProjectPath, "notes", oldFolder), filepath.Join(params.ProjectPath, "notes", newFolder)))
 		handleFolderRenameEvent(params, []util.FolderRenameEventData{{OldFolderPath: oldFolder, NewFolderPath: newFolder}})
+
 		for _, subfolder := range []string{"", "child"} {
 			oldDoc, err := rawIndex(params).Document(filepath.Join(oldFolder, subfolder) + "/")
 			require.NoError(t, err)
 			assert.Nil(t, oldDoc)
 		}
+
 		newDoc, err := rawIndex(params).Document(newFolder + "/")
 		require.NoError(t, err)
 		assert.NotNil(t, newDoc)
@@ -290,6 +297,7 @@ func TestFolderRenamePreservesIndexedTags(t *testing.T) {
 					assert.Equal(t, expectedTag, result.Hits[0].Fields[search.FieldTags])
 				}
 			}
+
 			tags, err := sidecar.ReadTags(params.ProjectPath, filepath.Join(newFolder, subfolder), "photo.png")
 			require.NoError(t, err)
 			assert.Equal(t, []string{"sidecar-tag"}, tags)

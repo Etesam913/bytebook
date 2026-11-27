@@ -42,6 +42,7 @@ export function $canUnmerge(): boolean {
   if (!$getTableCellNodeFromLexicalNode(selection.anchor.getNode())) {
     return false;
   }
+
   const [cell] = $getNodeTriplet(selection.anchor);
   return cell.__colSpan > 1 || cell.__rowSpan > 1;
 }

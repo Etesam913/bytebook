@@ -91,60 +91,70 @@ func TestNormalizeNotesRelativeDirectoryPath(t *testing.T) {
 		assert.True(t, ok)
 		assert.Empty(t, path)
 	})
+
 	t.Run("Dot represents the notes root", func(t *testing.T) {
 		path, ok := normalizeNotesRelativeDirectoryPath(".")
 
 		assert.True(t, ok)
 		assert.Empty(t, path)
 	})
+
 	t.Run("Path cleaned to dot represents the notes root", func(t *testing.T) {
 		path, ok := normalizeNotesRelativeDirectoryPath("a/..")
 
 		assert.True(t, ok)
 		assert.Empty(t, path)
 	})
+
 	t.Run("Cleans redundant separators and dot segments", func(t *testing.T) {
 		path, ok := normalizeNotesRelativeDirectoryPath("./a//b/./")
 
 		assert.True(t, ok)
 		assert.Equal(t, filepath.Join("a", "b"), path)
 	})
+
 	t.Run("Allows dots inside visible directory names", func(t *testing.T) {
 		path, ok := normalizeNotesRelativeDirectoryPath("a.b/c.d")
 
 		assert.True(t, ok)
 		assert.Equal(t, filepath.Join("a.b", "c.d"), path)
 	})
+
 	t.Run("Rejects absolute paths", func(t *testing.T) {
 		path, ok := normalizeNotesRelativeDirectoryPath(filepath.Join(t.TempDir(), "a"))
 
 		assert.False(t, ok)
 		assert.Empty(t, path)
 	})
+
 	t.Run("Rejects the parent directory", func(t *testing.T) {
 		path, ok := normalizeNotesRelativeDirectoryPath("..")
 
 		assert.False(t, ok)
 		assert.Empty(t, path)
 	})
+
 	t.Run("Rejects traversal outside the notes root", func(t *testing.T) {
 		path, ok := normalizeNotesRelativeDirectoryPath("a/../../b")
 
 		assert.False(t, ok)
 		assert.Empty(t, path)
 	})
+
 	t.Run("Rejects a hidden final directory", func(t *testing.T) {
 		path, ok := normalizeNotesRelativeDirectoryPath("a/.hidden")
 
 		assert.False(t, ok)
 		assert.Empty(t, path)
 	})
+
 	t.Run("Rejects a hidden first directory", func(t *testing.T) {
 		path, ok := normalizeNotesRelativeDirectoryPath(".hidden/b")
 
 		assert.False(t, ok)
 		assert.Empty(t, path)
 	})
+
 	t.Run("Rejects a hidden intermediate directory", func(t *testing.T) {
 		path, ok := normalizeNotesRelativeDirectoryPath("a/.hidden/b")
 
@@ -158,16 +168,20 @@ func TestPathCovers(t *testing.T) {
 		assert.True(t, pathCovers("", "a/b"))
 		assert.True(t, pathCovers("", ""))
 	})
+
 	t.Run("A path covers itself", func(t *testing.T) {
 		assert.True(t, pathCovers("a", "a"))
 	})
+
 	t.Run("A parent covers nested descendants", func(t *testing.T) {
 		assert.True(t, pathCovers("a", filepath.Join("a", "b", "c")))
 	})
+
 	t.Run("A shared prefix does not cover a sibling", func(t *testing.T) {
 		assert.False(t, pathCovers("a", "ab"))
 		assert.False(t, pathCovers("a", filepath.Join("ab", "c")))
 	})
+
 	t.Run("A child does not cover its parent or root", func(t *testing.T) {
 		assert.False(t, pathCovers(filepath.Join("a", "b"), "a"))
 		assert.False(t, pathCovers("a", ""))
@@ -197,6 +211,7 @@ func TestBulkImportCoordinatorDeduplication(t *testing.T) {
 		require.Len(t, coordinator.jobs, 1)
 		assert.Equal(t, importRequest{relativeFolderPath: "a", settleDelay: bulkImportSettleDelay}, <-coordinator.jobs)
 	})
+
 	t.Run("A broader parent supersedes queued descendants but preserves siblings", func(t *testing.T) {
 		coordinator := newQueuedImportCoordinator()
 		coordinator.EnqueueFolderImport("a/b")
@@ -214,6 +229,7 @@ func TestBulkImportCoordinatorDeduplication(t *testing.T) {
 		assert.Equal(t, util.Set[string]{"a": {}, "ab": {}}, coordinator.inFlight)
 		assert.Empty(t, coordinator.pending)
 	})
+
 	t.Run("Coalesces duplicates and descendants of an in-flight parent", func(t *testing.T) {
 		coordinator := newQueuedImportCoordinator()
 		coordinator.EnqueueFolderImport("a")
@@ -227,6 +243,7 @@ func TestBulkImportCoordinatorDeduplication(t *testing.T) {
 		assert.Equal(t, util.Set[string]{"ab": {}}, coordinator.pending)
 		assert.Len(t, coordinator.jobs, 1)
 	})
+
 	t.Run("Queues a broader parent while a child is in flight", func(t *testing.T) {
 		coordinator := newQueuedImportCoordinator()
 		coordinator.EnqueueFolderImport("a/b")
@@ -238,6 +255,7 @@ func TestBulkImportCoordinatorDeduplication(t *testing.T) {
 		assert.Equal(t, util.Set[string]{"a": {}}, coordinator.pending)
 		assert.Len(t, coordinator.jobs, 1)
 	})
+
 	t.Run("An initial scan supersedes pending subtrees and covers further requests", func(t *testing.T) {
 		coordinator := newQueuedImportCoordinator()
 		coordinator.EnqueueFolderImport("a")
@@ -253,6 +271,7 @@ func TestBulkImportCoordinatorDeduplication(t *testing.T) {
 		assert.Equal(t, importRequest{}, request)
 		assert.True(t, coordinator.startRequest(request.relativeFolderPath))
 	})
+
 	t.Run("An in-flight initial scan covers all subtrees", func(t *testing.T) {
 		coordinator := newQueuedImportCoordinator()
 		coordinator.EnqueueInitialScan()
@@ -264,6 +283,7 @@ func TestBulkImportCoordinatorDeduplication(t *testing.T) {
 		assert.Empty(t, coordinator.pending)
 		assert.Empty(t, coordinator.jobs)
 	})
+
 	t.Run("A finished subtree can be queued again", func(t *testing.T) {
 		coordinator := newQueuedImportCoordinator()
 		coordinator.EnqueueFolderImport("a")
@@ -276,6 +296,7 @@ func TestBulkImportCoordinatorDeduplication(t *testing.T) {
 		assert.Equal(t, util.Set[string]{"a": {}}, coordinator.pending)
 		assert.Len(t, coordinator.jobs, 1)
 	})
+
 	t.Run("Hidden subtree requests never enter the queue", func(t *testing.T) {
 		coordinator := newQueuedImportCoordinator()
 
@@ -292,6 +313,7 @@ func TestFolderIndexLifecycle(t *testing.T) {
 	for _, path := range []string{"Parent/Empty", "Other", ".hidden/Empty"} {
 		require.NoError(t, os.MkdirAll(filepath.Join(root, path), 0755))
 	}
+
 	index, err := search.OpenOrCreateIndex(project)
 	require.NoError(t, err)
 	defer index.Close()
@@ -300,6 +322,7 @@ func TestFolderIndexLifecycle(t *testing.T) {
 	defer watcher.Close()
 	coordinator := NewBulkImportCoordinator(project, search.NewIndexHolder(index), watcher, notes.NewDirectoryWatchRegistry())
 	defer coordinator.Shutdown()
+
 	batch := index.NewBatch()
 	require.NoError(t, search.AddFolderToBatch(batch, "Missing"))
 	require.NoError(t, index.Batch(batch))
@@ -312,17 +335,20 @@ func TestFolderIndexLifecycle(t *testing.T) {
 	doc, err = index.Document("Missing/")
 	require.NoError(t, err)
 	assert.NotNil(t, doc, "partial imports must not prune other folders")
+
 	coordinator.processRequest("")
 	for _, id := range []string{"Parent/", "Parent/Empty/", "Other/"} {
 		doc, err := index.Document(id)
 		require.NoError(t, err)
 		assert.NotNil(t, doc)
 	}
+
 	for _, id := range []string{"Missing/", ".hidden/", ".hidden/Empty/", "./"} {
 		doc, err := index.Document(id)
 		require.NoError(t, err)
 		assert.Nil(t, doc)
 	}
+
 	// A directory created after discovery must survive reconciliation.
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "Later"), 0755))
 	batch = index.NewBatch()
@@ -332,8 +358,10 @@ func TestFolderIndexLifecycle(t *testing.T) {
 	doc, err = index.Document("Later/")
 	require.NoError(t, err)
 	assert.NotNil(t, doc)
+
 	// Failed discovery must not prune the index.
 	require.NoError(t, os.Rename(root, root+"-unavailable"))
+
 	coordinator.processRequest("")
 	doc, err = index.Document("Parent/Empty/")
 	require.NoError(t, err)
@@ -355,14 +383,18 @@ func TestStartupCatchUpReconcilesFiles(t *testing.T) {
 		write("asset.png", "old")
 		write("deleted.png", "attachment")
 		require.NoError(t, sidecar.WriteTags(project, "", "asset.png", []string{"oldtag"}))
+
 		index, err := search.OpenOrCreateIndex(project)
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, index.Close()) })
+
 		watcher, err := fsnotify.NewWatcher()
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, watcher.Close()) })
+
 		coordinator := NewBulkImportCoordinator(project, search.NewIndexHolder(index), watcher, notes.NewDirectoryWatchRegistry())
 		t.Cleanup(coordinator.Shutdown)
+
 		coordinator.processRequest("")
 
 		// Simulate changes made while the app was closed, without watcher event handlers.
@@ -404,16 +436,19 @@ func TestStartupCatchUpReconcilesFiles(t *testing.T) {
 			require.NoError(t, err)
 			assert.Nil(t, doc, id)
 		}
+
 		for _, id := range []string{"note.md", "asset.png", "nested/moved.md", "added.md"} {
 			doc, err := index.Document(id)
 			require.NoError(t, err)
 			assert.NotNil(t, doc, id)
 		}
+
 		for _, term := range []string{"obsoleteword", "oldtag"} {
 			result, err := index.Search(bleve.NewSearchRequest(bleve.NewMatchQuery(term)))
 			require.NoError(t, err)
 			assert.Zero(t, result.Total, term)
 		}
+
 		query := bleve.NewTermQuery("newtag")
 		query.SetField(search.FieldTags)
 		request := bleve.NewSearchRequest(query)
@@ -426,6 +461,7 @@ func TestStartupCatchUpReconcilesFiles(t *testing.T) {
 				assert.Equal(t, float64(len("larger attachment")), hit.Fields[search.FieldSize])
 			}
 		}
+
 		result, err = index.Search(bleve.NewSearchRequest(bleve.NewMatchQuery("currentword")))
 		require.NoError(t, err)
 		require.Len(t, result.Hits, 1)

@@ -11,6 +11,7 @@ function importedLinkUrl(markdown: string, noteFolder: string) {
     if (!$isElementNode(paragraph)) return;
     url = paragraph.getChildren().find($isLinkNode)?.getURL();
   });
+
   return url;
 }
 

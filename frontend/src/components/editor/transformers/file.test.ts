@@ -25,6 +25,7 @@ function importParagraphChildren(markdown: string, noteFolder = '') {
       throw error;
     },
   });
+
   editor.update(
     () => {
       $convertFromMarkdownString(
@@ -36,6 +37,7 @@ function importParagraphChildren(markdown: string, noteFolder = '') {
     },
     { discrete: true }
   );
+
   let children: ImportedChild[] = [];
   editor.read(() => {
     const paragraph = $getRoot().getFirstChild();
@@ -54,6 +56,7 @@ function importParagraphChildren(markdown: string, noteFolder = '') {
       return { type: 'text', text: node.getTextContent() };
     });
   });
+
   return children;
 }
 

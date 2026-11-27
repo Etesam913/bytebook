@@ -101,6 +101,7 @@ export function disableBackspaceNavigation() {
     while (activeElement?.shadowRoot?.activeElement) {
       activeElement = activeElement.shadowRoot.activeElement;
     }
+
     const isEditableElement =
       activeElement &&
       (activeElement.tagName === 'INPUT' ||

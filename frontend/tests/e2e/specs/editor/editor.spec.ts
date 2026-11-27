@@ -38,22 +38,27 @@ test('authors a formatted note with a linked note and reopens its saved content'
   await editor.click();
   await page.keyboard.type('/heading 1');
   await page.getByRole('option', { name: 'Heading 1', exact: true }).click();
+
   await page.keyboard.type('Project plan');
   await page.keyboard.press('Enter');
   await page.keyboard.type('Implementation notes');
   await editor.press('Enter');
   await page.keyboard.type('@inflation');
   await page.getByRole('option').filter({ hasText: 'Inflation.md' }).click();
+
   await expect(
     editor.getByRole('link', { name: 'Inflation.md' })
   ).toBeVisible();
+
   await editor
     .getByText('Implementation notes', { exact: true })
     .click({ clickCount: 3 });
+
   await page
     .getByTestId('floating-toolbar')
     .getByRole('button', { name: 'Bold (⌘B)', exact: true })
     .click();
+
   await expect(editor.locator('strong')).toContainText('Implementation notes');
 
   const markdown = await reopenSavedNote(page, [

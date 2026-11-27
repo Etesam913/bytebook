@@ -109,31 +109,37 @@ func (e *Engine) ListenToEvents(app *application.App) {
 			e.NoteChanged(item.FilePath)
 		}
 	})
+
 	listen(app, util.EventFileDelete, func(items []util.FileDeleteEventData) {
 		for _, item := range items {
 			e.NoteChanged(item.FilePath)
 		}
 	})
+
 	listen(app, util.EventFileWrite, func(items []util.FileWriteEventData) {
 		for _, item := range items {
 			e.NoteWritten(item.FilePath)
 		}
 	})
+
 	listen(app, util.EventFileRename, func(items []util.FileRenameEventData) {
 		for _, item := range items {
 			e.NoteRenamed(item.OldFilePath, item.NewFilePath)
 		}
 	})
+
 	listen(app, util.EventFolderCreate, func(items []util.FolderCreateEventData) {
 		for _, item := range items {
 			e.FolderChanged(item.FolderPath)
 		}
 	})
+
 	listen(app, util.EventFolderDelete, func(items []util.FolderDeleteEventData) {
 		for _, item := range items {
 			e.FolderChanged(item.FolderPath)
 		}
 	})
+
 	listen(app, util.EventFolderRename, func(items []util.FolderRenameEventData) {
 		for _, item := range items {
 			e.FolderRenamed(item.OldFolderPath, item.NewFolderPath)
@@ -159,21 +165,25 @@ func (e *Engine) SetSession(uid, idToken string, expiry time.Time) error {
 	if current := e.currentSession(); current != nil && current.uid == uid {
 		current.tokens.set(idToken, expiry)
 		log.Printf("[sync] sign-in token refreshed, valid until %s", expiry.Local().Format(time.TimeOnly))
+
 		if current.refused.Swap(false) {
 			// Access may have been granted since; a full pass finds out.
 			current.enqueue(current.reconcile)
 			return nil
 		}
+
 		// Anything that failed while the token was expired can go through now.
 		current.enqueue(current.retryFailed)
 		return nil
 	}
+
 	e.stop()
 	started, err := e.startSession(uid, idToken, expiry)
 	if err != nil {
 		e.setStatus(Status{State: StateError, Message: "Could not start sync"})
 		return err
 	}
+
 	e.mu.Lock()
 	e.session = started
 	e.mu.Unlock()
@@ -271,6 +281,7 @@ func (e *Engine) setStatus(status Status) {
 	changed := e.status != status
 	e.status = status
 	e.mu.Unlock()
+
 	if changed {
 		e.onStatus(status)
 	}
@@ -327,6 +338,7 @@ func (e *Engine) startSession(uid, idToken string, expiry time.Time) (*session, 
 	if err != nil {
 		return nil, err
 	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &session{
 		engine:     e,
@@ -340,8 +352,10 @@ func (e *Engine) startSession(uid, idToken string, expiry time.Time) (*session, 
 		failed:     util.Set[string]{},
 		tooLarge:   util.Set[string]{},
 	}
+
 	s.tokens = &tokenHolder{onExpired: s.tokenExpired}
 	s.tokens.set(idToken, expiry)
+
 	s.remote, err = e.connect(ctx, uid, s.tokens)
 	if err != nil {
 		cancel()
@@ -351,10 +365,12 @@ func (e *Engine) startSession(uid, idToken string, expiry time.Time) (*session, 
 		state.Close()
 		return nil, err
 	}
+
 	go func() {
 		defer close(s.workerDone)
 		s.queue.run()
 	}()
+
 	log.Printf("[sync] session started for user %s", uid)
 	return s, nil
 }
@@ -379,6 +395,7 @@ func (s *session) schedule(path string, delay time.Duration) {
 	if pending, ok := s.timers[path]; ok {
 		pending.Stop()
 	}
+
 	var timer *time.Timer
 	timer = time.AfterFunc(delay, func() {
 		s.timersMu.Lock()
@@ -389,6 +406,7 @@ func (s *session) schedule(path string, delay time.Duration) {
 		s.timersMu.Unlock()
 		s.enqueue(func() { s.syncPath(path) })
 	})
+
 	s.timers[path] = timer
 }
 
@@ -407,20 +425,25 @@ func (s *session) flushTimers() {
 func (s *session) shutDown() {
 	s.flushTimers()
 	s.queue.close()
+
 	select {
 	case <-s.workerDone:
 	case <-time.After(STOP_TIMEOUT):
 	}
+
 	// Cancelling aborts in-flight requests, turns queued tasks into no-ops and ends the listener.
 	s.cancel()
 	<-s.workerDone
 	s.listener.Wait()
+
 	if err := s.remote.Close(); err != nil {
 		log.Printf("Error closing sync connection: %v", err)
 	}
+
 	if err := s.state.Close(); err != nil {
 		log.Printf("Error closing sync state: %v", err)
 	}
+
 	log.Printf("[sync] session stopped for user %s", s.uid)
 }
 
@@ -443,6 +466,7 @@ func (s *session) startListening() {
 				}
 				continue
 			}
+
 			cursor, err := s.state.Cursor()
 			if err == nil {
 				log.Printf("[sync] listening for changes from other devices")
@@ -453,18 +477,21 @@ func (s *session) startListening() {
 					})
 				})
 			}
+
 			if s.ctx.Err() != nil {
 				return
 			}
 			if s.refuse(err) {
 				continue
 			}
+
 			log.Printf("Sync listener stopped, retrying: %v", err)
 			select {
 			case <-s.ctx.Done():
 				return
 			case <-time.After(RETRY_DELAY):
 			}
+
 			// Changes may have been missed while disconnected.
 			s.enqueue(s.reconcile)
 		}
@@ -485,6 +512,7 @@ func (s *session) refuse(err error) bool {
 	if status.Code(err) != codes.PermissionDenied {
 		return false
 	}
+
 	if !s.refused.Swap(true) {
 		log.Printf("Sync paused, the server refused access: %v", err)
 	}
@@ -501,23 +529,28 @@ func (s *session) reportStatus() {
 	s.outcomesMu.Lock()
 	failed, tooLarge := len(s.failed), len(s.tooLarge)
 	s.outcomesMu.Unlock()
+
 	status := Status{State: StateSynced, TooLarge: tooLarge}
 	if failed > 0 {
 		status.State = StateError
 		status.Message = fmt.Sprintf("%d notes could not be synced; retrying", failed)
 	}
+
 	if s.reconcileNeedsRetry {
 		status.State = StateError
 		status.Message = "Could not reach the sync server; retrying"
 	}
+
 	if s.refused.Load() {
 		status.State = StateError
 		status.Message = "The sync server refused access to your notes"
 	}
+
 	if s.tokens.expired() {
 		status.State = StateAuthRequired
 		status.Message = "Sign-in expired"
 	}
+
 	s.engine.setStatus(status)
 }
 
@@ -560,6 +593,7 @@ func (h *tokenHolder) Token() (*oauth2.Token, error) {
 		}
 		return nil, ErrAuthRequired
 	}
+
 	return &oauth2.Token{AccessToken: h.token, Expiry: h.expiry}, nil
 }
 

@@ -46,6 +46,7 @@ func splitNotePath(pathToNote string) (folder string, note string, ok bool) {
 // Returns HasMore when further matches exist beyond the page.
 func (s *SearchService) FullTextSearch(searchQuery string, pageSize int, includeFolders bool) config.BackendResponseWithData[search.FullTextSearchPage] {
 	totalQuery, sortOption := search.BuildBooleanQueryFromUserInput(searchQuery)
+
 	// One extra hit reveals whether more results exist.
 	request := search.CreateSearchRequest(search.ScopeSearchQuery(totalQuery, includeFolders), pageSize+1, sortOption)
 
@@ -62,6 +63,7 @@ func (s *SearchService) FullTextSearch(searchQuery string, pageSize int, include
 		if err != nil {
 			return nil, err
 		}
+
 		if request.Highlight == nil {
 			// The extra hit only signals HasMore and never needs a snippet.
 			page := *res
@@ -72,6 +74,7 @@ func (s *SearchService) FullTextSearch(searchQuery string, pageSize int, include
 		}
 		return res, nil
 	}()
+
 	if err != nil {
 		log.Println("full text search failed:", err)
 		return config.BackendResponseWithData[search.FullTextSearchPage]{
@@ -89,6 +92,7 @@ func (s *SearchService) FullTextSearch(searchQuery string, pageSize int, include
 		HasMore: hasMore,
 		Total:   res.Total,
 	}
+
 	return config.BackendResponseWithData[search.FullTextSearchPage]{Success: true, Data: page}
 }
 
@@ -110,9 +114,11 @@ func (s *SearchService) GetPathsFromSearchQuery(searchQuery string) config.Backe
 	request := bleve.NewSearchRequest(search.ScopeSearchQuery(totalQuery, false))
 	request.Score = "none"
 	request.SortBy([]string{"_id"})
+
 	if sortOption != nil {
 		request.SortBy(sortOption.ToBleveSortFields())
 	}
+
 	request.Size = TREE_FILTER_MAX_RESULTS
 
 	results, err := func() (*bleve.SearchResult, error) {
@@ -120,6 +126,7 @@ func (s *SearchService) GetPathsFromSearchQuery(searchQuery string) config.Backe
 		defer s.Index.RUnlock()
 		return idx.Search(request)
 	}()
+
 	if err != nil {
 		log.Println("tree filter search failed:", err)
 		return config.BackendResponseWithData[TreeFilterResults]{
@@ -195,6 +202,7 @@ func (s *SearchService) RemoveSavedSearch(name string) config.BackendResponseWit
 func (s *SearchService) GetLinkedMentions(pathToNote string, pageSize int) config.BackendResponseWithData[[]LinkedMention] {
 	// The links field stores decoded notes-relative paths.
 	notePath := strings.Trim(pathToNote, "/")
+
 	if notePath == "" {
 		return config.BackendResponseWithData[[]LinkedMention]{
 			Success: true,
@@ -209,6 +217,7 @@ func (s *SearchService) GetLinkedMentions(pathToNote string, pageSize int) confi
 	}()
 
 	mentions := make([]LinkedMention, 0, len(hits))
+
 	for _, hit := range hits {
 		folder, note, ok := splitNotePath(hit)
 		if !ok {
@@ -242,6 +251,7 @@ func (s *SearchService) RegenerateSearchIndex() config.BackendResponseWithoutDat
 	}
 
 	util.EmitSearchIndexUpdate()
+
 	return config.BackendResponseWithoutData{
 		Success: true,
 	}

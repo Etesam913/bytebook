@@ -16,6 +16,7 @@ function styleGroup(slot: HTMLSlotElement, blocks: Element[]) {
         block.tagName === 'P' &&
         !block.querySelector('[data-lexical-decorator]')
     );
+
   group.part.toggle('prose-group', Boolean(prose));
   group.style.setProperty('--estimated-group-height', blocks.length * 8 + 'lh');
 }
@@ -60,6 +61,7 @@ export function observeEditorLayout(root: HTMLElement) {
       groupDocument();
       return;
     }
+
     const added = entry.addedNodes[0];
     const block = added ?? entry.removedNodes[0];
     if (!(block instanceof Element)) return;
@@ -75,6 +77,7 @@ export function observeEditorLayout(root: HTMLElement) {
       const nextIndex = previous ? blocks.indexOf(previous) + 1 : 0;
       blocks.splice(nextIndex, 0, block);
     }
+
     if (!blocks.length) {
       const group = slot.parentElement!;
       const adjacent = (
@@ -85,6 +88,7 @@ export function observeEditorLayout(root: HTMLElement) {
         styleGroup(adjacent, adjacent.assignedElements());
       return;
     }
+
     if (blocks.length > GROUP_SIZE * 2) {
       addGroup(
         blocks.splice(GROUP_SIZE),
@@ -98,6 +102,7 @@ export function observeEditorLayout(root: HTMLElement) {
     if (!shadow && root.childElementCount < MIN_BLOCKS) return;
     const edits = records.filter((record) => record.target === root);
     if (edits.length) updateBlocks(edits);
+
     // An inline attachment can change a paragraph's overflow without replacing the block.
     const touched = new Set<HTMLSlotElement>();
     for (const { target } of records) {
@@ -106,12 +111,14 @@ export function observeEditorLayout(root: HTMLElement) {
       if (paragraph?.parentElement === root && paragraph.assignedSlot)
         touched.add(paragraph.assignedSlot);
     }
+
     for (const slot of touched) styleGroup(slot, slot.assignedElements());
   }
 
   const observer = new MutationObserver(updateLayout);
   observer.observe(root, { childList: true, subtree: true });
   groupDocument();
+
   return {
     flush() {
       const records = observer.takeRecords();

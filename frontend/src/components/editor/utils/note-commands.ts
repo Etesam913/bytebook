@@ -59,6 +59,7 @@ export function noteHandleChange(editor: LexicalEditor, tags: Set<string>) {
   if (tags.has('note:write-from-external') || tags.has('note:initial-load')) {
     return;
   }
+
   editor.update(
     () => {
       editor.dispatchCommand(SAVE_MARKDOWN_CONTENT, undefined);
@@ -66,6 +67,7 @@ export function noteHandleChange(editor: LexicalEditor, tags: Set<string>) {
     { tag: 'note:write-from-external' }
   );
 }
+
 /**
  * Makes it so that the code-block undo/redo stack is not affected by the undo/redo stack of the editor
  */
@@ -132,11 +134,13 @@ export function overrideUpDownKeyCommand(
   if (event.shiftKey) return true;
   const node = $getSelection()?.getNodes().at(-1);
   if (!node || $isRootNode(node)) return true;
+
   const nextNode = getFirstSiblingNode(node, command);
   let nextNodeChild: LexicalNode | null = null;
   if (nextNode && $isElementNode(nextNode)) {
     nextNodeChild = nextNode.getChildren().at(0) ?? null;
   }
+
   const nodeToSelect = nextNodeChild ?? nextNode;
   // going from <p> -> <img>
   if ($isDecoratorNode(nodeToSelect)) {
@@ -170,6 +174,7 @@ export function overrideEscapeKeyCommand() {
   if (!$isNodeSelection(selection)) return true;
   const [node] = selection.getNodes();
   if (!node) return true;
+
   const next = node.getNextSibling();
   if ($isDecoratorNode(next)) {
     const nextSelection = $createNodeSelection();

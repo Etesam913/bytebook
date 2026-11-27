@@ -168,6 +168,7 @@ func TestValidPinned(t *testing.T) {
 		t,
 		os.WriteFile(filepath.Join(notesPath, "guide.md"), []byte("# Guide"), 0o644),
 	)
+
 	settings := projectSettingsFixture(projectPath)
 	settings.PinnedNotes = []string{"docs", "missing.md", "guide.md"}
 
@@ -186,6 +187,7 @@ func TestPinnedPathUpdates(t *testing.T) {
 		err := RenamePinnedPath(projectPath, "work", "projects")
 
 		require.NoError(t, err)
+
 		expected := original
 		expected.PinnedNotes = []string{
 			"projects",

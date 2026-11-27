@@ -166,6 +166,7 @@ export function usePaletteCommands(query: string) {
           : 'Attachment';
     // Settings store slashless paths, including folder paths.
     const isPinned = pinnedNotes.has(currentPath.servicePath);
+
     const currentCommands: CommandDefinition[] = [
       {
         id: 'open-in-new-window',
@@ -274,5 +275,6 @@ export function usePaletteCommands(query: string) {
         },
       },
     }));
+
   return { items, currentSection, savedItems, savedSearches };
 }

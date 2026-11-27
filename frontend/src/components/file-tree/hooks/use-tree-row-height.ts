@@ -12,8 +12,10 @@ export function useTreeRowHeight(model: FileTree) {
       model.setItemHeight(30 * scale);
     };
     updateHeight();
+
     const observer = new MutationObserver(updateHeight);
     observer.observe(root, { attributes: true, attributeFilter: ['style'] });
+
     return () => observer.disconnect();
   }, [model]);
 }

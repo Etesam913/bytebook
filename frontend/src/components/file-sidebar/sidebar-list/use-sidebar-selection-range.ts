@@ -11,5 +11,6 @@ export function useSidebarSelectionRange() {
       selections: updater(prev.selections),
     }));
   };
+
   return { selectionRange: sidebarSelection.selections, setSelectionRange };
 }

@@ -30,13 +30,16 @@ func (n *NoteService) OpenInNewWindow(path string) config.BackendResponseWithout
 	if _, err := os.Stat(target); err != nil {
 		return config.BackendResponseWithoutData{Success: false, Message: "File or folder does not exist"}
 	}
+
 	app := application.Get()
 	if app == nil {
 		return config.BackendResponseWithoutData{Success: false, Message: "Application is not available"}
 	}
+
 	// URL.Path escapes filename characters such as # and ? without treating them as navigation syntax.
 	route := (&url.URL{Path: "/notes/" + filepath.ToSlash(filepath.Clean(path))}).String()
 	ui.CreateWindow(app, route)
+
 	return config.BackendResponseWithoutData{Success: true}
 }
 
@@ -48,6 +51,7 @@ func (n *NoteService) RenameFile(oldFolderNotePath string, newFolderNotePath str
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not rename note"), Data: ""}
 	}
+
 	newPath, err := config.NotesPath(n.ProjectPath, newFolderNotePath)
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not rename note"), Data: ""}
@@ -68,6 +72,7 @@ func (n *NoteService) RenameFile(oldFolderNotePath string, newFolderNotePath str
 		if isDir {
 			itemType = "folder"
 		}
+
 		return config.BackendResponseWithData[string]{
 			Success: false,
 			Message: fmt.Sprintf("A %s with that name already exists", itemType),
@@ -79,6 +84,7 @@ func (n *NoteService) RenameFile(oldFolderNotePath string, newFolderNotePath str
 	// For folders, os.Rename will handle directory creation if needed
 	if !isDir {
 		newDir := filepath.Dir(newPath)
+
 		if err := os.MkdirAll(newDir, os.ModePerm); err != nil {
 			return config.BackendResponseWithData[string]{
 				Success: false,
@@ -110,10 +116,12 @@ func (n *NoteService) GetNoteMarkdown(path string) config.BackendResponseWithDat
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not read note")}
 	}
+
 	content, err := notes.ReadMarkdown(notePath)
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not read note")}
 	}
+
 	return config.BackendResponseWithData[string]{Success: true, Data: string(content)}
 }
 
@@ -124,10 +132,12 @@ func (n *NoteService) SetNoteMarkdown(folderName, noteTitle, markdown string) co
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not save note")}
 	}
+
 	content := []byte(markdown)
 	if err := notes.WriteMarkdown(notePath, content); err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not save note")}
 	}
+
 	return config.BackendResponseWithData[string]{Success: true, Data: notes.LargeMarkdownHash(content)}
 }
 
@@ -138,6 +148,7 @@ func (n *NoteService) AddNoteToFolder(folderName string, noteName string) config
 	if err != nil {
 		return config.BackendResponseWithoutData{Success: false, Message: userFacingError(err, "Could not create note")}
 	}
+
 	noteFolderPath := filepath.Dir(pathToNote)
 
 	info, err := os.Stat(pathToNote)
@@ -207,9 +218,11 @@ func (n *NoteService) RevealFolderOrFileInFinder(pathToFolderOrFile string) conf
 	if err != nil {
 		return config.BackendResponseWithoutData{Success: false, Message: userFacingError(err, "Could not reveal item in finder")}
 	}
+
 	err = exec.Command("open", "-R", path).Run()
 	if err != nil {
 		log.Printf("Could not reveal %s in finder: %v", path, err)
+
 		fileInfo, statErr := os.Stat(path)
 		if statErr != nil {
 			return config.BackendResponseWithoutData{
@@ -217,17 +230,20 @@ func (n *NoteService) RevealFolderOrFileInFinder(pathToFolderOrFile string) conf
 				Message: "Could not reveal item in finder",
 			}
 		}
+
 		if fileInfo.IsDir() {
 			return config.BackendResponseWithoutData{
 				Success: false,
 				Message: "Could not reveal folder in finder",
 			}
 		}
+
 		return config.BackendResponseWithoutData{
 			Success: false,
 			Message: "Could not reveal file in finder",
 		}
 	}
+
 	return config.BackendResponseWithoutData{
 		Success: true,
 	}
@@ -244,6 +260,7 @@ func (n *NoteService) DoesNoteExist(path string) bool {
 	if err != nil {
 		return false
 	}
+
 	doesExist, _ := util.FileOrFolderExists(fullPath)
 	return doesExist
 }

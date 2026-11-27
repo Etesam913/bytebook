@@ -86,6 +86,7 @@ export function useTreeMoveItemsMutation() {
         if (parentPath === targetFolder) return false;
         return true;
       });
+
       if (filtered.length === 0) return;
       await getBackendResponseData(MoveItemsToFolder(filtered, targetFolder));
     },
@@ -120,6 +121,7 @@ export function useTreeAddFilesToFolderMutation() {
       } finally {
         setBackendQuery({ isLoading: false, message: '' });
       }
+
       return importFilesToFolder({ folderPath, filePaths });
     },
     onMutate: () => {

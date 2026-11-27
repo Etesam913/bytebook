@@ -68,13 +68,16 @@ func createNoteDocumentMapping() *mapping.DocumentMapping {
 	documentMapping.AddFieldMappingsAt(FieldTextContent, textField("simple"))
 	documentMapping.AddFieldMappingsAt(FieldTextContentNgram, textField(nGramAnalyzer))
 	documentMapping.AddFieldMappingsAt(FieldCodeContent, bleve.NewKeywordFieldMapping())
+
 	for _, field := range []string{FieldHasCode, FieldHasGoCode, FieldHasJavaCode, FieldHasPythonCode, FieldHasJavascriptCode} {
 		documentMapping.AddFieldMappingsAt(field, bleve.NewBooleanFieldMapping())
 	}
+
 	documentMapping.AddFieldMappingsAt(FieldTags, bleve.NewKeywordFieldMapping())
 	documentMapping.AddFieldMappingsAt(FieldLinks, bleve.NewKeywordFieldMapping())
 	documentMapping.AddFieldMappingsAt(FieldLastUpdated, bleve.NewDateTimeFieldMapping())
 	documentMapping.AddFieldMappingsAt(FieldCreatedDate, bleve.NewDateTimeFieldMapping())
 	documentMapping.AddFieldMappingsAt(FieldSize, bleve.NewNumericFieldMapping())
+
 	return documentMapping
 }

@@ -16,6 +16,7 @@ const COMMAND_PREFIX = '> ';
 
 export function CommandPalette() {
   const [inputValue, setInputValue] = useAtom(commandPaletteInputAtom);
+
   function dismiss() {
     setInputValue(null);
   }
@@ -38,6 +39,7 @@ export function CommandPalette() {
     }));
     setInputValue((current) => (current === null ? initialInput : null));
   }
+
   useCurrentWindowWailsEvent(QUICK_OPEN, () => {
     togglePalette('');
   });
@@ -72,6 +74,7 @@ export function CommandPalette() {
   const mode = inputValue.startsWith(COMMAND_PREFIX) ? 'commands' : 'files';
   const query =
     mode === 'commands' ? inputValue.slice(COMMAND_PREFIX.length) : inputValue;
+
   return (
     <ModalOverlay
       isOpen

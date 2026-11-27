@@ -16,6 +16,7 @@ func highlightTestIndex(t testing.TB, count int) bleve.Index {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, idx.Close()) })
 	batch := idx.NewBatch()
+
 	for i := range count {
 		doc := NoteBleveDocument{
 			Type:             NOTE_TYPE,
@@ -25,8 +26,10 @@ func highlightTestIndex(t testing.TB, count int) bleve.Index {
 			TextContentNgram: "A function returns a useful value.",
 			CodeContent:      []string{"function", strings.Repeat("function example() { return value; }\n", 100)},
 		}
+
 		require.NoError(t, batch.Index("Notes/"+doc.FileName, doc))
 	}
+
 	require.NoError(t, idx.Batch(batch))
 	return idx
 }
@@ -34,14 +37,17 @@ func highlightTestIndex(t testing.TB, count int) bleve.Index {
 func TestHighlightSearchResults(t *testing.T) {
 	t.Parallel()
 	idx := highlightTestIndex(t, 20)
+
 	for _, input := range []string{"function", `"function"`} {
 		t.Run(input, func(t *testing.T) {
 			q, _ := BuildBooleanQueryFromUserInput(input)
 			request := CreateSearchRequest(q, 20, nil)
 			page, err := idx.Search(request)
 			require.NoError(t, err)
+
 			request.Highlight = bleve.NewHighlightWithStyle("html")
 			request.Highlight.Fields = HIGHLIGHT_FIELDS
+
 			baseline, err := idx.Search(request)
 			require.NoError(t, err)
 
@@ -63,6 +69,7 @@ func TestHighlightSearchResults(t *testing.T) {
 					assert.Empty(t, hit.Fragments)
 				}
 			}
+
 			require.NoError(t, HighlightSearchResults(idx, q, &bleve.SearchResult{}))
 		})
 	}

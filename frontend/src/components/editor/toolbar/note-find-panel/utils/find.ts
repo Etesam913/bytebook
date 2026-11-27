@@ -6,6 +6,7 @@ import {
   LexicalEditor,
   TextNode,
 } from 'lexical';
+
 export type MatchData = {
   start: number;
   // Inclusive offset in endNodeKey, which may differ from nodeKey.
@@ -27,6 +28,7 @@ export function performSearch(
   if (!searchTerm.trim()) {
     return matches;
   }
+
   const normalizedSearchTerm = searchTerm.toLowerCase().trim();
 
   editor.read(() => {

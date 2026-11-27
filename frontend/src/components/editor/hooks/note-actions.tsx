@@ -60,6 +60,7 @@ export function useNoteActions({
             newFrontmatter: copyOfFrontmatter,
           });
         });
+
         // The outline opens above the text, so bring the top of the note into view.
         if (key === 'show-table-of-contents') {
           const pane = editor

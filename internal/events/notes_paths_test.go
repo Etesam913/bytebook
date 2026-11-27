@@ -59,6 +59,7 @@ func TestFileEventsCanonicalPaths(t *testing.T) {
 		assertIndexedPaths(t, params, map[string]string{"root.md": "", "image.png": ""})
 		query := bleve.NewMatchQuery("updated")
 		query.SetField(search.FieldTextContent)
+
 		result, err := rawIndex(params).Search(bleve.NewSearchRequest(query))
 		require.NoError(t, err)
 		require.Len(t, result.Hits, 1)
@@ -70,6 +71,7 @@ func TestFileEventsCanonicalPaths(t *testing.T) {
 		notesDir := setupNotesDir(t, params.ProjectPath)
 		createNoteFile(t, notesDir, "nested", "note.md", "# Note")
 		addCreatedNotesToIndex(params, []util.FileCreateEventData{{FilePath: "nested/note.md"}})
+
 		require.NoError(t, os.Rename(filepath.Join(notesDir, "nested/note.md"), filepath.Join(notesDir, "root.md")))
 
 		handleFileRenameEvent(params, []util.FileRenameEventData{{OldFilePath: "nested/note.md", NewFilePath: "root.md"}})

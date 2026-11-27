@@ -15,6 +15,7 @@ export function toggleFileMaximized(
 ) {
   const isMaximized = store.get(isFileMaximizedAtom);
   store.set(isFileMaximizedAtom, !isMaximized);
+
   void animationControls.start({
     x: isMaximized ? [-40, 0] : [50, 0],
     transition: { ease: easingFunctions['ease-out-quint'] },
@@ -25,6 +26,7 @@ export function useToggleSidebarEvent(
   animationControls: LegacyAnimationControls
 ) {
   const store = useStore();
+
   useCurrentWindowWailsEvent(TOGGLE_SIDEBAR, () => {
     if (!throttleSidebarToggle()) return;
     logger.event(TOGGLE_SIDEBAR);

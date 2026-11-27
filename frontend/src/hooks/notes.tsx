@@ -120,12 +120,14 @@ export function useMoveToTrashMutation() {
           item.originalPath.endsWith(`/${stripTrailingSlash(path)}`)
         )
       );
+
       const returnTo = getNavigationTargetForDeletedPaths({
         currentRoutePath,
         paths: restoredPaths,
       })
         ? currentRoute
         : null;
+
       showTrashUndo(restoreItems, returnTo);
       return (await getBackendResponseData(response)) ?? [];
     },
@@ -169,6 +171,7 @@ export function usePinPathMutation() {
         ...projectSettings,
         pinnedNotes: new Set(projectSettings.pinnedNotes),
       };
+
       // Apply the whole selection in one write. Calling this once per path
       // would rebuild every payload from the same stale atom snapshot, so only
       // the last write would survive.

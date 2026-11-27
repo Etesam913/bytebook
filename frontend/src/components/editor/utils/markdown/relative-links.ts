@@ -18,6 +18,7 @@ export function resolveLinkPath(
   const hashIndex = url.indexOf('#');
   const pathPart = hashIndex === -1 ? url : url.slice(0, hashIndex);
   const hash = hashIndex === -1 ? '' : url.slice(hashIndex);
+
   // External links are stored fully percent-encoded, so decode before the scheme check.
   if (
     !pathPart ||
@@ -64,6 +65,7 @@ export function notesUrlToPath(url: string) {
 export function relativeLinkUrl(noteFolder: string, path: string): string {
   const from = noteFolder.split('/').filter(Boolean);
   const to = path.split('/').filter(Boolean);
+
   let common = 0;
   // Stop before the last segment so a file name is never treated as a folder.
   while (
@@ -73,6 +75,7 @@ export function relativeLinkUrl(noteFolder: string, path: string): string {
   ) {
     common++;
   }
+
   return [
     ...from.slice(common).map(() => '..'),
     ...to.slice(common).map(encodeLinkUrl),

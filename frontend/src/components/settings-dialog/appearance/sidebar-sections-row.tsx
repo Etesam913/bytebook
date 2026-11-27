@@ -19,9 +19,11 @@ export function SidebarSectionsRow() {
   const handleChange = (newSelectedKeys: string[]) => {
     const selectedSet = new Set(newSelectedKeys);
     const nextVisibility = { ...visibility };
+
     for (const { value, hideKey } of SIDEBAR_SECTION_OPTIONS) {
       nextVisibility[hideKey] = !selectedSet.has(value);
     }
+
     updateAppearance({ sidebarVisibility: nextVisibility });
   };
 

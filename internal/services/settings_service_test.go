@@ -53,9 +53,11 @@ func TestSettingsServiceNormalizesUpdates(t *testing.T) {
 	assert.Equal(t, config.MinCodeBlockFontSize, updated.Data.Code.CodeBlockFontSize)
 	assert.Equal(t, config.DefaultCodeBlockLanguage, updated.Data.Code.CodeBlockDefaultLanguage)
 	assert.Empty(t, updated.Data.PinnedNotes)
+
 	var persisted config.ProjectSettingsJson
 	require.NoError(t, util.ReadJsonFromPath(config.SettingsFile(projectPath), &persisted))
 	assert.Equal(t, updated.Data, persisted)
+
 	reopened := service.GetProjectSettings()
 	require.True(t, reopened.Success)
 	assert.Equal(t, updated.Data, reopened.Data)

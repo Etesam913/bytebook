@@ -129,6 +129,7 @@ export function SidebarList<T>({
       />
     );
   }
+
   if (isLoading) {
     return (
       <motion.div

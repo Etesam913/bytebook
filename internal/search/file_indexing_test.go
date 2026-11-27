@@ -26,6 +26,7 @@ func collectPopulateJobs(t *testing.T, notesDir string) []documentJob {
 	for job := range jobs {
 		receivedJobs = append(receivedJobs, job)
 	}
+
 	require.NoError(t, <-done)
 
 	return receivedJobs
@@ -38,6 +39,7 @@ func runWorkerJobs(projectPath string, jobsToRun []documentJob) []documentResult
 	for _, job := range jobsToRun {
 		jobs <- job
 	}
+
 	close(jobs)
 	startWorker(context.Background(), projectPath, jobs, results)
 	close(results)
@@ -200,6 +202,7 @@ func TestStartWorker(t *testing.T) {
 		assert.ErrorIs(t, receivedResults[0].err, os.ErrNotExist)
 		assert.Nil(t, receivedResults[0].document)
 	})
+
 	t.Run("worker rejects missing attachments", func(t *testing.T) {
 		results := runWorkerJobs(t.TempDir(), []documentJob{{entryId: "missing.png", entryName: "missing.png"}})
 
@@ -294,6 +297,7 @@ func TestIndexDiscoveredFilesPipeline(t *testing.T) {
 
 		const batchSize = 3
 		paths := make([]string, 0, batchSize+1)
+
 		for i := 0; i <= batchSize; i++ {
 			path := filepath.Join(notesDir, fmt.Sprintf("attachment-%d.png", i))
 			require.NoError(t, os.WriteFile(path, []byte("attachment"), 0644))

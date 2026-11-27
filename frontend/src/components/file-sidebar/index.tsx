@@ -74,6 +74,7 @@ export function FileSidebar() {
     useProjectSettingsQuery();
   const { sidebarWidth: savedSidebarWidth } = projectSettings.appearance;
   const width = useMotionValue(savedSidebarWidth);
+
   useEffect(() => {
     width.set(savedSidebarWidth);
   }, [width, savedSidebarWidth]);

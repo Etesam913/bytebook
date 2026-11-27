@@ -248,6 +248,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
     isMovePending,
     getPendingCreatePaths: () => [...pendingCreatePathsRef.current],
   });
+
   useTreeEvents(model);
   useTreeRouteFocus({
     model,
@@ -301,12 +302,14 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
       parentFolderPath: folderPath,
       unsubscribe,
     };
+
     pendingCreatePathsRef.current.add(placeholderPath);
     model.add(placeholderPath);
     if (!model.startRenaming(placeholderPath, { removeIfCanceled: true })) {
       clearPendingCreate({ removePlaceholder: true });
       return;
     }
+
     // Typing can begin before the deferred seed-name reset. Never erase input
     // the user has already supplied while the new row is appearing.
     const host = getTreeHost(model);
@@ -314,6 +317,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
     const onInput = () => {
       hasTyped = true;
     };
+
     host?.addEventListener('input', onInput, { capture: true, once: true });
     afterTwoFrames(() => {
       host?.removeEventListener('input', onInput, true);

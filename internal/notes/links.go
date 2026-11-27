@@ -37,17 +37,21 @@ func ResolveLinkTarget(noteFolder, rawURL string) (target string, suffix string,
 	if i := strings.IndexAny(rawURL, "?#"); i != -1 {
 		rawURL, suffix = rawURL[:i], rawURL[i:]+suffix
 	}
+
 	if rawURL == "" || strings.HasPrefix(rawURL, "/") {
 		return "", "", false
 	}
+
 	// External links are stored fully percent-encoded, so decode before the scheme check.
 	decodedURL := rawURL
 	if decoded, err := url.PathUnescape(rawURL); err == nil {
 		decodedURL = decoded
 	}
+
 	if urlSchemeRegex.MatchString(decodedURL) {
 		return "", "", false
 	}
+
 	if len(rawURL) > 1 && strings.HasSuffix(rawURL, "/") {
 		suffix = "/" + suffix
 	}
@@ -75,6 +79,7 @@ func RelativeLinkURL(fromFolder, target string) string {
 	for common < len(from) && common < len(to)-1 && from[common] == to[common] {
 		common++
 	}
+
 	segments := make([]string, 0, len(from)+len(to))
 	for range from[common:] {
 		segments = append(segments, "..")
@@ -98,16 +103,20 @@ func RewriteLinks(markdown, oldFolder, newFolder string, remap func(target strin
 		if bang == "" && text == "" {
 			return match
 		}
+
 		target, suffix, ok := ResolveLinkTarget(oldFolder, rawURL)
 		if !ok {
 			return match
 		}
+
 		newURL := RelativeLinkURL(newFolder, remap(target)) + suffix
 		if newURL == strings.TrimSpace(rawURL) {
 			return match
 		}
+
 		updated = true
 		return bang + "[" + text + "](" + newURL + ")"
 	})
+
 	return markdown, updated
 }

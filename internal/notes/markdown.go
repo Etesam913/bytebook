@@ -195,6 +195,7 @@ func ParseCodeBlocks(markdown string) CodeBlocks {
 	for _, match := range codeBlockWithLangRegex.FindAllStringSubmatch(markdown, -1) {
 		lang, content := match[1], strings.TrimSpace(match[2])
 		blocks.HasLanguage = blocks.HasLanguage || lang != ""
+
 		switch {
 		case strings.HasPrefix(lang, "go"):
 			blocks.HasGo = true
@@ -211,6 +212,7 @@ func ParseCodeBlocks(markdown string) CodeBlocks {
 		}
 		blocks.All = append(blocks.All, content)
 	}
+
 	return blocks
 }
 

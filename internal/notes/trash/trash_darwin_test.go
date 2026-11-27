@@ -59,6 +59,7 @@ func TestRestoreNotesFromTrash(t *testing.T) {
 		assert.NoFileExists(t, items[0].TrashedPath)
 		assert.NoFileExists(t, items[0].RelatedItems[0].TrashedPath)
 	})
+
 	t.Run("Rejects restoring outside the project notes directory", func(t *testing.T) {
 		project := t.TempDir()
 		trashed := testutil.WriteFile(t, t.TempDir(), "note.md", []byte("# Note"))
@@ -71,6 +72,7 @@ func TestRestoreNotesFromTrash(t *testing.T) {
 		assert.FileExists(t, trashed)
 		assert.NoDirExists(t, filepath.Join(project, "notes2"))
 	})
+
 	t.Run("Preserves the existing destination and trashed copy on collision", func(t *testing.T) {
 		project := t.TempDir()
 		destination := testutil.WriteFile(t, filepath.Join(project, "notes"), "note.md", []byte("keep"))

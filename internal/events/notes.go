@@ -48,6 +48,7 @@ func addCreatedNotesToIndex(params EventParams, data []util.FileCreateEventData)
 							log.Printf("Error ensuring sidecar for %s: %v", noteName, err)
 						}
 					}
+
 					err := search.IndexFile(batch, params.ProjectPath, folder, noteName, nil)
 					return err
 				},
@@ -90,6 +91,7 @@ func renameFilesInIndex(params EventParams, data []util.FileRenameEventData) {
 
 			oldFilePath := filepath.Join(params.ProjectPath, "notes", oldNotePath)
 			newFilePath := filepath.Join(params.ProjectPath, "notes", newNotePath)
+
 			if err := sidecar.Move(oldFilePath, newFilePath); err != nil {
 				log.Printf("Error moving sidecar from %s to %s: %v", oldFilePath, newFilePath, err)
 			}

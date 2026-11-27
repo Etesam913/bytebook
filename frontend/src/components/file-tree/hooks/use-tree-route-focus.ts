@@ -51,6 +51,7 @@ export function useTreeRouteFocus({
       shouldScrollIntoView = false;
       revealTreePath(model, targetPath);
     };
+
     tryReveal();
     // A just-created target is navigated to before its row exists — the row
     // lands via a later model.batch, so retry on mutations. Deferred to a

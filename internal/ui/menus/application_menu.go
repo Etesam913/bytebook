@@ -16,18 +16,23 @@ func CreateApplicationMenus() {
 		log.Fatalf("CreateApplicationMenus: could not get application")
 		return
 	}
+
 	// Built by hand instead of DefaultApplicationMenu, which has no way to
 	// insert items, so each menu's order matches macOS conventions.
 	isMac := runtime.GOOS == "darwin"
 	menu := application.NewMenu()
+
 	if isMac {
 		configureAppMenu(app, menu.AddSubmenu(app.Config().Name))
 	}
+
 	configureFileMenu(app, menu.AddSubmenu("File"), isMac)
 	configureNoteMenu(app, menu.AddSubmenu("Note"))
+
 	menu.AddRole(application.EditMenu)
 	configureEditMenu(app, menu.FindByLabel("Edit"))
 	configureViewMenu(app, menu.AddSubmenu("View"))
+
 	menu.AddRole(application.WindowMenu)
 	app.Menu.SetApplicationMenu(menu)
 }
@@ -179,6 +184,7 @@ func configureViewMenu(app *application.App, sub *application.Menu) {
 
 	sub.AddSeparator()
 	sub.AddRole(application.ToggleFullscreen)
+
 	if fullscreen := sub.FindByLabel("Toggle Full Screen"); fullscreen != nil {
 		fullscreen.RemoveAccelerator()
 		fullscreen.SetAccelerator("ctrl+cmd+f")
@@ -194,6 +200,7 @@ func emitToCurrentWindow(app *application.App, event string) func(*application.C
 			win.EmitEvent(event)
 			return
 		}
+
 		log.Printf("Current window could not be found: %s event could not be emitted", event)
 	}
 }

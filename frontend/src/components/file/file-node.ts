@@ -41,6 +41,7 @@ function isRemoteHttpUrl(src: string) {
 export function fileTypeQuery(src: string) {
   const type = getFileElementTypeFromExtension(src);
   const needsRemoteHead = type === 'unknown' && isRemoteHttpUrl(src);
+
   return queryOptions({
     queryKey: queryKeys.file(src),
     networkMode: needsRemoteHead ? 'online' : 'always',
@@ -61,6 +62,7 @@ function getFileElementTypeFromExtension(fileName: string): FileType {
   if (shouldCreateImage) {
     return 'image';
   }
+
   // Check if the file extension matches any of the video file extensions
   const shouldCreateVideo = VIDEO_FILE_EXTENSIONS.some((extension) =>
     fileName.endsWith(`.${extension}`)

@@ -98,10 +98,12 @@ describe('project settings synchronization', () => {
         listeners.delete(name);
       };
     });
+
     mount = document.createElement('div');
     document.body.append(mount);
     root = createRoot(mount);
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
     act(() =>
       root.render(
         <QueryClientProvider client={client}>

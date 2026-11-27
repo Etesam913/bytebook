@@ -75,6 +75,7 @@ describe('fileTypeQuery', () => {
     fetchMock.mockResolvedValue(
       new Response(null, { headers: { 'Content-Type': 'image/png' } })
     );
+
     client.mount();
     onlineManager.setOnline(false);
     try {

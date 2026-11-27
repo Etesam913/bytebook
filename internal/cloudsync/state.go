@@ -113,6 +113,7 @@ func (s *State) flushLocked() error {
 	if s.buffer == nil || (len(s.buffer.entries) == 0 && s.buffer.cursor == nil) {
 		return nil
 	}
+
 	err := s.db.Update(func(tx *bbolt.Tx) error {
 		for path, entry := range s.buffer.entries {
 			if err := putEntry(tx, path, entry); err != nil {
@@ -124,9 +125,11 @@ func (s *State) flushLocked() error {
 		}
 		return nil
 	})
+
 	if err != nil {
 		return fmt.Errorf("saving buffered sync state: %w", err)
 	}
+
 	s.buffer = &stateBuffer{entries: map[string]*Entry{}}
 	return nil
 }
@@ -136,6 +139,7 @@ func putEntry(tx *bbolt.Tx, path string, entry *Entry) error {
 	if entry == nil {
 		return tx.Bucket(entriesBucket).Delete([]byte(path))
 	}
+
 	raw, err := json.Marshal(entry)
 	if err != nil {
 		return err
@@ -157,10 +161,12 @@ func OpenState(projectPath, uid string) (*State, error) {
 	if !validUID.MatchString(uid) {
 		return nil, fmt.Errorf("invalid sync account id %q", uid)
 	}
+
 	dir := filepath.Join(projectPath, "sync")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, fmt.Errorf("creating sync directory: %w", err)
 	}
+
 	// Open creates the file if missing (0o600: readable by this user only), takes an
 	// exclusive lock on it and memory-maps it. A second process waits for that lock;
 	// the timeout makes it fail after a second instead of hanging forever.
@@ -168,6 +174,7 @@ func OpenState(projectPath, uid string) (*State, error) {
 	if err != nil {
 		return nil, fmt.Errorf("opening sync state: %w", err)
 	}
+
 	err = db.Update(func(tx *bbolt.Tx) error {
 		for _, bucket := range [][]byte{entriesBucket, metaBucket} {
 			if _, err := tx.CreateBucketIfNotExists(bucket); err != nil {
@@ -180,6 +187,7 @@ func OpenState(projectPath, uid string) (*State, error) {
 		db.Close()
 		return nil, fmt.Errorf("preparing sync state: %w", err)
 	}
+
 	return &State{db: db}, nil
 }
 
@@ -195,6 +203,7 @@ func (s *State) Get(path string) (Entry, bool, error) {
 			return *pending, true, nil
 		}
 	}
+
 	var entry Entry
 	found := false
 	err := s.db.View(func(tx *bbolt.Tx) error {
@@ -205,9 +214,11 @@ func (s *State) Get(path string) (Entry, bool, error) {
 		found = true
 		return json.Unmarshal(raw, &entry)
 	})
+
 	if err != nil {
 		return Entry{}, false, fmt.Errorf("reading sync entry %q: %w", path, err)
 	}
+
 	return entry, found, nil
 }
 
@@ -228,10 +239,12 @@ func (s *State) setEntry(path string, entry *Entry) error {
 		s.buffer.entries[path] = entry
 		return nil
 	}
+
 	err := s.db.Update(func(tx *bbolt.Tx) error { return putEntry(tx, path, entry) })
 	if err != nil {
 		return fmt.Errorf("writing sync entry %q: %w", path, err)
 	}
+
 	return nil
 }
 
@@ -259,9 +272,11 @@ func (s *State) Each(fn func(path string, entry Entry) error) error {
 			return fn(string(key), entry)
 		})
 	})
+
 	if err != nil {
 		return err
 	}
+
 	for path, entry := range pending {
 		if entry == nil {
 			continue
@@ -270,6 +285,7 @@ func (s *State) Each(fn func(path string, entry Entry) error) error {
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -281,6 +297,7 @@ func (s *State) Cursor() (time.Time, error) {
 	if s.buffer != nil && s.buffer.cursor != nil {
 		return *s.buffer.cursor, nil
 	}
+
 	var cursor time.Time
 	err := s.db.View(func(tx *bbolt.Tx) error {
 		raw := tx.Bucket(metaBucket).Get(cursorKey)
@@ -289,9 +306,11 @@ func (s *State) Cursor() (time.Time, error) {
 		}
 		return cursor.UnmarshalBinary(raw)
 	})
+
 	if err != nil {
 		return time.Time{}, fmt.Errorf("reading sync cursor: %w", err)
 	}
+
 	return cursor, nil
 }
 
@@ -303,10 +322,12 @@ func (s *State) SetCursor(cursor time.Time) error {
 		s.buffer.cursor = &cursor
 		return nil
 	}
+
 	err := s.db.Update(func(tx *bbolt.Tx) error { return putCursor(tx, cursor) })
 	if err != nil {
 		return fmt.Errorf("writing sync cursor: %w", err)
 	}
+
 	return nil
 }
 
@@ -317,5 +338,6 @@ func (s *State) Close() error {
 	if err := s.db.Close(); err != nil {
 		return err
 	}
+
 	return flushErr
 }

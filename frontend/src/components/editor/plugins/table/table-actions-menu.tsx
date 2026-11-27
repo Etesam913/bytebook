@@ -215,6 +215,7 @@ function TableCellActionMenuContainer({
     const selection = $getSelection();
     const nativeSelection = getDOMSelection(editor._window);
     const activeElement = document.activeElement;
+
     function disable() {
       if (menu) {
         menu.classList.remove('table-cell-action-button-container--active');
@@ -306,9 +307,11 @@ function TableCellActionMenuContainer({
     } else if (!activeElement) {
       return disable();
     }
+
     if (tableObserver === null || tableCellParentNodeDOM === null) {
       return disable();
     }
+
     const enabled = !tableObserver || !tableObserver.isSelecting;
     menu.classList.toggle(
       'table-cell-action-button-container--active',

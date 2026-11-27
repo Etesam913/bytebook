@@ -138,12 +138,15 @@ func LoadProjectSettings(projectPath string) (ProjectSettingsJson, error) {
 // SaveProjectSettings normalizes and writes settings, returning the persisted values.
 func SaveProjectSettings(projectPath string, settings ProjectSettingsJson) (ProjectSettingsJson, error) {
 	settings = NormalizeProjectSettings(projectPath, settings)
+
 	if err := os.MkdirAll(filepath.Dir(SettingsFile(projectPath)), 0o755); err != nil {
 		return settings, fmt.Errorf("failed to create settings directory: %w", err)
 	}
+
 	if err := util.WriteJsonToPath(SettingsFile(projectPath), settings); err != nil {
 		return settings, fmt.Errorf("failed to save project settings: %w", err)
 	}
+
 	return settings, nil
 }
 
@@ -205,21 +208,25 @@ func NormalizeProjectSettings(projectPath string, projectSettings ProjectSetting
 	}
 
 	projectSettings.PinnedNotes = ValidPinned(projectPath, projectSettings.PinnedNotes)
+
 	app := application.Get()
 	if app != nil {
 		if accentColor := strings.TrimSpace(app.Env.GetAccentColor()); accentColor != "" {
 			projectSettings.Appearance.AccentColor = accentColor
 		}
 	}
+
 	if strings.TrimSpace(projectSettings.Appearance.AccentColor) == "" {
 		projectSettings.Appearance.AccentColor = DefaultAccentColor
 	}
+
 	return projectSettings
 }
 
 // ValidPinned returns the pinned paths that still exist in the project's notes directory.
 func ValidPinned(projectPath string, pinned []string) []string {
 	validPinnedNotes := []string{}
+
 	for _, pinnedNote := range pinned {
 		pathToPinnedNote := filepath.Join(projectPath, "notes", pinnedNote)
 		pathExists, _ := util.FileOrFolderExists(pathToPinnedNote)
@@ -227,6 +234,7 @@ func ValidPinned(projectPath string, pinned []string) []string {
 			validPinnedNotes = append(validPinnedNotes, pinnedNote)
 		}
 	}
+
 	return validPinnedNotes
 }
 
@@ -260,7 +268,9 @@ func RenamePinnedPath(projectPath, oldPath, newPath string) error {
 	if oldPath == "" || newPath == "" || oldPath == newPath {
 		return nil
 	}
+
 	prefix := oldPath + "/"
+
 	return updatePinnedNotesOnDisk(projectPath, func(pinned []string) []string {
 		next := make([]string, len(pinned))
 		for i, p := range pinned {
@@ -273,6 +283,7 @@ func RenamePinnedPath(projectPath, oldPath, newPath string) error {
 				next[i] = p
 			}
 		}
+
 		return next
 	})
 }
@@ -282,7 +293,9 @@ func DeletePinnedPath(projectPath, path string) error {
 	if path == "" {
 		return nil
 	}
+
 	prefix := path + "/"
+
 	return updatePinnedNotesOnDisk(projectPath, func(pinned []string) []string {
 		next := make([]string, 0, len(pinned))
 		for _, p := range pinned {
@@ -291,6 +304,7 @@ func DeletePinnedPath(projectPath, path string) error {
 			}
 			next = append(next, p)
 		}
+
 		return next
 	})
 }

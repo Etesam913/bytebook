@@ -251,6 +251,7 @@ func (c *BulkImportCoordinator) processRequest(relativeFolderPath string) {
 			log.Printf("Error reconciling search documents: %v", err)
 		}
 	}
+
 	c.index.RUnlock()
 	if idx.Committed() {
 		c.notifyIndexUpdate()
@@ -371,6 +372,7 @@ func normalizeNotesRelativeDirectoryPath(path string) (string, bool) {
 	if cleanedPath == ".." || strings.HasPrefix(cleanedPath, ".."+string(filepath.Separator)) || filepath.IsAbs(cleanedPath) {
 		return "", false
 	}
+
 	for _, segment := range strings.Split(cleanedPath, string(filepath.Separator)) {
 		if strings.HasPrefix(segment, ".") {
 			return "", false

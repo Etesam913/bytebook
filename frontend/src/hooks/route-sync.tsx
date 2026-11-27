@@ -76,12 +76,14 @@ export function useSyncRouteWithRenames(): void {
   useRenameEvents(({ renames, isFolder }) => {
     const currentPath = filePath?.fullPath ?? folderPath?.fullPath;
     if (!currentPath) return;
+
     const remapped = remapPathThroughRenames({
       path: currentPath,
       renames,
       isFolder,
     });
     if (!remapped) return;
+
     const target = filePath
       ? createFilePath(remapped)
       : createFolderPath(remapped);

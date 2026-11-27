@@ -31,6 +31,7 @@ describe('NotFound', () => {
 
     expect(container.textContent).toContain('this folder does not exist');
     expect(store.get(isFileMaximizedAtom)).toBe(false);
+
     act(() => store.set(isFileMaximizedAtom, true));
     expect(store.get(isFileMaximizedAtom)).toBe(false);
   });

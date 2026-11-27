@@ -41,6 +41,7 @@ export function AppMenuPopover({
   ...props
 }: PopoverProps & { children: ReactNode }) {
   const reduceMotion = useReducedMotion();
+
   return (
     <Popover
       {...props}

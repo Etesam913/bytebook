@@ -25,6 +25,7 @@ export function useAttachmentsMutation({
         editorSelection,
       });
     },
+
     onMutate: () => {
       setBackendQuery({
         isLoading: true,
