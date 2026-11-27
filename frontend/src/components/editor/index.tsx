@@ -198,8 +198,12 @@ function LoadedNotesEditor({
                       }}
                       id={CONTENT_EDITABLE_ID}
                       className="editor-content min-h-full"
-                      spellCheck
-                      autoCorrect="on"
+                      spellCheck={projectSettings.appearance.editorSpellCheck}
+                      autoCorrect={
+                        projectSettings.appearance.editorAutoCorrect
+                          ? 'on'
+                          : 'off'
+                      }
                       onClick={(e) => {
                         // Clicks should not propagate to the editor when something is being dragged
                         if (draggedGhostElement) {

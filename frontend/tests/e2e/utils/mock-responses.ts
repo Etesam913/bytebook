@@ -63,6 +63,10 @@ export const MOCK_PROJECT_SETTINGS_RESPONSE = {
       editorFontFamily: '',
       showEmptyLinePlaceholder: true,
       showTableOfContentsByDefault: false,
+      showFloatingToolbar: true,
+      editorSpellCheck: true,
+      editorAutoCorrect: true,
+      showLastUpdated: true,
       sidebarOrder: ['files', 'pinned', 'recent', 'tags', 'savedSearches'],
       sidebarWidth: 320,
       sidebarVisibility: {

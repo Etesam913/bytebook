@@ -15,6 +15,7 @@ import {
   useEffect,
 } from 'react';
 import type { FloatingDataType } from '@/types';
+import { useProjectSettingsQuery } from '@hooks/project-settings';
 import { CLOSED_FLOATING_DATA } from '../utils/toolbar/toolbar';
 import { FloatingLinkPreview } from './floating-link-preview';
 import { FloatingTextFormatMenu } from './floating-text-format';
@@ -30,8 +31,15 @@ export function FloatingMenuPlugin({
   noteContainerRef: RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }) {
+  const {
+    data: {
+      appearance: { showFloatingToolbar },
+    },
+  } = useProjectSettingsQuery();
   const isTextFormatOpen =
-    floatingData.isOpen && floatingData.type === 'text-format';
+    showFloatingToolbar &&
+    floatingData.isOpen &&
+    floatingData.type === 'text-format';
   const isLinkOpen =
     floatingData.isOpen &&
     (floatingData.type === 'link' || floatingData.type === 'link-preview');

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { Folder } from '@/icons/folder';
 import { isFileMaximizedAtom } from '@/atoms';
+import { useProjectSettingsQuery } from '@hooks/project-settings';
 import { timeSince } from './time-since';
 import { RenderNoteIcon } from '@/icons/render-note-icon';
 import { Frontmatter } from '@/types';
@@ -25,6 +26,11 @@ export function BottomBar({
 }) {
   const [now, setNow] = useState(() => new Date());
   const isFileMaximized = useAtomValue(isFileMaximizedAtom);
+  const {
+    data: {
+      appearance: { showLastUpdated },
+    },
+  } = useProjectSettingsQuery();
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -83,7 +89,7 @@ export function BottomBar({
           {safeDecodeURIComponent(filePath.note)}
         </BreadcrumbItem>
       </BreadcrumbTrail>
-      {lastUpdated && lastUpdatedText && (
+      {showLastUpdated && lastUpdated && lastUpdatedText && (
         <time
           dateTime={lastUpdated}
           className="text-zinc-500 dark:text-zinc-300 whitespace-nowrap text-ellipsis ml-auto"

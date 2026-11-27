@@ -1,5 +1,6 @@
 import '@/test/setup';
 import { describe, it, expect } from 'bun:test';
+import { ProjectSettingsJson } from '@bindings/config/models';
 import {
   validateProjectSettings,
   validateSidebarWidth,
@@ -7,6 +8,8 @@ import {
   validateEditorLineHeight,
   validateCodeBlockFontSize,
   validateCodeBlockDefaultLanguage,
+  normalizeProjectSettings,
+  DEFAULT_PROJECT_SETTINGS,
   DEFAULT_EDITOR_FONT_SIZE,
   MIN_EDITOR_FONT_SIZE,
   MAX_EDITOR_FONT_SIZE,
@@ -200,5 +203,37 @@ describe('validateSidebarWidth', () => {
   it('clamps saved widths to the resize limits', () => {
     expect(validateSidebarWidth(100)).toBe(265);
     expect(validateSidebarWidth(900)).toBe(500);
+  });
+});
+
+describe('normalizeProjectSettings', () => {
+  it.each([
+    'showFloatingToolbar',
+    'editorSpellCheck',
+    'editorAutoCorrect',
+    'showLastUpdated',
+  ] as const)('defaults %s to true when missing and preserves false', (key) => {
+    const missingInput = new ProjectSettingsJson({
+      ...DEFAULT_PROJECT_SETTINGS,
+      pinnedNotes: [],
+      appearance: {
+        ...DEFAULT_PROJECT_SETTINGS.appearance,
+        [key]: undefined,
+      },
+    });
+    const disabledInput = new ProjectSettingsJson({
+      ...DEFAULT_PROJECT_SETTINGS,
+      pinnedNotes: [],
+      appearance: {
+        ...DEFAULT_PROJECT_SETTINGS.appearance,
+        [key]: false,
+      },
+    });
+
+    const missingResult = normalizeProjectSettings(missingInput);
+    const disabledResult = normalizeProjectSettings(disabledInput);
+
+    expect(missingResult.appearance[key]).toBe(true);
+    expect(disabledResult.appearance[key]).toBe(false);
   });
 });

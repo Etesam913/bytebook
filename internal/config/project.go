@@ -98,6 +98,10 @@ type AppearanceProjectSettingsJson struct {
 	EditorLineHeight             float64                   `json:"editorLineHeight"`
 	ShowEmptyLinePlaceholder     bool                      `json:"showEmptyLinePlaceholder"`
 	ShowTableOfContentsByDefault bool                      `json:"showTableOfContentsByDefault"`
+	ShowFloatingToolbar          bool                      `json:"showFloatingToolbar"`
+	EditorSpellCheck             bool                      `json:"editorSpellCheck"`
+	EditorAutoCorrect            bool                      `json:"editorAutoCorrect"`
+	ShowLastUpdated              bool                      `json:"showLastUpdated"`
 	SidebarVisibility            SidebarVisibilitySettings `json:"sidebarVisibility"`
 }
 
@@ -163,6 +167,10 @@ func GetProjectSettings(projectPath string) (ProjectSettingsJson, error) {
 			EditorLineHeight:             DefaultEditorLineHeight,
 			ShowEmptyLinePlaceholder:     true,
 			ShowTableOfContentsByDefault: false,
+			ShowFloatingToolbar:          true,
+			EditorSpellCheck:             true,
+			EditorAutoCorrect:            true,
+			ShowLastUpdated:              true,
 			SidebarVisibility:            SidebarVisibilitySettings{},
 		},
 		Code: CodeProjectSettingsJson{
