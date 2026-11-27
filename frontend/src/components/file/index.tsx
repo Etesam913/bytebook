@@ -42,7 +42,13 @@ export function File({
     setElementType(fileType);
   }, [fileType, isLoading]);
 
-  if (isLoading) return <Loader width="1.75rem" height="1.75rem" />;
+  if (isLoading) {
+    return (
+      <span className="inline-flex items-center justify-center px-1 my-4">
+        <Loader width="1.75rem" height="1.75rem" />
+      </span>
+    );
+  }
 
   const fileUrl = getFileUrlFromSrc(src);
 

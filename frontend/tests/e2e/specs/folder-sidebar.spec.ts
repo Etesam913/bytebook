@@ -433,3 +433,103 @@ test('recovers from a failed move and moves the open note after retrying', async
   await expect(page).toHaveURL('/notes/Target/Inflation.md');
   await expect(getEditor(page)).toContainText('Research in progress');
 });
+
+// The fold overlay only lives for the animation, so tally each one as the
+// tree inserts it instead of racing to observe it.
+async function countFoldOverlays(page: Page) {
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    root.dataset.foldOverlays = '0';
+    const shadowRoot = document.querySelector(
+      '#file-tree file-tree-container'
+    )?.shadowRoot;
+    if (!shadowRoot) throw new Error('file tree shadow root not found');
+    new MutationObserver((records) => {
+      const added = records
+        .flatMap((record) => [...record.addedNodes])
+        .filter(
+          (node) =>
+            node instanceof HTMLElement && node.dataset.fileTreeFoldOverlay
+        );
+      root.dataset.foldOverlays = String(
+        Number(root.dataset.foldOverlays) + added.length
+      );
+    }).observe(shadowRoot, { childList: true });
+  });
+}
+
+test('animates a folder opening and closing, then removes the overlay', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const folder = page
+    .getByTestId('file-sidebar')
+    .getByRole('treeitem', { name: 'Economics Notes', exact: true });
+  await expect(folder).toHaveAttribute('aria-expanded', 'false');
+  await countFoldOverlays(page);
+  const overlay = page.locator('[data-file-tree-fold-overlay]');
+
+  await folder.click();
+  await expect(folder).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-fold-overlays', '1');
+  await expect(overlay).toHaveCount(0);
+
+  await page.keyboard.press('ArrowLeft');
+  await expect(folder).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('html')).toHaveAttribute('data-fold-overlays', '2');
+  await expect(overlay).toHaveCount(0);
+});
+
+test('animates a folder that a drag rests on until the tree opens it', async ({
+  page,
+  context,
+}) => {
+  await mockBinding(
+    context,
+    { file: SERVICE_FILES.FILE_TREE_SERVICE, method: 'MoveItemsToFolder' },
+    MOCK_SUCCESS_RESPONSE
+  );
+  await page.goto('/');
+  const sidebar = page.getByTestId('file-sidebar');
+  const dragged = sidebar.getByRole('treeitem', {
+    name: 'Research Notes',
+    exact: true,
+  });
+  const target = sidebar.getByRole('treeitem', {
+    name: 'Economics Notes',
+    exact: true,
+  });
+  await expect(target).toHaveAttribute('aria-expanded', 'false');
+  await countFoldOverlays(page);
+
+  await dragged.hover();
+  await page.mouse.down();
+  // The first move starts the drag; the second delivers dragover to the row.
+  await target.hover();
+  await target.hover();
+  // The tree opens a hovered folder on a timer, not on any input event.
+  await expect(target).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-fold-overlays', '1');
+  await page.mouse.up();
+  await expect(page.locator('[data-file-tree-fold-overlay]')).toHaveCount(0);
+});
+
+test('toggles folders without the fold animation under reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const sidebar = page.getByTestId('file-sidebar');
+  const folder = sidebar.getByRole('treeitem', {
+    name: 'Economics Notes',
+    exact: true,
+  });
+  await expect(folder).toHaveAttribute('aria-expanded', 'false');
+  await countFoldOverlays(page);
+
+  await folder.click();
+  await expect(
+    sidebar.getByRole('treeitem', { name: 'Inflation.md', exact: true })
+  ).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-fold-overlays', '0');
+});

@@ -11,6 +11,8 @@ type CSSPropertiesWithVariables = CSSProperties & Record<`--${string}`, string>;
 export const FILE_TREE_HOST_STYLE: CSSPropertiesWithVariables = {
   height: '100%',
   display: 'block',
+  // Containing block for the fold animation overlay.
+  position: 'relative',
   cursor: 'default',
   '--trees-bg-override': 'light-dark(rgb(252, 252, 252), rgb(39, 39, 42))',
   // App default text color (near-black / zinc-100), not the package's gray.
@@ -46,9 +48,11 @@ export const FILE_TREE_UNSAFE_CSS = `
     --tree-folder-open: 1;
   }
 
-  /* Rows are recycled by index, so animate only the focused (toggled) row. */
+  /* Rows are recycled by index, so animate only the row the user toggled:
+     the focused one, or the one a drag is hovering open. */
   @media (prefers-reduced-motion: no-preference) {
-    [data-item-type='folder'][tabindex='0'] {
+    [data-item-type='folder'][tabindex='0'],
+    [data-item-type='folder'][data-item-drag-target='true'] {
       --tree-folder-flap-duration: 125ms;
     }
   }

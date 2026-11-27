@@ -32,6 +32,7 @@ import { useTreeDragHandlers, useTreeDragSession } from './hooks/use-tree-drag';
 import { useTreeRouteTargetPath } from './hooks/use-tree-route-target-path';
 import { useTreeSyncAllPaths } from './hooks/use-tree-sync-all-paths';
 import { useTreeFilter } from './hooks/use-tree-filter';
+import { useTreeFoldAnimation } from './hooks/use-tree-fold-animation';
 import {
   afterTwoFrames,
   getRenameInput,
@@ -241,6 +242,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
   useTreeRouteFocus(model, isFilterMode);
   useTreeDrop(model);
   useTreeRowHeight(model);
+  const foldAnimationHandlers = useTreeFoldAnimation(model);
 
   function handleStartRename(path: string) {
     if (!model.startRenaming(path)) return;
@@ -381,6 +383,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
       <div
         className={cn('contents', isFilterMode && 'hidden')}
         onContextMenu={handleBackgroundContextMenu}
+        {...foldAnimationHandlers}
       >
         <PierreFileTree
           model={model}
