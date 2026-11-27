@@ -107,7 +107,7 @@ export function FolderRendererHeader({
           )}
         >
           <p className="text-sm text-zinc-500 dark:text-zinc-400">Folder</p>
-          <span className="mt-1 flex items-center gap-2.5">
+          <div className="mt-1 flex items-center gap-2.5">
             <h1
               title={folderName}
               className="min-w-0 truncate text-2xl font-semibold dark:text-zinc-50"
@@ -127,7 +127,7 @@ export function FolderRendererHeader({
                 <Magnifier width="0.875rem" height="0.875rem" />
               </MotionIconButton>
             </Tooltip>
-          </span>
+          </div>
           <p
             title={folderPath.fullPath}
             className="mt-1 truncate text-xs text-zinc-500 dark:text-zinc-400"

@@ -186,6 +186,7 @@ function BlockTargetLine({
       initial={{ opacity: 0 }}
       style={{ y: ySpring }}
       animate={{ opacity: isVisible ? 1 : 0 }}
+      aria-hidden="true"
       id="target-line"
       className="absolute pointer-events-none bg-(--accent-color) w-full h-[3px] rounded-full left-0 top-0 will-change-transform"
     />

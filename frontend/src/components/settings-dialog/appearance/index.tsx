@@ -37,12 +37,10 @@ export function SettingImage({
   value,
   label,
   imgSrc,
-  imgAlt,
 }: {
   value: string;
   label: string;
   imgSrc: string;
-  imgAlt: string;
 }) {
   return (
     <Radio
@@ -56,14 +54,14 @@ export function SettingImage({
     >
       {({ isSelected }) => (
         <>
-          <p
+          <span
             className={cn(
               'text-sm text-zinc-500 dark:text-zinc-400',
               isSelected && 'text-zinc-950 dark:text-zinc-100'
             )}
           >
             {label}
-          </p>
+          </span>
           <img
             draggable="false"
             className={cn(
@@ -71,7 +69,7 @@ export function SettingImage({
               isSelected && 'border-(--accent-color)!'
             )}
             src={imgSrc}
-            alt={imgAlt}
+            alt=""
           />
         </>
       )}

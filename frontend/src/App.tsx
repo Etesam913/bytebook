@@ -75,7 +75,7 @@ function App() {
 
   return (
     <AriaRouter>
-      <main
+      <div
         id="App"
         className="flex h-full w-full min-w-0 overflow-hidden relative"
         onClick={(e) => {
@@ -100,7 +100,11 @@ function App() {
         <div className={isFileMaximized ? 'hidden' : 'contents'}>
           <FileSidebar />
         </div>
-        <div id="main-content" className="flex-1 min-w-0 h-full">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 min-w-0 h-full outline-none"
+        >
           <Switch>
             <Route path={ROUTE_PATTERNS.ROOT} />
             <Route path={ROUTE_PATTERNS.NOTES}>
@@ -111,8 +115,8 @@ function App() {
               <NotFound kind="note" />
             </Route>
           </Switch>
-        </div>
-      </main>
+        </main>
+      </div>
     </AriaRouter>
   );
 }

@@ -71,10 +71,10 @@ export function PinnedAccordion() {
         dataItemToKey={(pinnedItem) => pinnedItem.fullPath}
         dataItemToSelectionRangeEntry={(pinnedItem) => pinnedItem.fullPath}
         emptyElement={
-          <li className="pl-2 list-none text-zinc-500 dark:text-zinc-300 text-xs py-2">
+          <p className="pl-2 text-zinc-500 dark:text-zinc-300 text-xs py-2">
             No pinned items. Right click a note or folder to open the context
             menu and pin it.
-          </li>
+          </p>
         }
         renderItem={({ dataItem: pinnedItem }) => {
           const itemName =

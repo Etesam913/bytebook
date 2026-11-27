@@ -134,7 +134,7 @@ export function FontFamilyRow({ setting }: { setting: FontFamilySetting }) {
           </AppMenuPopover>
         </ComboBox>
         <ResetToDefaultButton
-          ariaLabel="Reset font family"
+          ariaLabel={`Reset ${copy.ariaLabel}`}
           isDefault={fontFamilyInputValue === copy.defaultValue}
           onReset={() => {
             setFontFamilyInputValue(copy.defaultValue);

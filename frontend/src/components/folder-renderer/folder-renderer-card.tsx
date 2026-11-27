@@ -44,6 +44,7 @@ export function FolderRendererCard({ item }: { item: FolderRendererItem }) {
       </span>
       <span title={item.path.fullPath} className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium leading-5 text-zinc-900 dark:text-zinc-50">
+          {item.type === 'folder' && <span className="sr-only">Folder: </span>}
           {item.name}
         </span>
         <span className="mt-0.5 block truncate text-xs leading-4 text-zinc-500 dark:text-zinc-400">

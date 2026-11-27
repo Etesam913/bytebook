@@ -74,7 +74,6 @@ export function PaletteBody({
             autoCapitalize="off"
             autoComplete="off"
             spellCheck={false}
-            inputClassName={mode === 'files' ? 'pr-8' : ''}
             suffix={
               mode === 'files' && (
                 <Tooltip

@@ -10,7 +10,7 @@ export function TagDialogChildren({
 }) {
   return (
     <>
-      <fieldset>
+      <div>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           Are you sure you want to{' '}
           <span className="text-red-500">
@@ -24,7 +24,7 @@ export function TagDialogChildren({
           {tagsToDelete.size > 1 ? 'These tags' : 'This tag'} will be removed
           from all notes.{' '}
         </p>
-      </fieldset>
+      </div>
       <MotionButton
         type="submit"
         {...getDefaultButtonVariants()}

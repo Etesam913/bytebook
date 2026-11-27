@@ -27,6 +27,7 @@ export function NoteRenderer({ filePath }: { filePath: FilePath }) {
   if (extension === 'pdf') {
     content = (
       <iframe
+        title={filePath.note}
         src={`${filePath.fileUrl}?embed`}
         className="w-full h-full min-w-0 flex-1"
       />

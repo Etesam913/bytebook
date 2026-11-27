@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Menu,
   MenuItem,
@@ -40,6 +40,7 @@ export function AppMenuPopover({
   children,
   ...props
 }: PopoverProps & { children: ReactNode }) {
+  const reduceMotion = useReducedMotion();
   return (
     <Popover
       {...props}
@@ -56,10 +57,10 @@ export function AppMenuPopover({
     >
       {({ isExiting }) => (
         <motion.div
-          initial={{ height: 0 }}
+          initial={reduceMotion ? false : { height: 0 }}
           animate={{
             height: isExiting ? 0 : 'auto',
-            transition: SPRING_TRANSITION,
+            transition: reduceMotion ? { duration: 0 } : SPRING_TRANSITION,
           }}
         >
           {children}

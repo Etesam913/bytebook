@@ -149,6 +149,9 @@ export function EditTagDialogChildren({
 
   return (
     <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2">
+        {`Select tags to add to or remove from ${totalSelectedNotes} note(s)`}
+      </legend>
       <input
         type="hidden"
         name="tag-names-to-add"
@@ -159,7 +162,6 @@ export function EditTagDialogChildren({
         name="tag-names-to-remove"
         value={JSON.stringify(tagsToAddOrRemove.tagNamesToRemove)}
       />
-      <p>Select tags to add to or remove from {totalSelectedNotes} note(s) </p>
 
       <SelectedTagsDisplay
         selectedTagCounts={selectedTagCounts}
@@ -192,7 +194,7 @@ export function EditTagDialogChildren({
         </div>
       )}
       {(areTagsError || areTagsForSelectedNotesError) && (
-        <p className="text-red-500 text-sm">
+        <p role="alert" className="text-red-500 text-sm">
           {tagsError?.message || tagsForSelectedNotesError?.message}
         </p>
       )}

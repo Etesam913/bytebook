@@ -32,6 +32,10 @@ export function SearchPage() {
             )}
             {...getDefaultButtonVariants({ disabled: isPending })}
             isDisabled={isPending}
+            aria-label={
+              isPending ? 'Regenerating search index' : 'Regenerate Index'
+            }
+            aria-busy={isPending}
             onPress={() => {
               regenerateSearchIndex();
             }}

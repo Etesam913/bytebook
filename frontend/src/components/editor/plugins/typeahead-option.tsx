@@ -1,7 +1,7 @@
 import { SearchExcerpt } from '@components/search-excerpt';
 import { MenuOption } from '@lexical/react/LexicalTypeaheadMenuPlugin';
 import type { LexicalEditor, TextNode } from 'lexical';
-import type { JSX } from 'react';
+import { useId, type JSX } from 'react';
 import { mergeProps } from 'react-aria/mergeProps';
 import { useHover } from 'react-aria/useHover';
 import { usePress } from 'react-aria/usePress';
@@ -129,7 +129,10 @@ export function FilePickerMenuItem({
   highlightHtml?: string | undefined;
 }) {
   const iconElement = option.icon;
-  const ariaLabel = `${filePath.note} in ${filePath.folder} folder`;
+  const excerptId = useId();
+  const ariaLabel = filePath.folder
+    ? `${filePath.note} in ${filePath.folder} folder`
+    : filePath.note;
   const optionProps = useTypeaheadOptionProps({
     index,
     isSelected,
@@ -147,6 +150,7 @@ export function FilePickerMenuItem({
           'bg-zinc-150 dark:bg-zinc-600 hover:bg-zinc-150 dark:hover:bg-zinc-600'
       )}
       aria-label={ariaLabel}
+      aria-describedby={highlightHtml ? excerptId : undefined}
     >
       <div className="flex items-start gap-1">
         {iconElement && (
@@ -165,7 +169,10 @@ export function FilePickerMenuItem({
             {`${filePath.folder}/`}
           </p>
           {highlightHtml && (
-            <div className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-0.5 whitespace-normal break-words">
+            <div
+              id={excerptId}
+              className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-0.5 whitespace-normal break-words"
+            >
               <SearchExcerpt html={highlightHtml} />
             </div>
           )}

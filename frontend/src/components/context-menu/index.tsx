@@ -68,11 +68,12 @@ export function ContextMenu() {
         className="rounded-xl border-[0.078125rem] border-zinc-300 bg-zinc-50/92.5 shadow-xl dark:border-zinc-600 dark:bg-zinc-700/92.5 outline-hidden"
       >
         {effectiveCount > 0 && (
-          <div
-            aria-label={`${selectionCountLabel} items selected`}
-            className="absolute rounded-full font-bold min-w-6 h-6 px-1 text-xs leading-none pointer-events-none text-white flex justify-center items-center -left-2 -top-2 bg-(--accent-color) z-60"
-          >
-            {selectionCountLabel}
+          <div className="absolute rounded-full font-bold min-w-6 h-6 px-1 text-xs leading-none pointer-events-none text-white flex justify-center items-center -left-2 -top-2 bg-(--accent-color) z-60">
+            <span aria-hidden="true">{selectionCountLabel}</span>
+            <span className="sr-only">
+              {effectiveCount} {effectiveCount === 1 ? 'item' : 'items'}{' '}
+              selected
+            </span>
           </div>
         )}
         <AppMenu

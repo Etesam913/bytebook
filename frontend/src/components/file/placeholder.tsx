@@ -21,7 +21,7 @@ export function FilePlaceholder({
         width,
       }}
       className={cn(
-        'mx-1 bg-gray-200 dark:bg-zinc-600 animate-pulse pointer-events-none inline-block'
+        'mx-1 bg-gray-200 dark:bg-zinc-600 motion-safe:animate-pulse pointer-events-none inline-block'
       )}
     />
   );

@@ -19,8 +19,11 @@ export function SettingsRow({
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           {description}
         </p>
-        {status && (
-          <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+        {status !== undefined && (
+          <p
+            role="status"
+            className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400 empty:absolute"
+          >
             {status}
           </p>
         )}

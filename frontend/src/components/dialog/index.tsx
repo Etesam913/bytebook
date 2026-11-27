@@ -39,7 +39,7 @@ export function DialogErrorText({
           }}
           className={cn('text-red-500 text-[0.85rem] text-left', className)}
         >
-          <p ref={elementRef} className="pt-2">
+          <p role="alert" ref={elementRef} className="pt-2">
             {errorText}
           </p>
         </motion.div>
@@ -108,6 +108,7 @@ export function Dialog() {
             )}
           >
             <Heading
+              level={2}
               slot="title"
               className="px-5 text-xl pb-2 border-b-2 border-zinc-150 dark:border-zinc-750"
             >

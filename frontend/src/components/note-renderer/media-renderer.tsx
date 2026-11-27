@@ -26,7 +26,7 @@ export function MediaRenderer({
 
   if (isError) {
     return (
-      <span className="w-full text-center my-auto">
+      <div role="alert" className="w-full text-center my-auto">
         <div className="text-center text-sm h-full flex flex-col items-center justify-center gap-1">
           <TriangleWarning
             width="2rem"
@@ -35,7 +35,7 @@ export function MediaRenderer({
           />
           <h3 className="pointer-events-none">Error: Could not load file</h3>
         </div>
-      </span>
+      </div>
     );
   }
 
@@ -57,6 +57,7 @@ export function MediaRenderer({
       ) : (
         <video
           {...sharedProps}
+          aria-label={filePath.noteWithoutExtension}
           controls
           preload="auto"
           onLoadedData={() => setIsLoading(false)}

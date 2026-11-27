@@ -65,7 +65,7 @@ export function FontSizeRow({ setting }: { setting: FontSizeSetting }) {
     <SettingsRow title={copy.title} description={copy.description}>
       <NumberSettingField
         ariaLabel={copy.ariaLabel}
-        resetAriaLabel="Reset font size"
+        resetAriaLabel={`Reset ${copy.ariaLabel.toLowerCase()}`}
         value={currentFontSize}
         defaultValue={copy.defaultValue}
         minValue={copy.minValue}

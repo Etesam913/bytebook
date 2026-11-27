@@ -57,7 +57,10 @@ export function SelectedTagsDisplay({
           if (!tag || tag.isFullySelected) return null;
           return (
             <span className="absolute -top-1 -right-1 bg-(--accent-color) text-white text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold">
-              {tag.count}
+              <span aria-hidden="true">{tag.count}</span>
+              <span className="sr-only">
+                {`Applied to ${tag.count} of ${totalSelectedNotes} notes`}
+              </span>
             </span>
           );
         }}

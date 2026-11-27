@@ -1,3 +1,4 @@
+import { Xmark } from '@/icons/xmark';
 import { omitUndefined } from '@utils/optional';
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
 import { Button } from 'react-aria-components/Button';
@@ -107,7 +108,12 @@ export function AppSearchField({
       <RACInput
         ref={ref ?? null}
         {...omitUndefined({ ...inputAttrs, autoCapitalize, placeholder })}
-        className={cn(inputStyles, inputClassName)}
+        className={cn(
+          inputStyles,
+          'group-not-data-empty:pr-7 [&::-webkit-search-cancel-button]:hidden',
+          suffix && 'pr-8 group-not-data-empty:pr-12',
+          inputClassName
+        )}
       />
       <div
         className={cn(
@@ -117,9 +123,12 @@ export function AppSearchField({
       >
         <Button
           slot="clear"
-          aria-label="Clear"
-          className="text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 group-empty:hidden outline-none focus-visible:ring-2 focus-visible:ring-(--accent-color) rounded"
-        />
+          className="grid size-5 place-items-center rounded text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 group-data-empty:hidden outline-none focus-visible:ring-2 focus-visible:ring-(--accent-color)"
+        >
+          <span aria-hidden="true" className="inline-flex">
+            <Xmark width="0.875rem" height="0.875rem" />
+          </span>
+        </Button>
         {suffix}
       </div>
     </SearchField>

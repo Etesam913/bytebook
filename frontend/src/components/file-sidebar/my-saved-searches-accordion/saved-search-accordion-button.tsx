@@ -35,6 +35,7 @@ export function SavedSearchAccordionButton({
   return (
     <Tooltip content={savedSearch.query} placement="right">
       <Button
+        aria-pressed={isActive}
         className={cn(
           'list-sidebar-item text-sm transition-none',
           isActive && 'bg-zinc-150 dark:bg-zinc-700',
@@ -107,9 +108,9 @@ export function SavedSearchAccordionButton({
           width="0.875rem"
           className="will-change-transform"
         />
-        <p className="whitespace-nowrap text-ellipsis overflow-hidden">
+        <span className="whitespace-nowrap text-ellipsis overflow-hidden">
           {savedSearch.name}
-        </p>
+        </span>
       </Button>
     </Tooltip>
   );

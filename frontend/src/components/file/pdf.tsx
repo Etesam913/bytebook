@@ -40,7 +40,7 @@ export function Pdf({
         </AnimatePresence>
         <div className="px-1 pb-1 pointer-events-none">{alt}</div>
         <iframe
-          title={alt}
+          title={alt || 'Embedded PDF'}
           className={cn(
             'w-full h-[calc(100%-1.4rem)] rounded-md',
             draggedGhostElement && 'pointer-events-none'

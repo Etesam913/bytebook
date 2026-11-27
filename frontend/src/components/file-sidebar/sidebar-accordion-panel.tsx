@@ -13,7 +13,12 @@ import {
   useEffect,
   useRef,
 } from 'react';
-import { animate, Reorder, useDragControls } from 'motion/react';
+import {
+  animate,
+  Reorder,
+  useDragControls,
+  useReducedMotion,
+} from 'motion/react';
 import { cn } from '@utils/string-formatting';
 import { easingFunctions } from '@/animations';
 import {
@@ -58,6 +63,7 @@ export function SidebarAccordionPanel({
   const isOpen = openState[panelKey];
   const didDragRef = useRef(false);
   const dragControls = useDragControls();
+  const reduceMotion = useReducedMotion();
   const flexGrowMV = flexWeightMVs[panelKey];
   const setContextMenuData = useSetAtom(contextMenuDataAtom);
   const { projectSettings, updateAppearance } = useProjectSettings();
@@ -69,8 +75,9 @@ export function SidebarAccordionPanel({
 
   useEffect(() => {
     const target = isOpen ? storedWeightsRef.current[panelKey] : 0;
-    if (isOpen && instantOpenPanel === panelKey) {
-      setInstantOpenPanel(null);
+    const isInstantOpen = isOpen && instantOpenPanel === panelKey;
+    if (isInstantOpen) setInstantOpenPanel(null);
+    if (reduceMotion || isInstantOpen) {
       flexGrowMV.jump(target);
       return;
     }
@@ -84,11 +91,12 @@ export function SidebarAccordionPanel({
     storedWeightsRef,
     instantOpenPanel,
     setInstantOpenPanel,
+    reduceMotion,
   ]);
 
   return (
     <Reorder.Item
-      as="section"
+      as="div"
       value={panelKey}
       // Flex redistributes height when sections hide; scaling would distort their contents.
       layout="position"

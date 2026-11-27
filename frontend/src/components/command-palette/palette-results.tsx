@@ -45,13 +45,22 @@ export function PaletteResults({
           ...(searchItem ? [searchItem] : []),
         ];
 
+  const searchFailed = mode === 'files' && search.isError;
+  let emptyMessage = '';
+  if (items.length === 0 && !searchFailed) {
+    if (mode === 'commands') emptyMessage = 'No commands found.';
+    else if (search.isSearching) emptyMessage = 'Loading results…';
+    else if (query.trim()) emptyMessage = 'No results found.';
+    else emptyMessage = 'Your recent files will appear here. Type to search.';
+  }
+
   return (
     <>
       <Menu
         autoFocus="first"
         shouldFocusWrap={false}
-        aria-label="Search results"
-        aria-busy={search.isSearching}
+        aria-label={mode === 'files' ? 'Search results' : 'Commands'}
+        aria-busy={mode === 'files' && search.isSearching}
         className="max-h-[50vh] overflow-y-auto px-2 pb-2 outline-none"
         onAction={(id) => {
           const item = items.find((item) => item.id === id);
@@ -69,21 +78,6 @@ export function PaletteResults({
               break;
           }
         }}
-        renderEmptyState={() => (
-          <p className="px-2 py-2 text-sm text-zinc-500 dark:text-zinc-400">
-            {mode === 'commands' ? (
-              'No commands found.'
-            ) : search.isError ? (
-              <span className="text-red-500 dark:text-red-400">
-                Search is unavailable.
-              </span>
-            ) : query.trim() ? (
-              'No results found.'
-            ) : (
-              'Your recent files will appear here. Type to search.'
-            )}
-          </p>
-        )}
       >
         {mode === 'files' ? (
           <Collection items={files}>
@@ -125,6 +119,18 @@ export function PaletteResults({
           </>
         )}
       </Menu>
+      <p
+        role="status"
+        className="px-2 py-2 text-sm text-zinc-500 dark:text-zinc-400 empty:absolute empty:p-0"
+      >
+        {emptyMessage}
+      </p>
+      <p
+        role="alert"
+        className="px-2 py-2 text-sm text-red-500 dark:text-red-400 empty:absolute empty:p-0"
+      >
+        {searchFailed && 'Search is unavailable.'}
+      </p>
       {mode === 'commands' && commands.savedSearches.isError && (
         <p
           role="status"
@@ -133,7 +139,7 @@ export function PaletteResults({
           Saved searches are unavailable.
         </p>
       )}
-      {mode === 'files' && search.isError && (
+      {searchFailed && (
         <div className="flex items-center justify-between gap-2 border-t border-zinc-200 px-3 py-1 text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
           <MotionButton
             className="px-1.5 py-0.5 text-xs"
@@ -155,11 +161,6 @@ function PaletteResult({ item }: { item: PaletteItem }) {
       isDisabled={item.isDisabled ?? false}
       textValue={item.label}
       className="group data-[disabled]:opacity-50 flex items-center gap-1.5 rounded-md px-2 py-1 outline-none data-[focused]:bg-(--accent-color) data-[focused]:text-white"
-      aria-label={
-        item.action.kind === 'open-path'
-          ? `${item.label} in ${item.description}`
-          : item.label
-      }
     >
       {item.action.kind !== 'open-path' ? (
         <span aria-hidden="true" className="shrink-0">

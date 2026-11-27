@@ -97,6 +97,7 @@ export function Code({
     >
       <span
         className="w-fit"
+        role="img"
         data-code-language-icon
         aria-label={languageDisplay.label}
       >
@@ -130,7 +131,9 @@ export function Code({
   );
 
   const suspenseFallback = (
-    <Loader className="mx-auto my-3" height="1.125rem" width="1.125rem" />
+    <div role="status" aria-label="Loading code editor…">
+      <Loader className="mx-auto my-3" height="1.125rem" width="1.125rem" />
+    </div>
   );
 
   const codeContent = (
@@ -172,7 +175,7 @@ export function Code({
         }}
       >
         {isExpanded && (
-          <span
+          <div
             data-interactable="true"
             data-node-key={nodeKey}
             className={cn(
@@ -181,7 +184,7 @@ export function Code({
             )}
           >
             {expandedCodeContent}
-          </span>
+          </div>
         )}
       </dialog>
       <AnimatePresence>
@@ -194,7 +197,7 @@ export function Code({
         )}
       </AnimatePresence>
       {!isExpanded && (
-        <span
+        <div
           data-interactable="true"
           data-node-key={nodeKey}
           className={cn(
@@ -203,7 +206,7 @@ export function Code({
           )}
         >
           {codeContent}
-        </span>
+        </div>
       )}
     </div>
   );

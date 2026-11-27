@@ -45,9 +45,9 @@ export function MySavedSearchesAccordion() {
         }}
         isLoading={isLoading}
         emptyElement={
-          <li className="text-left list-none text-zinc-500 dark:text-zinc-300 text-xs">
+          <p className="text-left text-zinc-500 dark:text-zinc-300 text-xs">
             No saved searches yet
-          </li>
+          </p>
         }
         contentType="saved-search"
         dataItemToKey={(search) => search.name}

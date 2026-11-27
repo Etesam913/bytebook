@@ -61,6 +61,7 @@ export function NoteFindPanel({
 
           <AppTextField
             className="flex-1"
+            aria-label="Search in note"
             placeholder="Search in note..."
             value={searchTerm}
             inputClassName="text-sm dark:text-zinc-100 bg-transparent outline-none rounded-sm border-none px-0.5 !border-0"

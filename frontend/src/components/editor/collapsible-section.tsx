@@ -23,7 +23,7 @@ export function CollapsibleSection({
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
-    <section
+    <div
       data-testid={testId}
       className="group mt-2 pt-1 border-t border-gray-200 dark:border-gray-600"
     >
@@ -54,6 +54,6 @@ export function CollapsibleSection({
           {children}
         </DisclosurePanel>
       </Disclosure>
-    </section>
+    </div>
   );
 }

@@ -20,9 +20,8 @@ export function FloatingTextFormatMenu({
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.form
+        <motion.div
           ref={setFloating}
-          aria-label="Text formatting toolbar"
           data-testid="floating-toolbar"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -30,11 +29,10 @@ export function FloatingTextFormatMenu({
           style={omitUndefined(floatingStyles)}
           transition={{ ease: easingFunctions['ease-out-circ'] }}
           className="bg-zinc-50/92.5 dark:bg-zinc-700/92.5 p-1 rounded-md shadow-lg flex items-center gap-2 z-10 border border-zinc-300 dark:border-zinc-600"
-          onSubmit={(event) => event.preventDefault()}
           {...getFloatingProps()}
         >
           {children}
-        </motion.form>
+        </motion.div>
       )}
     </AnimatePresence>
   );

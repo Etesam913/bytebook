@@ -188,6 +188,7 @@ function LoadedNotesEditor({
                 contentEditable={
                   <div className="flex-1">
                     <ContentEditable
+                      aria-label="Note content"
                       onContextMenu={(e) => e.stopPropagation()}
                       onKeyDown={(e) => {
                         if (e.key === 'Escape' && isFileMaximized) {

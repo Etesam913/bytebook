@@ -205,6 +205,9 @@ export function CodeMirrorEditor({
           tooltips({
             parent: document.body,
           }),
+          EditorView.contentAttributes.of({
+            'aria-label': `${languageDisplayConfig[language].label} code editor`,
+          }),
           EditorView.editable.of(isInNodeSelection),
           ...(codeBlockLineWrapping ? [EditorView.lineWrapping] : []),
           ...(codeBlockVimMode && vimExtension ? [vimExtension] : []),

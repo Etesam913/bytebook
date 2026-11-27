@@ -106,7 +106,7 @@ export function TagChips({
           >
             {({ allowsRemoving }) => (
               <>
-                <p>{item.id}</p>
+                <span>{item.id}</span>
                 {allowsRemoving && (
                   <Button
                     slot="remove"

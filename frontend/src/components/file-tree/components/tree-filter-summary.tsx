@@ -19,7 +19,12 @@ export function TreeFilterSummary({
 
   return (
     <div className="pr-1 pl-3 flex items-center gap-2 mb-1">
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+      <p
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="text-xs text-zinc-600 dark:text-zinc-400"
+      >
         {!isLoading && (
           <span>
             {resultCount === 0

@@ -43,7 +43,7 @@ export function EditorWrapper() {
 
   if (isLoadingPaths || showNoteFallback) {
     return (
-      <div className="flex h-full min-w-0 flex-1">
+      <div aria-busy="true" className="flex h-full min-w-0 flex-1">
         <RouteFallback
           height="2.625rem"
           width="2.625rem"

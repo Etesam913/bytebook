@@ -37,6 +37,7 @@ export function Video({
           onLoadedData={onMediaLoaded}
           onError={onMediaError}
           title={title}
+          aria-label={title || 'Embedded video'}
           controls
           preload="auto"
           draggable={false}

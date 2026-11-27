@@ -34,7 +34,7 @@ export function EmptyLinePlaceholderRow() {
                 isSelected && 'border-(--accent-color)!'
               )}
               src={isDarkModeOn ? darkImagePlaceholder : lightImagePlaceholder}
-              alt="Empty line placeholder preview"
+              alt=""
             />
             <span className="flex items-center gap-1.5">
               {box}

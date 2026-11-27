@@ -78,7 +78,7 @@ export function FileSidebar() {
   }, [width, savedSidebarWidth]);
 
   const isFullscreen = useAtomValue(isFullscreenAtom);
-  const panelContainerRef = useRef<HTMLElement | null>(null);
+  const panelContainerRef = useRef<HTMLDivElement | null>(null);
   const scaledWidth = useMotionTemplate`calc(${width}px * var(--ui-scale))`;
 
   const openState = useAtomValue(fileSidebarOpenStateAtom);
@@ -191,7 +191,7 @@ export function FileSidebar() {
           </span>
         </header>
         <Reorder.Group
-          as="section"
+          as="div"
           axis="y"
           values={visibleOrder}
           onReorder={reorder}

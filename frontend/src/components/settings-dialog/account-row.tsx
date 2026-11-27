@@ -27,6 +27,7 @@ export function AccountRow() {
         {...getDefaultButtonVariants({ disabled: isPending })}
         onPress={() => logOut()}
         isDisabled={isPending}
+        aria-busy={isPending}
         className="h-fit w-fit px-3"
       >
         <RectLogout />

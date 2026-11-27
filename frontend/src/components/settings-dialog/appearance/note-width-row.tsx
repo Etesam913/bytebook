@@ -25,13 +25,11 @@ export function NoteWidthRow() {
       >
         <SettingImage
           value="fullWidth"
-          imgAlt="Full Width Option"
           imgSrc={isDarkModeOn ? fullWidthDark : fullWidthLight}
           label="Full Width"
         />
         <SettingImage
           value="readability"
-          imgAlt="Readability Width Option"
           imgSrc={isDarkModeOn ? readabilityWidthDark : readabilityWidthLight}
           label="Readability Width"
         />

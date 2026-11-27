@@ -384,7 +384,7 @@ function TableHoverActions({
         <Tooltip content="Add column to the right" disabled={!isVisible}>
           <MotionIconButton
             className="z-10 text-zinc-600 bg-zinc-50 dark:bg-zinc-750 dark:border-zinc-600 dark:text-zinc-300 border-zinc-200 border"
-            aria-label="Add column"
+            aria-label="Add column to the right"
             type="button"
             onPress={() =>
               handleAdd(hoveredTopCellRef.current, 'insert-column-right')
@@ -422,7 +422,7 @@ function TableHoverActions({
         <Tooltip content="Add row below" disabled={!isLeftVisible}>
           <MotionIconButton
             className="z-10 text-zinc-600 bg-zinc-50 dark:bg-zinc-750 dark:border-zinc-600 dark:text-zinc-300 border-zinc-200 border"
-            aria-label="Add row"
+            aria-label="Add row below"
             type="button"
             onPress={() =>
               handleAdd(hoveredLeftCellRef.current, 'insert-row-below')

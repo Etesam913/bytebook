@@ -33,7 +33,14 @@
   --color-zinc-750: rgb(53, 53, 59);
   --color-zinc-825: rgb(38, 38, 42);
   --color-zinc-850: rgb(30, 30, 36);
+  --animate-loader: loader 0.75s steps(12) infinite;
   --animate-sync-dot: sync-dot 1s infinite;
+
+  @keyframes loader {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 
   @keyframes sync-dot {
     0%,
@@ -46,7 +53,16 @@
   }
 }
 
-@layer utilities {
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --animate-sync-dot: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none;
+  }
 }
 
 :root {

@@ -172,14 +172,16 @@ export function FolderRenderer({
         {...dragProps}
       >
         {isLoading ? (
-          <motion.section
+          <motion.div
+            role="status"
+            aria-label="Loading folder…"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
             className="mb-[25%] flex flex-1 items-center justify-center"
           >
             <Loader width="1.25rem" height="1.25rem" />
-          </motion.section>
+          </motion.div>
         ) : (
           <section className="min-h-0 min-w-0 flex-1">
             <VirtuosoGrid

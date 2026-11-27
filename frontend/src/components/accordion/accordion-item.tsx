@@ -21,7 +21,6 @@ export function AccordionItem({
     <Link
       onContextMenu={onContextMenu}
       draggable
-      target="_blank"
       onDragStart={(e) => {
         const dragElement = e.currentTarget;
         const ghostElement = createGhostElementFromHtmlElement({
@@ -48,9 +47,9 @@ export function AccordionItem({
           height="1rem"
         />
       )}
-      <p className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm">
+      <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm">
         {itemName}
-      </p>
+      </span>
     </Link>
   );
 

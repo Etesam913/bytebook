@@ -37,6 +37,7 @@ export function Tags({ filePath }: { filePath: FilePath }) {
         </Button>
         {isLoading ? (
           <motion.span
+            role="status"
             className="flex items-center gap-2 text-zinc-500 dark:text-zinc-300"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

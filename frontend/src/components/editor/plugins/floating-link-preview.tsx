@@ -1,7 +1,7 @@
 import { omitUndefined } from '@utils/optional';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { SelectionAlwaysOnDisplay } from '@lexical/react/LexicalSelectionAlwaysOnDisplay';
-import { AnimatePresence, motion } from 'motion/react';
+import { Toolbar } from 'react-aria-components/Toolbar';
 import {
   type CSSProperties,
   type Dispatch,
@@ -18,14 +18,13 @@ import {
   $isRangeSelection,
 } from 'lexical';
 import type { UseInteractionsReturn } from '@floating-ui/react';
-import { easingFunctions, getDefaultButtonVariants } from '@/animations';
+import { getDefaultButtonVariants } from '@/animations';
 import { SubmitLink } from '@/icons/submit-link';
 import type { FloatingDataType } from '@/types';
 import { MotionIconButton } from '@components/buttons';
 import { FilePen } from '@/icons/file-pen';
 import { Trash } from '@/icons/trash';
 import { Tooltip } from '@components/tooltip';
-import { cn } from '@utils/string-formatting';
 import {
   $createLinkNode,
   $isAutoLinkNode,
@@ -209,124 +208,108 @@ export function FloatingLinkPreview({
       {shouldKeepSelectionVisible && (
         <SelectionAlwaysOnDisplay onReposition={stylePersistentSelection} />
       )}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.form
-            ref={setFloating}
-            aria-label={isLinkMenuOpen ? 'Link editor' : 'Link actions'}
-            data-testid="floating-toolbar"
-            onPointerEnter={cancelHoverDismiss}
-            onPointerLeave={dismissHoverPreview}
-            initial={{ opacity: 1 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 1 }}
-            style={omitUndefined(floatingStyles)}
-            transition={{ ease: easingFunctions['ease-out-circ'] }}
-            className={cn(
-              'bg-zinc-50/92.5 dark:bg-zinc-700/92.5 p-1 rounded-md shadow-lg flex items-center gap-1 z-50 border border-zinc-300 dark:border-zinc-600',
-              isLinkPreviewOpen && 'gap-0.5'
-            )}
-            onSubmit={(e) => {
-              e.preventDefault();
-              // The hover-only preview does not submit link changes.
-              if (!isLinkMenuOpen) {
-                return;
-              }
-
-              let newUrl: string | null =
-                inputRef.current?.value.trim() ?? null;
-              // Treat an empty input as a request to remove the link.
-              if (newUrl === '' || newUrl === null) {
-                newUrl = null;
-              }
-              submitLink(newUrl);
-            }}
-            {...getFloatingProps(focusWithinProps)}
-          >
-            {isLinkPreviewOpen && (
-              <>
-                <span className="max-w-64 truncate px-1.5 text-sm text-zinc-700 dark:text-zinc-300">
-                  {floatingData.previousUrl}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="mx-1 h-4 border-l border-zinc-300 dark:border-zinc-600"
-                />
-                <Tooltip content="Edit link">
-                  <MotionIconButton
-                    {...getDefaultButtonVariants()}
-                    type="button"
-                    aria-label="Edit link"
-                    className="hover:bg-zinc-200 focus-visible:bg-zinc-200 dark:hover:bg-zinc-600 dark:focus-visible:bg-zinc-600"
-                    onPress={() => {
-                      editor.read(() => {
-                        const selection = $getSelection();
-                        setFloatingData({
-                          ...floatingData,
-                          type: 'link',
-                          previousSelection: $isRangeSelection(selection)
-                            ? selection.clone()
-                            : null,
-                        });
+      {isMenuOpen && (
+        <div
+          ref={setFloating}
+          data-testid="floating-toolbar"
+          onPointerEnter={cancelHoverDismiss}
+          onPointerLeave={dismissHoverPreview}
+          style={omitUndefined(floatingStyles)}
+          className="bg-zinc-50/92.5 dark:bg-zinc-700/92.5 p-1 rounded-md shadow-lg z-50 border border-zinc-300 dark:border-zinc-600"
+          {...getFloatingProps(focusWithinProps)}
+        >
+          {isLinkPreviewOpen ? (
+            <Toolbar
+              aria-label="Link actions"
+              className="flex items-center gap-0.5"
+            >
+              <span className="max-w-64 truncate px-1.5 text-sm text-zinc-700 dark:text-zinc-300">
+                {floatingData.previousUrl}
+              </span>
+              <span
+                aria-hidden="true"
+                className="mx-1 h-4 border-l border-zinc-300 dark:border-zinc-600"
+              />
+              <Tooltip content="Edit link">
+                <MotionIconButton
+                  {...getDefaultButtonVariants()}
+                  type="button"
+                  aria-label="Edit link"
+                  className="hover:bg-zinc-200 focus-visible:bg-zinc-200 dark:hover:bg-zinc-600 dark:focus-visible:bg-zinc-600"
+                  onPress={() => {
+                    editor.read(() => {
+                      const selection = $getSelection();
+                      setFloatingData({
+                        ...floatingData,
+                        type: 'link',
+                        previousSelection: $isRangeSelection(selection)
+                          ? selection.clone()
+                          : null,
                       });
-                    }}
-                  >
-                    <FilePen width="1rem" height="1rem" />
-                  </MotionIconButton>
-                </Tooltip>
-                <Tooltip content="Remove link">
-                  <MotionIconButton
-                    {...getDefaultButtonVariants()}
-                    type="button"
-                    aria-label="Remove link"
-                    className="hover:bg-zinc-200 focus-visible:bg-zinc-200 dark:hover:bg-zinc-600 dark:focus-visible:bg-zinc-600"
-                    onPress={() => submitLink(null)}
-                  >
-                    <Trash width="1rem" height="1rem" />
-                  </MotionIconButton>
-                </Tooltip>
-              </>
-            )}
-            {isLinkMenuOpen && (
-              <>
-                <AppTextField
-                  key={floatingData.linkNodeKey ?? 'new-link'}
-                  ref={inputRef}
-                  aria-label="URL"
-                  defaultValue={floatingData.previousUrl ?? 'https://'}
-                  autoFocus
-                  onFocus={(event) => event.target.select()}
-                  inputClassName="text-sm w-64"
-                  maxLength={undefined}
-                  onKeyDown={(e) => {
-                    // Escape cancels editing and restores the original selection.
-                    if (e.key === 'Escape') {
-                      e.preventDefault();
-                      closeMenu();
-
-                      editor.update(() => {
-                        $setSelection(
-                          floatingData.previousSelection?.clone() ?? null
-                        );
-                      });
-                    }
+                    });
                   }}
-                />
-                <Tooltip content="Submit link">
-                  <MotionIconButton
-                    type="submit"
-                    aria-label="Submit link"
-                    className="hover:bg-zinc-200 focus-visible:bg-zinc-200 dark:hover:bg-zinc-600 dark:focus-visible:bg-zinc-600"
-                    {...getDefaultButtonVariants()}
-                  >
-                    <SubmitLink height="1rem" width="1rem" />
-                  </MotionIconButton>
-                </Tooltip>
-              </>
-            )}
-          </motion.form>
-        )}
-      </AnimatePresence>
+                >
+                  <FilePen width="1rem" height="1rem" />
+                </MotionIconButton>
+              </Tooltip>
+              <Tooltip content="Remove link">
+                <MotionIconButton
+                  {...getDefaultButtonVariants()}
+                  type="button"
+                  aria-label="Remove link"
+                  className="hover:bg-zinc-200 focus-visible:bg-zinc-200 dark:hover:bg-zinc-600 dark:focus-visible:bg-zinc-600"
+                  onPress={() => submitLink(null)}
+                >
+                  <Trash width="1rem" height="1rem" />
+                </MotionIconButton>
+              </Tooltip>
+            </Toolbar>
+          ) : (
+            <form
+              aria-label="Link editor"
+              className="flex items-center gap-1"
+              onSubmit={(event) => {
+                event.preventDefault();
+                submitLink(inputRef.current?.value.trim() || null);
+              }}
+            >
+              <AppTextField
+                key={floatingData.linkNodeKey ?? 'new-link'}
+                ref={inputRef}
+                aria-label="URL"
+                defaultValue={floatingData.previousUrl ?? 'https://'}
+                autoFocus
+                onFocus={(event) => event.target.select()}
+                inputClassName="text-sm w-64"
+                maxLength={undefined}
+                onKeyDown={(e) => {
+                  // Escape cancels editing and restores the original selection.
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeMenu();
+
+                    editor.update(() => {
+                      $setSelection(
+                        floatingData.previousSelection?.clone() ?? null
+                      );
+                    });
+                  }
+                }}
+              />
+              <Tooltip content="Submit link">
+                <MotionIconButton
+                  type="submit"
+                  aria-label="Submit link"
+                  className="hover:bg-zinc-200 focus-visible:bg-zinc-200 dark:hover:bg-zinc-600 dark:focus-visible:bg-zinc-600"
+                  {...getDefaultButtonVariants()}
+                >
+                  <SubmitLink height="1rem" width="1rem" />
+                </MotionIconButton>
+              </Tooltip>
+            </form>
+          )}
+        </div>
+      )}
     </>
   );
 }

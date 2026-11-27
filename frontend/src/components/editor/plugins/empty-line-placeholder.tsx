@@ -139,6 +139,7 @@ export function EmptyLinePlaceholderPlugin({
 
   return createPortal(
     <div
+      aria-hidden="true"
       className="pointer-events-none select-none text-zinc-400 dark:text-zinc-500 absolute whitespace-nowrap"
       style={{
         position: 'absolute',

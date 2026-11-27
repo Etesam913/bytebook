@@ -5,6 +5,7 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 import { StrictMode } from 'react';
+import { MotionConfig } from 'motion/react';
 import ReactDOM from 'react-dom/client';
 import App from '@/App';
 import '@/index.css';
@@ -44,7 +45,9 @@ const queryClient = new QueryClient({
 ReactDOM.createRoot(rootElem).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <MotionConfig reducedMotion="user">
+        <App />
+      </MotionConfig>
     </QueryClientProvider>
   </StrictMode>
 );

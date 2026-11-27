@@ -82,7 +82,6 @@ export function TreeSearchInput({
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        inputClassName="pr-8 [&::-webkit-search-cancel-button]:ml-2"
         // SearchField clears on Escape by itself; only the blur is app behaviour.
         onClear={() => inputRef.current?.blur()}
         suffix={

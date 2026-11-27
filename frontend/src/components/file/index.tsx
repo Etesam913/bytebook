@@ -44,7 +44,11 @@ export function File({
 
   if (isLoading) {
     return (
-      <span className="inline-flex items-center justify-center px-1 my-4">
+      <span
+        role="status"
+        aria-label="Loading attachment…"
+        className="inline-flex items-center justify-center px-1 my-4"
+      >
         <Loader width="1.75rem" height="1.75rem" />
       </span>
     );

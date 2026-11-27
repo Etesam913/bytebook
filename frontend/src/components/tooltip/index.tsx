@@ -124,6 +124,7 @@ export function TooltipContent({
     >
       <OverlayArrow>
         <svg
+          aria-hidden="true"
           width={10}
           height={10}
           viewBox="0 0 10 10"

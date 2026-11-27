@@ -356,7 +356,7 @@ function TreeMenuPopover({
   useInteractOutside({
     ref: menuRef,
     onInteractOutside: () => onClose({ restoreFocus: false }),
-    isDisabled: isSelfDismissing,
+    isDisabled: !isSelfDismissing,
   });
 
   // A standalone Tab press should close the menu. RAC normally leaves that to

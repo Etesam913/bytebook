@@ -96,13 +96,13 @@ export class CodeNode extends DecoratorNode<JSX.Element> {
 
   // View
   createDOM(config: EditorConfig): HTMLElement {
-    const span = document.createElement('span');
+    const element = document.createElement('div');
     const theme = config.theme;
     const className = theme.image;
     if (className !== undefined) {
-      span.className = className;
+      element.className = className;
     }
-    return span;
+    return element;
   }
 
   updateDOM(): false {

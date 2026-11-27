@@ -30,6 +30,7 @@ export function TagAccordionButton({
 
   return (
     <Button
+      aria-pressed={isActive}
       className={cn(
         'list-sidebar-item text-sm transition-none',
         isActive && 'bg-zinc-150 dark:bg-zinc-700',
@@ -86,9 +87,9 @@ export function TagAccordionButton({
         strokeWidth={1.75}
         className="will-change-transform"
       />
-      <p className="whitespace-nowrap text-ellipsis overflow-hidden">
+      <span className="whitespace-nowrap text-ellipsis overflow-hidden">
         {sidebarTagName}
-      </p>
+      </span>
     </Button>
   );
 }

@@ -21,7 +21,9 @@ export function ErrorText({
         className
       )}
     >
-      <p className="text-red-500">{message}</p>
+      <p role="alert" className="text-red-500">
+        {message}
+      </p>
       <MotionButton
         {...getDefaultButtonVariants({
           disabled: false,

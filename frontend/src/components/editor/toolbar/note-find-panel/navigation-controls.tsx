@@ -16,10 +16,24 @@ export function NavigationControls({
 }) {
   return (
     <>
-      <div className="text-sm text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
-        {totalMatches > 0
-          ? `${currentMatchIndex}/${totalMatches}`
-          : 'No matches'}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="text-sm text-zinc-500 dark:text-zinc-400 whitespace-nowrap"
+      >
+        {totalMatches > 0 ? (
+          <>
+            <span aria-hidden="true">
+              {currentMatchIndex}/{totalMatches}
+            </span>
+            <span className="sr-only">
+              {`Match ${currentMatchIndex} of ${totalMatches}`}
+            </span>
+          </>
+        ) : (
+          'No matches'
+        )}
       </div>
 
       <div className="flex items-center gap-1">

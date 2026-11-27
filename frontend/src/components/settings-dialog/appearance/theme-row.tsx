@@ -9,13 +9,12 @@ import darkMode from '@/assets/images/dark-mode.avif';
 import lightAndDarkMode from '@/assets/images/light-and-dark-mode.avif';
 
 const THEMES = [
-  { value: 'light', label: 'Light', imgSrc: lightMode, imgAlt: 'light mode' },
-  { value: 'dark', label: 'Dark', imgSrc: darkMode, imgAlt: 'dark mode' },
+  { value: 'light', label: 'Light', imgSrc: lightMode },
+  { value: 'dark', label: 'Dark', imgSrc: darkMode },
   {
     value: 'system',
     label: 'System',
     imgSrc: lightAndDarkMode,
-    imgAlt: 'light and dark mode',
   },
 ] as const;
 

@@ -20,7 +20,10 @@ import { TreeContextMenu } from './tree-context-menu';
 
 function TreeMessage({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400">
+    <div
+      role="status"
+      className="px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400"
+    >
       {children}
     </div>
   );
@@ -44,7 +47,11 @@ export function FilteredFileTree({
 }) {
   if (isLoading && !paths) {
     return (
-      <div className="flex justify-center py-3 text-zinc-500 dark:text-zinc-400">
+      <div
+        role="status"
+        aria-label="Loading filtered files…"
+        className="flex justify-center py-3 text-zinc-500 dark:text-zinc-400"
+      >
         <Loader width="1.25rem" height="1.25rem" />
       </div>
     );

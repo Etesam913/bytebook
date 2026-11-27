@@ -29,7 +29,7 @@ export function AccordionButton({
       {...props}
     >
       {icon}
-      <p>{title}</p>
+      <span>{title}</span>
       <motion.span
         className="ml-auto cursor-pointer"
         initial={{ rotateZ: isOpen ? 180 : 0 }}

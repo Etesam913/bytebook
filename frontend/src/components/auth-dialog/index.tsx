@@ -39,14 +39,13 @@ function ForgotPassword({ email }: { email: string }) {
       >
         Forgot password?
       </Button>
+      <p role="alert" className="text-red-500 empty:absolute">
+        {error?.message}
+      </p>
       <p
         role="status"
-        className={cn(
-          'text-zinc-600 dark:text-zinc-400 empty:hidden',
-          error && 'text-red-500 dark:text-red-500'
-        )}
+        className="text-zinc-600 dark:text-zinc-400 empty:absolute"
       >
-        {error?.message}
         {isSuccess && `Password reset email sent to ${sentToEmail}`}
       </p>
     </div>
@@ -117,6 +116,7 @@ export function AuthDialogChildren({
         className="mt-1 w-full text-center justify-center"
         type="submit"
         isDisabled={isPending}
+        aria-busy={isPending}
         aria-label={AUTH_DIALOG_TITLES[mode]}
       >
         {isPending ? (

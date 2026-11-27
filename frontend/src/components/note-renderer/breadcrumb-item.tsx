@@ -7,19 +7,18 @@ import { cn } from '@utils/string-formatting';
 export function BreadcrumbTrail({
   className,
   children,
-  ...props
+  'aria-label': ariaLabel,
 }: {
   className?: string;
   children: ReactNode;
   'aria-label': string;
 }) {
   return (
-    <Breadcrumbs
-      {...props}
-      className={cn('flex min-w-0 items-center gap-1', className)}
-    >
-      {children}
-    </Breadcrumbs>
+    <nav aria-label={ariaLabel} className={cn('min-w-0', className)}>
+      <Breadcrumbs className="flex min-w-0 items-center gap-1">
+        {children}
+      </Breadcrumbs>
+    </nav>
   );
 }
 

@@ -76,6 +76,7 @@ export function MediaMetadata({
       <div className="flex shrink-0 items-center gap-1.5">
         {isLoading ? (
           <motion.span
+            role="status"
             className="flex shrink-0 items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-300"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

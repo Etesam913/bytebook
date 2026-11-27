@@ -36,9 +36,9 @@ export function MyTagsAccordion() {
         }}
         isLoading={isLoading}
         emptyElement={
-          <li className="text-left list-none text-zinc-500 dark:text-zinc-300 text-xs">
+          <p className="text-left text-zinc-500 dark:text-zinc-300 text-xs">
             Type #tagName in a note to create a tag
-          </li>
+          </p>
         }
         contentType="tag"
         dataItemToKey={(tagName) => tagName}

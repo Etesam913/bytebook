@@ -36,8 +36,9 @@ export function BottomBar({
     };
   }, []);
 
-  const lastUpdatedText = frontmatter.lastUpdated
-    ? timeSince(new Date(frontmatter.lastUpdated), now)
+  const { lastUpdated } = frontmatter;
+  const lastUpdatedText = lastUpdated
+    ? timeSince(new Date(lastUpdated), now)
     : null;
 
   const folderSegments = filePath.folder
@@ -82,10 +83,13 @@ export function BottomBar({
           {safeDecodeURIComponent(filePath.note)}
         </BreadcrumbItem>
       </BreadcrumbTrail>
-      {lastUpdatedText && (
-        <p className="text-zinc-500 dark:text-zinc-300 whitespace-nowrap text-ellipsis ml-auto">
+      {lastUpdated && lastUpdatedText && (
+        <time
+          dateTime={lastUpdated}
+          className="text-zinc-500 dark:text-zinc-300 whitespace-nowrap text-ellipsis ml-auto"
+        >
           Last Updated: {' ' + lastUpdatedText} ago
-        </p>
+        </time>
       )}
     </footer>
   );

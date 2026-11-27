@@ -1,6 +1,6 @@
 import { ListBox, ListBoxItem } from 'react-aria-components/ListBox';
 import { AppIconButton } from '@components/buttons';
-import { AppCheckbox } from '@components/checkbox';
+import { CheckboxIndicator } from '@components/checkbox';
 import { cn } from '@utils/string-formatting';
 import { TagPlus } from '@/icons/tag-plus';
 import type { Key } from 'react-aria-components';
@@ -80,11 +80,12 @@ export function TagSelectionList({
           {searchTerm}&quot;
         </AppIconButton>
       )}
-      {displayedTags.length === 0 && !showCreateButton && (
-        <span className="text-sm text-zinc-500 dark:text-zinc-400 p-1.5">
-          No tags found
-        </span>
-      )}
+      <p
+        role="status"
+        className="text-sm text-zinc-500 dark:text-zinc-400 p-1.5 empty:absolute empty:p-0"
+      >
+        {displayedTags.length === 0 && !showCreateButton && 'No tags found'}
+      </p>
       {displayedTags.length > 0 && (
         <ListBox
           aria-label="Tags"
@@ -101,26 +102,15 @@ export function TagSelectionList({
             const isIndeterminate =
               tagCount > 0 && tagCount < totalSelectedNotes;
 
-            /**
-             * Builds the screen-reader label describing the tag's selection
-             * state (fully selected, partially selected with count, or
-             * unselected).
-             */
-            const getAriaLabel = () => {
-              if (isIndeterminate) {
-                return `${item.name} tag, partially selected (${tagCount} of ${totalSelectedNotes} notes)`;
-              }
-              if (isFullySelected) {
-                return `${item.name} tag, selected`;
-              }
-              return `${item.name} tag, not selected`;
-            };
-
             return (
               <ListBoxItem
                 id={item.id}
                 textValue={item.name}
-                aria-label={getAriaLabel()}
+                aria-label={
+                  isIndeterminate
+                    ? `${item.name} tag, partially selected (${tagCount} of ${totalSelectedNotes} notes)`
+                    : `${item.name} tag`
+                }
                 className={({ isFocused }) =>
                   cn(
                     'flex items-center gap-2 py-0.5 px-1.5 rounded-md outline-hidden',
@@ -128,14 +118,9 @@ export function TagSelectionList({
                   )
                 }
               >
-                <AppCheckbox
-                  name="tags"
-                  value={item.name}
+                <CheckboxIndicator
                   isSelected={isFullySelected}
                   isIndeterminate={isIndeterminate}
-                  onChange={() => {}}
-                  className="pointer-events-none"
-                  aria-hidden="true"
                 />
                 <span className="dark:text-zinc-200" aria-hidden="true">
                   {item.name}

@@ -132,6 +132,8 @@ export function SidebarList<T>({
   if (isLoading) {
     return (
       <motion.div
+        role="status"
+        aria-label="Loading…"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.35 }}

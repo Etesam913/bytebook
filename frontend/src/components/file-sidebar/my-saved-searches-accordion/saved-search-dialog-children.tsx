@@ -13,7 +13,7 @@ export function SavedSearchDialogChildren({
 
   return (
     <>
-      <fieldset>
+      <div>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           Are you sure you want to{' '}
           <span className="text-red-500">
@@ -26,7 +26,7 @@ export function SavedSearchDialogChildren({
           {searchesToDelete.size > 1 ? 'These searches' : 'This search'} will be
           permanently removed.{' '}
         </p>
-      </fieldset>
+      </div>
       <MotionButton
         type="submit"
         {...getDefaultButtonVariants()}

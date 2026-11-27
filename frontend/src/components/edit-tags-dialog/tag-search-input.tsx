@@ -27,6 +27,7 @@ export function TagSearchInput({
     <div className="mb-2">
       <AppSearchField
         autoFocus
+        aria-label="Search tags or create new tag"
         placeholder="Search tags or create new tag..."
         value={searchTerm}
         onChange={onSearchTermChange}
@@ -34,7 +35,6 @@ export function TagSearchInput({
         autoCapitalize="off"
         autoComplete="off"
         spellCheck="false"
-        type="text"
         onSubmit={(value) => {
           const tagName = value.trim();
           if (tagName.length > 0) onCreateTag(tagName);
