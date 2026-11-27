@@ -2,7 +2,16 @@ import { prepareFileTreeInput } from '@pierre/trees';
 import { FileTree as PierreFileTree, useFileTree } from '@pierre/trees/react';
 import { useEffect, useRef, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { isDarkModeOnAtom } from '@/atoms';
+import {
+  fileSidebarOpenStateAtom,
+  isDarkModeOnAtom,
+  isFileMaximizedAtom,
+} from '@/atoms';
+import {
+  FILE_TREE_CREATE_FOLDER,
+  FILE_TREE_CREATE_NOTE,
+} from '@bindings/util/event-names';
+import { useCurrentWindowWailsEvent } from '@hooks/events';
 import {
   createFolderPath,
   remapPathThroughRename,
@@ -108,6 +117,8 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
   const { mutateAsync: renameTreeItem } = useTreeRenameItemMutation();
   const { mutate: addFilesToFolder } = useTreeAddFilesToFolderMutation();
   const { mutateAsync: addTreeItem } = useAddTreeItemMutation();
+  const isFileMaximized = useAtomValue(isFileMaximizedAtom);
+  const isFilesSectionOpen = useAtomValue(fileSidebarOpenStateAtom).files;
 
   // Distinguishes inline creation from a normal rename. `unsubscribe` releases
   // the placeholder-removal listener; every exit from the create flow must call
@@ -240,7 +251,11 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
     getPendingCreatePaths: () => [...pendingCreatePathsRef.current],
   });
   useTreeEvents(model);
-  useTreeRouteFocus(model, isFilterMode);
+  useTreeRouteFocus({
+    model,
+    isTreeHidden: isFilterMode,
+    pendingCreateRef,
+  });
   useTreeDrop(model);
   useTreeRowHeight(model);
   const foldAnimationHandlers = useTreeFoldAnimation(model);
@@ -319,6 +334,25 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
     });
   }
 
+  // Creates inside the selected folder, or beside the selected note.
+  function handleStartCreateFromSelection(itemType: TreeItemType) {
+    const folderPath = getSelectionParentFolderPath(model.getSelectedPaths());
+    onSearchChange('');
+    // Let the canonical tree become visible before inserting a draft when
+    // creation starts from filtered results.
+    requestAnimationFrame(() => handleStartCreate({ folderPath, itemType }));
+  }
+
+  // Pierre freezes starting a rename in a zero-height tree, so the menu
+  // commands do nothing while the Files section is hidden.
+  const isTreeOnScreen = isFilesSectionOpen && !isFileMaximized;
+  useCurrentWindowWailsEvent(FILE_TREE_CREATE_NOTE, () => {
+    if (isTreeOnScreen) handleStartCreateFromSelection('file');
+  });
+  useCurrentWindowWailsEvent(FILE_TREE_CREATE_FOLDER, () => {
+    if (isTreeOnScreen) handleStartCreateFromSelection('folder');
+  });
+
   const isDarkModeOn = useAtomValue(isDarkModeOnAtom);
 
   // ── Keyboard handling ────────────────────────────────────────────────
@@ -364,17 +398,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
       {...dragHandlers}
     >
       <TreeHeader
-        onCreateFolder={() => {
-          const folderPath = getSelectionParentFolderPath(
-            model.getSelectedPaths()
-          );
-          onSearchChange('');
-          // Let the canonical tree become visible before inserting a draft when
-          // creation starts from filtered results.
-          requestAnimationFrame(() =>
-            handleStartCreate({ folderPath, itemType: 'folder' })
-          );
-        }}
+        onCreateFolder={() => handleStartCreateFromSelection('folder')}
       >
         <TreeSearchInput value={searchValue} onChange={onSearchChange} />
       </TreeHeader>

@@ -58,13 +58,21 @@ func configureSettingsMenu(app *application.App, menu *application.Menu) {
 	settings.OnClick(emitToCurrentWindow(app, util.EventSettingsOpen))
 }
 
-// configureFileMenu sets up the "New Window" submenu item and its accelerator and click handler.
+// configureFileMenu sets up the create and "New Window" submenu items with their accelerators and click handlers.
 func configureFileMenu(app *application.App, menu *application.Menu) {
 	item := menu.ItemAt(1)
 	if !item.IsSubmenu() {
 		return
 	}
 	sub := item.GetSubmenu()
+	createNote := sub.Add("Create Note")
+	createNote.SetAccelerator("cmdorctrl+n")
+	createNote.OnClick(emitToCurrentWindow(app, util.EventFileTreeCreateNote))
+
+	createFolder := sub.Add("Create Folder")
+	createFolder.SetAccelerator("alt+cmdorctrl+n")
+	createFolder.OnClick(emitToCurrentWindow(app, util.EventFileTreeCreateFolder))
+
 	newWin := sub.Add("New Window")
 	newWin.SetAccelerator("shift+cmdorctrl+n")
 	newWin.OnClick(func(ctx *application.Context) {

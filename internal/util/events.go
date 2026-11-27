@@ -17,21 +17,23 @@ const (
 	EventFolderCreate = "folder:create"
 
 	// UI events
-	EventZoomIn              = "zoom:in"
-	EventZoomOut             = "zoom:out"
-	EventZoomReset           = "zoom:reset"
-	EventSettingsOpen        = "settings:open"
-	EventSearchNote          = "search:note"
-	EventQuickOpen           = "navigation:quick-open"
-	EventCommandPaletteOpen  = "commands:open"
-	EventFullscreen          = "window:fullscreen"
-	EventToggleSidebar       = "sidebar:toggle"
-	EventFileTreeFilterFocus = "file-tree:filter:focus"
-	EventFileTreeContentDrop = "file-tree:content-drop"
-	EventEditorContentDrop   = "editor:content-drop"
-	EventFolderContentDrop   = "folder:content-drop"
-	EventNavigateBack        = "navigation:back"
-	EventNavigateForward     = "navigation:forward"
+	EventZoomIn               = "zoom:in"
+	EventZoomOut              = "zoom:out"
+	EventZoomReset            = "zoom:reset"
+	EventSettingsOpen         = "settings:open"
+	EventSearchNote           = "search:note"
+	EventQuickOpen            = "navigation:quick-open"
+	EventCommandPaletteOpen   = "commands:open"
+	EventFullscreen           = "window:fullscreen"
+	EventToggleSidebar        = "sidebar:toggle"
+	EventFileTreeFilterFocus  = "file-tree:filter:focus"
+	EventFileTreeCreateNote   = "file-tree:create-note"
+	EventFileTreeCreateFolder = "file-tree:create-folder"
+	EventFileTreeContentDrop  = "file-tree:content-drop"
+	EventEditorContentDrop    = "editor:content-drop"
+	EventFolderContentDrop    = "folder:content-drop"
+	EventNavigateBack         = "navigation:back"
+	EventNavigateForward      = "navigation:forward"
 
 	// File watcher events
 	EventSettingsUpdate    = "settings:update"
@@ -116,6 +118,8 @@ func init() {
 	application.RegisterEvent[bool](EventFullscreen)
 	application.RegisterEvent[application.Void](EventToggleSidebar)
 	application.RegisterEvent[application.Void](EventFileTreeFilterFocus)
+	application.RegisterEvent[application.Void](EventFileTreeCreateNote)
+	application.RegisterEvent[application.Void](EventFileTreeCreateFolder)
 	application.RegisterEvent[ContentDropEventData](EventFileTreeContentDrop)
 	application.RegisterEvent[ContentDropEventData](EventEditorContentDrop)
 	application.RegisterEvent[ContentDropEventData](EventFolderContentDrop)

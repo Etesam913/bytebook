@@ -1,5 +1,5 @@
 import type { FileTree as PierreFileTree } from '@pierre/trees';
-import { useEffect } from 'react';
+import { useEffect, type RefObject } from 'react';
 import {
   clearStaleTreeSelection,
   getRenameInput,
@@ -13,10 +13,15 @@ import { useTreeRouteTargetPath } from './use-tree-route-target-path';
 // package itself scrolls only on user-driven focus changes, so this also
 // covers the cases it misses: a freshly revealed panel (the sidebar hides the
 // tree after it becomes visible again) and deep links.
-export function useTreeRouteFocus(
-  model: PierreFileTree,
-  isTreeHidden: boolean
-) {
+export function useTreeRouteFocus({
+  model,
+  isTreeHidden,
+  pendingCreateRef,
+}: {
+  model: PierreFileTree;
+  isTreeHidden: boolean;
+  pendingCreateRef: RefObject<unknown>;
+}) {
   const targetPath = useTreeRouteTargetPath();
 
   useEffect(() => {
@@ -40,8 +45,9 @@ export function useTreeRouteFocus(
         return;
       }
       // Never move focus while the inline rename editor is open — focusPath
-      // would blur it, which commits the rename mid-edit.
-      if (getRenameInput(model)) return;
+      // would blur it, which commits the rename mid-edit. A pending create
+      // counts too: its input mounts only once the row scrolls into view.
+      if (getRenameInput(model) || pendingCreateRef.current) return;
       shouldScrollIntoView = false;
       revealTreePath(model, targetPath);
     };
