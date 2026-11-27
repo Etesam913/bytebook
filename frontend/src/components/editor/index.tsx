@@ -46,6 +46,7 @@ import { SavePlugin } from './plugins/save';
 import { TableOfContentsPlugin } from './plugins/table-of-contents';
 import { Toolbar } from './toolbar';
 import { getTransformers } from './transformers';
+import { parseFrontMatter } from './utils/markdown/note-metadata';
 import { noteHandleChange } from './utils/note-commands.ts';
 import { useAutoScrollDuringDrag } from '@hooks/draggable';
 import { useNoteIntersectionObserver } from './hooks/intersection-observer';
@@ -108,7 +109,9 @@ function LoadedNotesEditor({
     null
   );
   const [isFileMaximized, setIsFileMaximized] = useAtom(isFileMaximizedAtom);
-  const [frontmatter, setFrontmatter] = useState<Frontmatter>({});
+  const [frontmatter, setFrontmatter] = useState<Frontmatter>(
+    () => parseFrontMatter(markdown).frontMatter
+  );
 
   const draggedGhostElement = useAtomValue(draggedGhostElementAtom);
   // Overflow container ref is used to handle the auto-scroll during drag

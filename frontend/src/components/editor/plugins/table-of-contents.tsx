@@ -3,7 +3,9 @@ import {
   TableOfContentsPlugin as LexicalTableOfContentsPlugin,
   type TableOfContentsEntry,
 } from '@lexical/react/LexicalTableOfContentsPlugin';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ListBox, ListBoxItem } from 'react-aria-components/ListBox';
+import { easingFunctions } from '@/animations';
 import { cn } from '@utils/string-formatting';
 
 function getPadding(level: string) {
@@ -79,19 +81,34 @@ function TableOfContentsElement({
 }
 
 export function TableOfContentsPlugin({ isVisible }: { isVisible: boolean }) {
-  if (!isVisible) return null;
+  const reduceMotion = useReducedMotion();
 
   return (
-    <div className="overflow-hidden shrink-0">
-      <LexicalTableOfContentsPlugin>
-        {(tableOfContentsArray) => (
-          <TableOfContentsElement
-            content={tableOfContentsArray.filter(
-              ([, title]) => title.trim().length > 0
+    <AnimatePresence initial={false}>
+      {isVisible && (
+        <motion.div
+          // The target stays 'auto', so heading edits resize without replaying.
+          initial={{ height: 0 }}
+          animate={{ height: 'auto' }}
+          exit={{ height: 0 }}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { duration: 0.25, ease: easingFunctions['ease-out-cubic'] }
+          }
+          className="overflow-hidden shrink-0"
+        >
+          <LexicalTableOfContentsPlugin>
+            {(tableOfContentsArray) => (
+              <TableOfContentsElement
+                content={tableOfContentsArray.filter(
+                  ([, title]) => title.trim().length > 0
+                )}
+              />
             )}
-          />
-        )}
-      </LexicalTableOfContentsPlugin>
-    </div>
+          </LexicalTableOfContentsPlugin>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
