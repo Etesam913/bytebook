@@ -1,7 +1,5 @@
 import { PaletteBody } from './palette-body';
-import { CreateNote } from './create-note';
-import { useAddTreeItemMutation } from '@hooks/tree-items';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAtom, useAtomValue, useStore } from 'jotai';
 import { Dialog as AriaDialog } from 'react-aria-components/Dialog';
 import { Modal, ModalOverlay } from 'react-aria-components/Modal';
@@ -10,22 +8,13 @@ import {
   commandPaletteModeAtom,
   contextMenuDataAtom,
   dialogDataAtom,
-  focusTreeFilterInputAtom,
-  fileSidebarOpenStateAtom,
-  isFileMaximizedAtom,
-  treeFilterQueryAtom,
 } from '@/atoms';
 import { useCurrentWindowWailsEvent } from '@hooks/events';
 import { QUICK_OPEN, COMMAND_PALETTE_OPEN } from '@bindings/util/event-names';
 
 export function CommandPalette() {
   const [mode, setMode] = useAtom(commandPaletteModeAtom);
-  const [creating, setCreating] = useState(false);
-  const createNote = useAddTreeItemMutation();
   function dismiss() {
-    if (createNote.isPending) return;
-    setCreating(false);
-    createNote.reset();
     setMode(null);
   }
   const dialog = useAtomValue(dialogDataAtom);
@@ -35,7 +24,6 @@ export function CommandPalette() {
   const blocked = dialog.isOpen || backend.isLoading;
 
   function openMode(nextMode: 'files' | 'commands') {
-    if (createNote.isPending) return;
     if (
       store.get(dialogDataAtom).isOpen ||
       store.get(backendQueryAtom).isLoading
@@ -45,8 +33,6 @@ export function CommandPalette() {
       ...previous,
       isShowing: false,
     }));
-    setCreating(false);
-    createNote.reset();
     setMode(store.get(commandPaletteModeAtom) === null ? nextMode : null);
   }
   useCurrentWindowWailsEvent(QUICK_OPEN, () => {
@@ -78,8 +64,7 @@ export function CommandPalette() {
   return (
     <ModalOverlay
       isOpen
-      isDismissable={!createNote.isPending}
-      isKeyboardDismissDisabled={createNote.isPending}
+      isDismissable
       onOpenChange={(open) => {
         if (!open) dismiss();
       }}
@@ -87,13 +72,7 @@ export function CommandPalette() {
     >
       <Modal className="w-[min(40rem,90vw)] outline-none">
         <AriaDialog
-          aria-label={
-            creating
-              ? 'Create note'
-              : mode === 'files'
-                ? 'Quick Open'
-                : 'Command Palette'
-          }
+          aria-label={mode === 'files' ? 'Quick Open' : 'Command Palette'}
           className="rounded-xl border border-zinc-300 bg-zinc-50 shadow-2xl outline-none dark:border-zinc-700 dark:bg-zinc-800"
         >
           <div
@@ -117,46 +96,7 @@ export function CommandPalette() {
               }
             }}
           >
-            {creating ? (
-              <CreateNote
-                isPending={createNote.isPending}
-                error={createNote.error}
-                onBack={() => setCreating(false)}
-                onShowFiles={() =>
-                  closeAndRun(() => {
-                    store.set(isFileMaximizedAtom, false);
-                    store.set(focusTreeFilterInputAtom);
-                  })
-                }
-                onSubmit={async ({ title, parent }) => {
-                  try {
-                    await createNote.mutateAsync({
-                      parentFolderPath: parent,
-                      addType: 'file',
-                      newName: title,
-                    });
-                    setCreating(false);
-                    closeAndRun(() => {
-                      store.set(treeFilterQueryAtom, '');
-                      store.set(isFileMaximizedAtom, false);
-                      store.set(fileSidebarOpenStateAtom, { files: true });
-                    });
-                  } catch {
-                    // Keep the folder picker available to retry after a failure.
-                  }
-                }}
-              />
-            ) : (
-              <PaletteBody
-                key={mode}
-                mode={mode}
-                onCreateNote={() => {
-                  createNote.reset();
-                  setCreating(true);
-                }}
-                closeAndRun={closeAndRun}
-              />
-            )}
+            <PaletteBody key={mode} mode={mode} closeAndRun={closeAndRun} />
           </div>
         </AriaDialog>
       </Modal>

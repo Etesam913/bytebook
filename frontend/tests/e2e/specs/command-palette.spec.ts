@@ -144,26 +144,35 @@ test('creates a note from the palette, writes content, and reopens it', async ({
     method: 'AddNoteToFolder',
   } as const;
   await mockBinding(context, addNote, { success: true, message: '' });
-  await page.goto('/');
+  await mockNote(context, '');
+  await page.goto('/notes/Economics%20Notes/Inflation.md');
+  await expect(getEditor(page)).toBeVisible();
   const palette = await openPalette(page, EVENTS.COMMAND_PALETTE_OPEN);
 
   await palette.getByRole('searchbox').fill('new note');
   await palette
     .getByRole('menuitem', { name: 'New Note', exact: true })
     .click();
-  const picker = page.getByRole('dialog', { name: 'Create note', exact: true });
-  await picker.getByRole('menuitem', { name: /Economics Notes/ }).click();
+  await expect(palette).not.toBeVisible();
+  // The palette creates beside the selected note through the tree's inline input.
+  const input = page.getByRole('textbox', { name: /^Rename Untitled/ });
+  await input.fill('Groceries');
+  // The watcher may fire as soon as the mutation completes.
+  await updateMockBindingResponse(page, BINDINGS.ALL_PATHS, {
+    ...MOCK_ALL_PATHS_RESPONSE,
+    data: [...MOCK_ALL_PATHS_RESPONSE.data, 'Economics Notes/Groceries.md'],
+  });
+  await input.press('Enter');
   await expect
     .poll(() => getMockBindingCalls(page, addNote))
-    .toEqual([['Economics Notes', 'Untitled']]);
-  await expect(page).toHaveURL('/notes/Economics%20Notes/Untitled.md');
-  await expect(picker).not.toBeVisible();
+    .toEqual([['Economics Notes', 'Groceries']]);
+  await expect(page).toHaveURL('/notes/Economics%20Notes/Groceries.md');
   await getEditor(page).fill('A newly created note');
 
   await reopenSavedNote(page, 'A newly created note');
 
   await expect(getEditor(page)).toHaveText('A newly created note');
   await expect(page.getByRole('textbox', { name: 'Note title' })).toHaveValue(
-    'Untitled'
+    'Groceries'
   );
 });

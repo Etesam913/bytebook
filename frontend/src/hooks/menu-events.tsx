@@ -1,4 +1,8 @@
+import { useSetAtom } from 'jotai';
+import { requestTreeCreateAtom } from '@/atoms';
 import {
+  FILE_TREE_CREATE_FOLDER,
+  FILE_TREE_CREATE_NOTE,
   NOTE_EDIT_TAGS,
   NOTE_MOVE_TO_TRASH,
   NOTE_OPEN_IN_NEW_WINDOW,
@@ -16,6 +20,19 @@ import {
 import { useProjectSettingsQuery } from '@hooks/project-settings';
 import { useRecentItemFromRoute } from '@hooks/routes';
 import { stripTrailingSlash } from '@utils/path';
+
+// Handles the native File menu's New Note and New Folder items.
+export function useFileMenuEvents(): void {
+  const requestTreeCreate = useSetAtom(requestTreeCreateAtom);
+
+  useCurrentWindowWailsEvent(FILE_TREE_CREATE_NOTE, () => {
+    requestTreeCreate('file');
+  });
+
+  useCurrentWindowWailsEvent(FILE_TREE_CREATE_FOLDER, () => {
+    requestTreeCreate('folder');
+  });
+}
 
 // Runs the native Note menu's actions against the note or folder in the current route.
 export function useNoteMenuEvents(): void {

@@ -74,8 +74,8 @@ function createRows({
     {
       key: 'create-folder',
       content: (
-        <MenuItemLabel icon={<FolderPen {...ICON_PROPS} />}>
-          Create Folder
+        <MenuItemLabel icon={<FolderPen {...ICON_PROPS} />} shortcut="⌥⌘N">
+          New Folder
         </MenuItemLabel>
       ),
       keepFocus: true,
@@ -87,8 +87,8 @@ function createRows({
     {
       key: 'create-note',
       content: (
-        <MenuItemLabel icon={<Blog {...ICON_PROPS} />}>
-          Create Note
+        <MenuItemLabel icon={<Blog {...ICON_PROPS} />} shortcut="⌘N">
+          New Note
         </MenuItemLabel>
       ),
       keepFocus: true,

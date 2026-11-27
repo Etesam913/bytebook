@@ -19,6 +19,7 @@ import { easingFunctions } from '@/animations';
 import {
   contextMenuDataAtom,
   fileSidebarOpenStateAtom,
+  instantOpenPanelAtom,
   type SidebarFlexWeights,
   type SidebarPanelKey,
 } from '@/atoms';
@@ -64,12 +65,26 @@ export function SidebarAccordionPanel({
     ({ value }) => value === panelKey
   )?.hideKey;
 
+  const [instantOpenPanel, setInstantOpenPanel] = useAtom(instantOpenPanelAtom);
+
   useEffect(() => {
     const target = isOpen ? storedWeightsRef.current[panelKey] : 0;
+    if (isOpen && instantOpenPanel === panelKey) {
+      setInstantOpenPanel(null);
+      flexGrowMV.jump(target);
+      return;
+    }
     animate(flexGrowMV, target, {
       ease: easingFunctions['ease-out-cubic'],
     });
-  }, [isOpen, panelKey, flexGrowMV, storedWeightsRef]);
+  }, [
+    isOpen,
+    panelKey,
+    flexGrowMV,
+    storedWeightsRef,
+    instantOpenPanel,
+    setInstantOpenPanel,
+  ]);
 
   return (
     <Reorder.Item

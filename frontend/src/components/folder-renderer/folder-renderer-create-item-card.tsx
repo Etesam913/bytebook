@@ -35,21 +35,21 @@ export function FolderRendererCreateItemCard({
       <div className="flex flex-wrap items-center gap-2 py-4">
         <MotionButton
           {...getDefaultButtonVariants({ disabled: isPending })}
-          aria-label="Create folder"
+          aria-label="New folder"
           className="shrink-0 flex items-center gap-2 px-3 text-sm"
           onPress={() => startCreating('folder')}
         >
           <FolderIcon width="1rem" height="1rem" />
-          Create folder
+          New folder
         </MotionButton>
         <MotionButton
           {...getDefaultButtonVariants({ disabled: isPending })}
-          aria-label="Create note"
+          aria-label="New note"
           className="shrink-0 flex items-center gap-2 px-3 text-sm"
           onPress={() => startCreating('file')}
         >
           <Blog width="1rem" height="1rem" />
-          Create note
+          New note
         </MotionButton>
       </div>
       {creatingItemType && (

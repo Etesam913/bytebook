@@ -1,13 +1,11 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { Autocomplete } from 'react-aria-components/Autocomplete';
-import { motion } from 'motion/react';
 import { Tooltip } from '@components/tooltip';
 import {
   SEARCH_HELP_SECTIONS,
   SearchHelpSections,
 } from '@components/search-help';
 import { CircleInfo } from '@/icons/circle-info';
-import { easingFunctions } from '@/animations';
 import { AppIconButton } from '@components/buttons';
 import { AppSearchField } from '@components/input';
 
@@ -17,19 +15,11 @@ const PaletteResults = lazy(() =>
   }))
 );
 
-// Shared with CreateNote so the input slides beside the Back button.
-export const PALETTE_INPUT_LAYOUT_ID = 'command-palette-input';
-export const PALETTE_INPUT_TRANSITION = {
-  layout: { duration: 0.2, ease: easingFunctions['ease-out-cubic'] },
-};
-
 export function PaletteBody({
   mode,
-  onCreateNote,
   closeAndRun,
 }: {
   mode: 'files' | 'commands';
-  onCreateNote: () => void;
   closeAndRun: (action: () => void) => void;
 }) {
   const [query, setQuery] = useState('');
@@ -60,51 +50,44 @@ export function PaletteBody({
       }}
     >
       <Autocomplete inputValue={query} onInputChange={setQuery}>
-        {/* Clips the full-width input while it slides back from beside the Back button. */}
-        <div className="overflow-hidden p-2">
-          <motion.div
-            layoutId={PALETTE_INPUT_LAYOUT_ID}
-            layout="position"
-            transition={PALETTE_INPUT_TRANSITION}
-          >
-            <AppSearchField
-              autoFocus
-              aria-label={
-                mode === 'files'
-                  ? 'Search notes and attachments'
-                  : 'Search commands'
-              }
-              placeholder={
-                mode === 'files'
-                  ? 'Search notes…  f:filename, #tag, or a phrase'
-                  : 'Search commands'
-              }
-              maxLength={512}
-              autoCapitalize="off"
-              autoComplete="off"
-              spellCheck={false}
-              inputClassName="pr-8"
-              suffix={
-                mode === 'files' && (
-                  <Tooltip
-                    root={helpRoot}
-                    placement="bottom"
-                    content={
-                      <SearchHelpSections sections={SEARCH_HELP_SECTIONS} />
-                    }
+        <div className="p-2">
+          <AppSearchField
+            autoFocus
+            aria-label={
+              mode === 'files'
+                ? 'Search notes and attachments'
+                : 'Search commands'
+            }
+            placeholder={
+              mode === 'files'
+                ? 'Search notes…  f:filename, #tag, or a phrase'
+                : 'Search commands'
+            }
+            maxLength={512}
+            autoCapitalize="off"
+            autoComplete="off"
+            spellCheck={false}
+            inputClassName="pr-8"
+            suffix={
+              mode === 'files' && (
+                <Tooltip
+                  root={helpRoot}
+                  placement="bottom"
+                  content={
+                    <SearchHelpSections sections={SEARCH_HELP_SECTIONS} />
+                  }
+                >
+                  <AppIconButton
+                    slot={null}
+                    aria-label="Search syntax help"
+                    className="p-0.5 text-zinc-500 dark:text-zinc-400"
                   >
-                    <AppIconButton
-                      slot={null}
-                      aria-label="Search syntax help"
-                      className="p-0.5 text-zinc-500 dark:text-zinc-400"
-                    >
-                      <CircleInfo width="0.875rem" height="0.875rem" />
-                    </AppIconButton>
-                  </Tooltip>
-                )
-              }
-            />
-          </motion.div>
+                    <CircleInfo width="0.875rem" height="0.875rem" />
+                  </AppIconButton>
+                </Tooltip>
+              )
+            }
+          />
         </div>
         <Suspense
           fallback={
@@ -113,12 +96,7 @@ export function PaletteBody({
             </p>
           }
         >
-          <PaletteResults
-            query={query}
-            mode={mode}
-            onCreateNote={onCreateNote}
-            closeAndRun={closeAndRun}
-          />
+          <PaletteResults query={query} mode={mode} closeAndRun={closeAndRun} />
         </Suspense>
       </Autocomplete>
     </div>

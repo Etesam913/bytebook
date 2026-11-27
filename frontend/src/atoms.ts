@@ -70,6 +70,25 @@ export const focusTreeFilterInputAtom = atom(null, (_get, set) => {
   set(treeFilterFocusVersionAtom, (previous) => previous + 1);
 });
 
+// A pending inline create in the file tree, consumed once the tree is on screen.
+export const treeCreateRequestAtom = atom<'file' | 'folder' | null>(null);
+
+// Reveals the Files section and asks the file tree to start an inline create.
+export const requestTreeCreateAtom = atom(
+  null,
+  (get, set, itemType: 'file' | 'folder') => {
+    // Pierre freezes renaming in a zero-height tree, so skip the open animation.
+    if (!get(fileSidebarOpenStateAtom).files)
+      set(instantOpenPanelAtom, 'files');
+    set(isFileMaximizedAtom, false);
+    set(fileSidebarOpenStateAtom, { files: true });
+    set(treeCreateRequestAtom, itemType);
+  }
+);
+
+// A sidebar panel whose next open should skip the expand animation.
+export const instantOpenPanelAtom = atom<SidebarPanelKey | null>(null);
+
 // Reflects whether the application is currently rendering in dark mode.
 export const isDarkModeOnAtom = atom<boolean>(false);
 

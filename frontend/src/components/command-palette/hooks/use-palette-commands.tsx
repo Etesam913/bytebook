@@ -11,11 +11,15 @@ import {
   useRevealInFinderMutation,
 } from '@hooks/notes';
 import { useFilter } from 'react-aria-components/Autocomplete';
-import { focusTreeFilterInputAtom, isFileMaximizedAtom } from '@/atoms';
+import {
+  focusTreeFilterInputAtom,
+  isFileMaximizedAtom,
+  requestTreeCreateAtom,
+} from '@/atoms';
 import type { NotePaletteCommand, PaletteItem } from '@/types';
 import { useOpenSettingsDialog } from '@hooks/dialogs';
 
-export function usePaletteCommands(query: string, onCreateNote: () => void) {
+export function usePaletteCommands(query: string) {
   const store = useStore();
   const queryClient = useQueryClient();
   const filePath = useFilePathFromRoute();
@@ -34,8 +38,15 @@ export function usePaletteCommands(query: string, onCreateNote: () => void) {
       id: 'new-note',
       label: 'New Note',
       keywords: 'create markdown',
-      shortcut: '',
-      run: onCreateNote,
+      shortcut: '⌘N',
+      run: () => store.set(requestTreeCreateAtom, 'file'),
+    },
+    {
+      id: 'new-folder',
+      label: 'New Folder',
+      keywords: 'create directory',
+      shortcut: '⌥⌘N',
+      run: () => store.set(requestTreeCreateAtom, 'folder'),
     },
     {
       id: 'open-settings',
@@ -84,10 +95,7 @@ export function usePaletteCommands(query: string, onCreateNote: () => void) {
       id: command.id,
       label: command.label,
       description: command.shortcut,
-      action:
-        command.id === 'new-note'
-          ? { kind: 'create-note' }
-          : { kind: 'command', run: command.run },
+      action: { kind: 'command', run: command.run },
     }));
   const noteCommands: NotePaletteCommand[] = [
     {

@@ -56,11 +56,11 @@ func addSettingsItem(app *application.App, sub *application.Menu) {
 
 // configureFileMenu adds the create and window items, ending with the platform's close or quit item.
 func configureFileMenu(app *application.App, sub *application.Menu, isMac bool) {
-	createNote := sub.Add("Create Note")
+	createNote := sub.Add("New Note")
 	createNote.SetAccelerator("cmdorctrl+n")
 	createNote.OnClick(emitToCurrentWindow(app, util.EventFileTreeCreateNote))
 
-	createFolder := sub.Add("Create Folder")
+	createFolder := sub.Add("New Folder")
 	createFolder.SetAccelerator("alt+cmdorctrl+n")
 	createFolder.OnClick(emitToCurrentWindow(app, util.EventFileTreeCreateFolder))
 

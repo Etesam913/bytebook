@@ -1,17 +1,13 @@
 import { prepareFileTreeInput } from '@pierre/trees';
 import { FileTree as PierreFileTree, useFileTree } from '@pierre/trees/react';
 import { useEffect, useRef, useState } from 'react';
-import { useAtomValue } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import {
   fileSidebarOpenStateAtom,
   isDarkModeOnAtom,
   isFileMaximizedAtom,
+  treeCreateRequestAtom,
 } from '@/atoms';
-import {
-  FILE_TREE_CREATE_FOLDER,
-  FILE_TREE_CREATE_NOTE,
-} from '@bindings/util/event-names';
-import { useCurrentWindowWailsEvent } from '@hooks/events';
 import {
   createFolderPath,
   remapPathThroughRename,
@@ -345,15 +341,18 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
     requestAnimationFrame(() => handleStartCreate({ folderPath, itemType }));
   }
 
-  // Pierre freezes starting a rename in a zero-height tree, so the menu
-  // commands do nothing while the Files section is hidden.
+  // Pierre freezes starting a rename in a zero-height tree, so requests wait
+  // until the Files section is revealed.
   const isTreeOnScreen = isFilesSectionOpen && !isFileMaximized;
-  useCurrentWindowWailsEvent(FILE_TREE_CREATE_NOTE, () => {
-    if (isTreeOnScreen) handleStartCreateFromSelection('file');
-  });
-  useCurrentWindowWailsEvent(FILE_TREE_CREATE_FOLDER, () => {
-    if (isTreeOnScreen) handleStartCreateFromSelection('folder');
-  });
+  const [createRequest, setCreateRequest] = useAtom(treeCreateRequestAtom);
+
+  useEffect(() => {
+    if (!createRequest || !isTreeOnScreen) return;
+    setCreateRequest(null);
+    // A just-revealed section gets its height from motion and pierre measures
+    // it a frame later; renaming before then freezes on a zero-height tree.
+    afterTwoFrames(() => handleStartCreateFromSelection(createRequest));
+  }, [createRequest, isTreeOnScreen]);
 
   const isDarkModeOn = useAtomValue(isDarkModeOnAtom);
 

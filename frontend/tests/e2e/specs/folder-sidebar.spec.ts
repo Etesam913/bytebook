@@ -86,7 +86,7 @@ test('creates a folder beside the selected note and opens it', async ({
   const sidebar = page.getByTestId('file-sidebar');
 
   await sidebar
-    .getByRole('button', { name: 'Create Folder', exact: true })
+    .getByRole('button', { name: 'New Folder', exact: true })
     .click();
   const input = page.getByRole('textbox', {
     name: 'Rename Untitled',

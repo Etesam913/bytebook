@@ -26,7 +26,7 @@ export function TreeHeader({
             width="1rem"
             height="1rem"
           />
-          <span>Create Folder</span>
+          <span>New Folder</span>
         </MotionButton>
       </div>
       {children}

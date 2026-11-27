@@ -33,7 +33,7 @@ import { isE2ETestEnvironment } from '@utils/e2e';
 import { useSavedSearchUpdates } from '@hooks/search';
 import { useAllPathsInvalidation } from '@hooks/all-paths';
 import { useSyncSession } from '@hooks/sync';
-import { useNoteMenuEvents } from '@hooks/note-menu';
+import { useFileMenuEvents, useNoteMenuEvents } from '@hooks/menu-events';
 
 disableBackspaceNavigation();
 
@@ -61,6 +61,7 @@ function App() {
   useZoom();
   useFullscreen();
   useHistoryNavigationEvents();
+  useFileMenuEvents();
   useNoteMenuEvents();
   useRecordRecentItem();
   useRestoreLastVisitedOnLaunch();

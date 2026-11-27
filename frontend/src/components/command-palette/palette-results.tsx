@@ -14,16 +14,14 @@ import { MotionButton } from '@components/buttons';
 export function PaletteResults({
   mode,
   query,
-  onCreateNote,
   closeAndRun,
 }: {
   query: string;
   mode: 'files' | 'commands';
-  onCreateNote: () => void;
   closeAndRun: (action: () => void) => void;
 }) {
   const { items: files, search } = usePaletteResults(query, mode === 'files');
-  const commands = usePaletteCommands(query, onCreateNote);
+  const commands = usePaletteCommands(query);
   const items =
     mode === 'files'
       ? files
@@ -44,9 +42,6 @@ export function PaletteResults({
           switch (action.kind) {
             case 'open-path':
               closeAndRun(() => navigateToPath(action.path));
-              break;
-            case 'create-note':
-              onCreateNote();
               break;
             case 'command':
               closeAndRun(action.run);
@@ -148,11 +143,6 @@ function PaletteResult({ item }: { item: PaletteItem }) {
           <Text
             slot="label"
             className="min-w-0 flex-1 truncate text-sm leading-5"
-            title={
-              item.action.kind === 'open-path'
-                ? item.action.path.fullPath
-                : item.label
-            }
           >
             {item.label}
           </Text>

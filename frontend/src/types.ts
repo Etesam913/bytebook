@@ -196,6 +196,5 @@ export type PaletteItem = {
   excerpt?: string | undefined;
   action:
     | { kind: 'open-path'; path: import('@utils/path').FileOrFolderPath }
-    | { kind: 'command'; run: () => void }
-    | { kind: 'create-note' };
+    | { kind: 'command'; run: () => void };
 };
