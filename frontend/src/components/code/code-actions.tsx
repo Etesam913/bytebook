@@ -1,9 +1,12 @@
-import type { RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import type { LexicalEditor } from 'lexical';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Key } from 'react-aria-components';
 import { Button } from 'react-aria-components/Button';
 import { MenuTrigger } from 'react-aria-components/Menu';
+import { toast } from 'sonner';
 import { MotionIconButton } from '@components/buttons';
+import { Check3 } from '@/icons/check-3';
 import { Duplicate2 } from '@/icons/duplicate-2';
 import { Maximize } from '@/icons/maximize';
 import { Minimize } from '@/icons/minimize';
@@ -15,6 +18,8 @@ import { Trash } from '@/icons/trash';
 import { removeDecoratorNode } from '@utils/commands';
 import { cn } from '@utils/string-formatting';
 import { UNSAFE_PortalProvider } from '@react-aria/overlays';
+
+const COPY_CONFIRMATION_MS = 1500;
 
 export function CodeActions({
   nodeKey,
@@ -35,7 +40,20 @@ export function CodeActions({
   dialogRef: RefObject<HTMLDialogElement | null>;
   isSelected: boolean;
 }) {
+  const [copyConfirmation, setCopyConfirmation] = useState(0);
+  const showCopied = copyConfirmation > 0;
+  const reduceMotion = useReducedMotion();
   const tooltipRoot = isExpanded ? dialogRef : undefined;
+
+  useEffect(() => {
+    if (!copyConfirmation) return;
+
+    const timeout = setTimeout(
+      () => setCopyConfirmation(0),
+      COPY_CONFIRMATION_MS
+    );
+    return () => clearTimeout(timeout);
+  }, [copyConfirmation]);
 
   const items = [
     {
@@ -56,13 +74,23 @@ export function CodeActions({
     },
   ];
 
+  async function copyCode() {
+    if (!codeMirrorInstance?.view) return;
+    const editorContent = codeMirrorInstance.view.state.doc.toString();
+    if (!editorContent) return;
+
+    try {
+      await navigator.clipboard.writeText(editorContent);
+      setCopyConfirmation((confirmation) => confirmation + 1);
+    } catch {
+      toast.error('Could not copy code.');
+    }
+  }
+
   function handleAction(key: Key) {
     switch (key) {
       case 'copy-code': {
-        if (!codeMirrorInstance?.view) break;
-        const editorContent = codeMirrorInstance.view.state.doc.toString();
-        if (!editorContent) break;
-        void navigator.clipboard.writeText(editorContent);
+        void copyCode();
         break;
       }
       case 'delete': {
@@ -95,8 +123,8 @@ export function CodeActions({
       className={cn(
         'absolute flex gap-1 z-10 p-1 border border-zinc-200 dark:border-zinc-600 rounded-md shadow-lg bg-white dark:bg-zinc-750',
         isExpanded ? 'top-2 right-2' : '-top-5 right-1.5',
-        'group-hover:opacity-100 focus-within:opacity-100 has-aria-expanded:opacity-100 transition-opacity',
-        isSelected ? 'opacity-100' : 'opacity-0'
+        'group-hover:opacity-100 focus-within:opacity-100 has-aria-expanded:opacity-100 transition-opacity motion-reduce:transition-none',
+        isSelected || showCopied ? 'opacity-100' : 'opacity-0'
       )}
     >
       <Tooltip
@@ -141,7 +169,30 @@ export function CodeActions({
               )
             }
           >
-            <HorizontalDots height="1.125rem" width="1.125rem" />
+            <span aria-hidden="true" className="relative block size-4.5">
+              <AnimatePresence initial={false}>
+                <motion.span
+                  key={showCopied ? 'copied' : 'actions'}
+                  className="absolute inset-0"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.15 }}
+                >
+                  {showCopied ? (
+                    <Check3
+                      key={copyConfirmation}
+                      height="1.125rem"
+                      width="1.125rem"
+                      strokeWidth={2}
+                      animateDrawing={!reduceMotion}
+                    />
+                  ) : (
+                    <HorizontalDots height="1.125rem" width="1.125rem" />
+                  )}
+                </motion.span>
+              </AnimatePresence>
+            </span>
           </Button>
         </Tooltip>
         {isExpanded ? (
@@ -154,6 +205,10 @@ export function CodeActions({
           menuPopover
         )}
       </MenuTrigger>
+      {/* Keep the live region accessible while the menu is dismissing. */}
+      <span role="status" data-live-announcer="true" className="sr-only">
+        {showCopied && <span key={copyConfirmation}>Code copied.</span>}
+      </span>
     </div>
   );
 }
