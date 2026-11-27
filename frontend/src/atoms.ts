@@ -223,5 +223,5 @@ export const DEFAULT_SIDEBAR_FLEX_WEIGHTS: SidebarFlexWeights = {
   savedSearches: 1,
 };
 
-// Holds the open palette mode; null means the palette is closed.
-export const commandPaletteModeAtom = atom<'files' | 'commands' | null>(null);
+// Holds the palette input; null means the palette is closed.
+export const commandPaletteInputAtom = atom<string | null>(null);

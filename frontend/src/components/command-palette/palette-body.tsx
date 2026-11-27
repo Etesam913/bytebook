@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import { Autocomplete } from 'react-aria-components/Autocomplete';
 import { Tooltip } from '@components/tooltip';
 import {
@@ -17,16 +17,19 @@ const PaletteResults = lazy(() =>
 
 export function PaletteBody({
   mode,
-  initialQuery,
+  inputValue,
+  query,
+  onInputChange,
   openFileSearch,
   closeAndRun,
 }: {
   mode: 'files' | 'commands';
-  initialQuery: string;
+  inputValue: string;
+  query: string;
+  onInputChange: (value: string) => void;
   openFileSearch: (query: string) => void;
   closeAndRun: (action: () => void) => void;
 }) {
-  const [query, setQuery] = useState(initialQuery);
   const helpRoot = useRef<HTMLDivElement>(null);
   return (
     <div
@@ -53,7 +56,7 @@ export function PaletteBody({
         );
       }}
     >
-      <Autocomplete inputValue={query} onInputChange={setQuery}>
+      <Autocomplete inputValue={inputValue} onInputChange={onInputChange}>
         <div className="p-2">
           <AppSearchField
             autoFocus

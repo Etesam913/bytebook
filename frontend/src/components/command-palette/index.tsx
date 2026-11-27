@@ -1,30 +1,32 @@
 import { PaletteBody } from './palette-body';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAtom, useAtomValue, useStore } from 'jotai';
 import { Dialog as AriaDialog } from 'react-aria-components/Dialog';
 import { Modal, ModalOverlay } from 'react-aria-components/Modal';
 import {
   backendQueryAtom,
-  commandPaletteModeAtom,
+  commandPaletteInputAtom,
   contextMenuDataAtom,
   dialogDataAtom,
 } from '@/atoms';
 import { useCurrentWindowWailsEvent } from '@hooks/events';
 import { QUICK_OPEN, COMMAND_PALETTE_OPEN } from '@bindings/util/event-names';
 
+const COMMAND_PREFIX = '> ';
+
 export function CommandPalette() {
-  const [mode, setMode] = useAtom(commandPaletteModeAtom);
-  const [initialQuery, setInitialQuery] = useState('');
+  const [inputValue, setInputValue] = useAtom(commandPaletteInputAtom);
   function dismiss() {
-    setMode(null);
+    setInputValue(null);
   }
   const dialog = useAtomValue(dialogDataAtom);
   const backend = useAtomValue(backendQueryAtom);
   const store = useStore();
   const pendingAction = useRef<(() => void) | null>(null);
   const blocked = dialog.isOpen || backend.isLoading;
+  const isOpen = inputValue !== null;
 
-  function openMode(nextMode: 'files' | 'commands') {
+  function togglePalette(initialInput: string) {
     if (
       store.get(dialogDataAtom).isOpen ||
       store.get(backendQueryAtom).isLoading
@@ -34,40 +36,42 @@ export function CommandPalette() {
       ...previous,
       isShowing: false,
     }));
-    setInitialQuery('');
-    setMode(store.get(commandPaletteModeAtom) === null ? nextMode : null);
+    setInputValue((current) => (current === null ? initialInput : null));
   }
   useCurrentWindowWailsEvent(QUICK_OPEN, () => {
-    openMode('files');
+    togglePalette('');
   });
   useCurrentWindowWailsEvent(COMMAND_PALETTE_OPEN, () => {
-    openMode('commands');
+    togglePalette(COMMAND_PREFIX);
   });
 
   useEffect(() => {
-    if (blocked) setMode(null);
-  }, [blocked, setMode]);
+    if (blocked) setInputValue(null);
+  }, [blocked, setInputValue]);
 
   useEffect(() => {
-    if (mode !== null || !pendingAction.current) return;
+    if (isOpen || !pendingAction.current) return;
     const action = pendingAction.current;
     pendingAction.current = null;
     // Let the closing focus scope restore focus before the next surface takes it.
     const frame = requestAnimationFrame(action);
     return () => cancelAnimationFrame(frame);
-  }, [mode]);
+  }, [isOpen]);
 
   function closeAndRun(action: () => void) {
     pendingAction.current = action;
-    setMode(null);
+    dismiss();
   }
 
   function openFileSearch(query: string) {
-    setInitialQuery(query);
-    setMode('files');
+    // Leading whitespace keeps a literal command prefix in file search mode.
+    setInputValue(query.startsWith(COMMAND_PREFIX) ? ` ${query}` : query);
   }
 
-  if (mode === null || blocked) return null;
+  if (inputValue === null || blocked) return null;
+  const mode = inputValue.startsWith(COMMAND_PREFIX) ? 'commands' : 'files';
+  const query =
+    mode === 'commands' ? inputValue.slice(COMMAND_PREFIX.length) : inputValue;
   return (
     <ModalOverlay
       isOpen
@@ -104,9 +108,10 @@ export function CommandPalette() {
             }}
           >
             <PaletteBody
-              key={mode}
               mode={mode}
-              initialQuery={initialQuery}
+              inputValue={inputValue}
+              query={query}
+              onInputChange={setInputValue}
               openFileSearch={openFileSearch}
               closeAndRun={closeAndRun}
             />

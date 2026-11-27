@@ -65,16 +65,24 @@ test('hands a search from the command palette to Quick Open while offline', asyn
   page,
 }) => {
   await page.goto('/');
-  const commands = await openPalette(page, EVENTS.COMMAND_PALETTE_OPEN);
+  const quickOpen = await openPalette(page);
+  const input = page
+    .getByRole('dialog', { name: /^(Quick Open|Command Palette)$/ })
+    .getByRole('searchbox');
+  const commands = page.getByRole('dialog', { name: 'Command Palette' });
   const query = '#work AND f:redis';
   // Deliver the browser's offline event while keeping the mocked local Wails bridge reachable.
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
 
-  await commands.getByRole('searchbox').fill(query);
+  await input.pressSequentially('> ');
+  await expect(commands).toBeVisible();
+  await input.press('Backspace');
+  await expect(quickOpen).toBeVisible();
+  await expect(input).toHaveValue('>');
+  await input.pressSequentially(` ${query}`);
   await commands.getByRole('menuitem', { name: `Search “${query}”` }).click();
 
-  const dialog = page.getByRole('dialog', { name: 'Quick Open', exact: true });
-  const input = dialog.getByRole('searchbox');
+  await expect(quickOpen).toBeVisible();
   await expect(input).toHaveValue(query);
   await expect(input).toBeFocused();
   await expect
@@ -82,7 +90,7 @@ test('hands a search from the command palette to Quick Open while offline', asyn
       async () => (await getMockBindingCalls(page, searchBinding)).at(-1)?.[0]
     )
     .toBe(query);
-  await dialog.getByRole('menuitem', { name: /Quantum Physics.md/ }).click();
+  await quickOpen.getByRole('menuitem', { name: /Quantum Physics.md/ }).click();
   await expect(page).toHaveURL('/notes/Research%20Notes/Quantum%20Physics.md');
   await expect(getEditor(page)).toContainText('Current note');
 });
@@ -153,21 +161,23 @@ test('creates a note from the palette, writes content, and reopens it', async ({
   await page.goto('/notes/Economics%20Notes/Inflation.md');
   await expect(getEditor(page)).toBeVisible();
   const palette = await openPalette(page, EVENTS.COMMAND_PALETTE_OPEN);
+  const input = palette.getByRole('searchbox');
+  await expect(input).toHaveValue('> ');
 
-  await palette.getByRole('searchbox').fill('new note');
+  await input.pressSequentially('new note');
   await palette
     .getByRole('menuitem', { name: 'New Note', exact: true })
     .click();
   await expect(palette).not.toBeVisible();
   // The palette creates beside the selected note through the tree's inline input.
-  const input = page.getByRole('textbox', { name: /^Rename Untitled/ });
-  await input.fill('Groceries');
+  const nameInput = page.getByRole('textbox', { name: /^Rename Untitled/ });
+  await nameInput.fill('Groceries');
   // The watcher may fire as soon as the mutation completes.
   await updateMockBindingResponse(page, BINDINGS.ALL_PATHS, {
     ...MOCK_ALL_PATHS_RESPONSE,
     data: [...MOCK_ALL_PATHS_RESPONSE.data, 'Economics Notes/Groceries.md'],
   });
-  await input.press('Enter');
+  await nameInput.press('Enter');
   await expect
     .poll(() => getMockBindingCalls(page, addNote))
     .toEqual([['Economics Notes', 'Groceries']]);
