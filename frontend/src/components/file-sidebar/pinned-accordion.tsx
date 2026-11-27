@@ -14,6 +14,7 @@ import {
 } from '@utils/path';
 import { SidebarAccordionPanel } from './sidebar-accordion-panel';
 import { useContextMenuItems } from '@components/context-menu/items';
+import { isContextMenuKey } from '@utils/mouse';
 
 export function PinnedAccordion() {
   const {
@@ -84,22 +85,34 @@ export function PinnedAccordion() {
               ? pinnedItem.encodedFolderUrl
               : pinnedItem.encodedFileUrl;
 
+          const openPinnedContextMenu = (x: number, y: number) => {
+            setContextMenuData({
+              x,
+              y,
+              isShowing: true,
+              targetId: null,
+              items: [
+                pin({
+                  paths: [pinnedItem.fullPath],
+                  shouldPin: false,
+                  kind: pinnedItem.type === 'folder' ? 'folder' : 'note',
+                }),
+              ],
+            });
+          };
+
           return (
             <AccordionItem
               onContextMenu={(e) => {
-                setContextMenuData({
-                  x: e.clientX,
-                  y: e.clientY,
-                  isShowing: true,
-                  targetId: null,
-                  items: [
-                    pin({
-                      paths: [pinnedItem.fullPath],
-                      shouldPin: false,
-                      kind: pinnedItem.type === 'folder' ? 'folder' : 'note',
-                    }),
-                  ],
-                });
+                e.preventDefault();
+                openPinnedContextMenu(e.clientX, e.clientY);
+              }}
+              onKeyDown={(e) => {
+                if (!isContextMenuKey(e)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                openPinnedContextMenu(rect.left, rect.bottom);
               }}
               key={pinnedItem.fullPath}
               to={destinationUrl}

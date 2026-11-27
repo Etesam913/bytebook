@@ -61,7 +61,7 @@ function TableOfContentsElement({
       aria-labelledby={headingId}
       className="border border-zinc-200 dark:border-zinc-600 rounded-md px-3 pb-2 pt-1 mb-3 text-base/10"
     >
-      <h3 id={headingId}>Table of Contents</h3>
+      <h2 id={headingId}>Table of Contents</h2>
       {content.length > 0 ? (
         <ul>
           {content.map(([key, title, tag]) => {

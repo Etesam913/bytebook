@@ -1,12 +1,9 @@
-import { lazy, Suspense, useRef } from 'react';
+import { lazy, Suspense } from 'react';
 import { Autocomplete } from 'react-aria-components/Autocomplete';
-import { Tooltip } from '@components/tooltip';
 import {
   SEARCH_HELP_SECTIONS,
-  SearchHelpSections,
+  SearchHelpPopover,
 } from '@components/search-help';
-import { CircleInfo } from '@/icons/circle-info';
-import { AppIconButton } from '@components/buttons';
 import { AppSearchField } from '@components/input';
 import { Loader } from '@/icons/loader';
 
@@ -31,10 +28,8 @@ export function PaletteBody({
   openFileSearch: (query: string) => void;
   closeAndRun: (action: () => void) => void;
 }) {
-  const helpRoot = useRef<HTMLDivElement>(null);
   return (
     <div
-      ref={helpRoot}
       onKeyDownCapture={(event) => {
         if (
           !event.metaKey ||
@@ -77,22 +72,11 @@ export function PaletteBody({
             spellCheck={false}
             suffix={
               mode === 'files' && (
-                <Tooltip
-                  root={helpRoot}
+                <SearchHelpPopover
+                  sections={SEARCH_HELP_SECTIONS}
+                  ariaLabel="Search syntax help"
                   placement="bottom"
-                  className="bg-zinc-50/97 dark:bg-zinc-750/97 [&_svg]:fill-zinc-50/97 dark:[&_svg]:fill-zinc-750/97"
-                  content={
-                    <SearchHelpSections sections={SEARCH_HELP_SECTIONS} />
-                  }
-                >
-                  <AppIconButton
-                    slot={null}
-                    aria-label="Search syntax help"
-                    className="p-0.5 text-zinc-500 dark:text-zinc-400"
-                  >
-                    <CircleInfo width="0.875rem" height="0.875rem" />
-                  </AppIconButton>
-                </Tooltip>
+                />
               )
             }
           />

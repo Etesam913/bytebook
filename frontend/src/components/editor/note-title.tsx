@@ -19,6 +19,7 @@ export function NoteTitle({ filePath }: { filePath: FilePath }) {
 
   return (
     <div className="mt-2 mb-3 flex flex-col">
+      <h1 className="sr-only">{noteTitle || 'Untitled Note'}</h1>
       <AppTextField
         aria-label="Note title"
         inputClassName={cn(

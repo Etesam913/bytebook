@@ -42,6 +42,7 @@ const folderGridComponents = {
   List: ({ children, className, ...props }: GridListProps) => (
     <div
       {...props}
+      role="list"
       className={cn(
         FOLDER_CONTENT_CLASS_NAME,
         FOLDER_GRID_CLASS_NAME,
@@ -52,7 +53,7 @@ const folderGridComponents = {
     </div>
   ),
   Item: ({ children, ...props }: GridItemProps) => (
-    <div {...props} className="min-w-0">
+    <div {...props} role="listitem" className="min-w-0">
       {children}
     </div>
   ),
@@ -160,7 +161,7 @@ export function FolderRenderer({
   };
 
   return (
-    <motion.section
+    <motion.div
       className="@container flex h-full min-w-0 flex-1 flex-col w-full"
       animate={animationControls}
     >
@@ -183,7 +184,7 @@ export function FolderRenderer({
             <Loader width="1.25rem" height="1.25rem" />
           </motion.div>
         ) : (
-          <section className="min-h-0 min-w-0 flex-1">
+          <div className="min-h-0 min-w-0 flex-1">
             <VirtuosoGrid
               scrollerRef={(node) => {
                 const element = node instanceof HTMLElement ? node : null;
@@ -195,7 +196,7 @@ export function FolderRenderer({
               components={gridComponents}
               itemContent={(_, item) => <FolderRendererCard item={item} />}
             />
-          </section>
+          </div>
         )}
         <AnimatePresence>
           {isDropActive && (
@@ -221,6 +222,6 @@ export function FolderRenderer({
           )}
         </AnimatePresence>
       </div>
-    </motion.section>
+    </motion.div>
   );
 }

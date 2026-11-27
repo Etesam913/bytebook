@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useState } from 'react';
 import type { LexicalEditor } from 'lexical';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Key } from 'react-aria-components';
@@ -17,7 +17,6 @@ import type { CodeMirrorRef } from './types';
 import { Trash } from '@/icons/trash';
 import { removeDecoratorNode } from '@utils/commands';
 import { cn } from '@utils/string-formatting';
-import { UNSAFE_PortalProvider } from '@react-aria/overlays';
 
 const COPY_CONFIRMATION_MS = 1500;
 
@@ -28,7 +27,6 @@ export function CodeActions({
   isExpanded,
   expandCodeBlock,
   collapseCodeBlock,
-  dialogRef,
   isSelected,
 }: {
   nodeKey: string;
@@ -37,13 +35,11 @@ export function CodeActions({
   isExpanded: boolean;
   expandCodeBlock: () => void;
   collapseCodeBlock: () => void;
-  dialogRef: RefObject<HTMLDialogElement | null>;
   isSelected: boolean;
 }) {
   const [copyConfirmation, setCopyConfirmation] = useState(0);
   const showCopied = copyConfirmation > 0;
   const reduceMotion = useReducedMotion();
-  const tooltipRoot = isExpanded ? dialogRef : undefined;
 
   useEffect(() => {
     if (!copyConfirmation) return;
@@ -132,7 +128,6 @@ export function CodeActions({
       <Tooltip
         content={isExpanded ? 'Minimize' : 'Maximize'}
         placement={isExpanded ? 'bottom' : 'top'}
-        root={tooltipRoot}
         className="[font-family:var(--app-font-family)]"
       >
         <MotionIconButton
@@ -158,7 +153,6 @@ export function CodeActions({
         <Tooltip
           content="More actions"
           placement={isExpanded ? 'bottom' : 'top'}
-          root={tooltipRoot}
           className="[font-family:var(--app-font-family)]"
         >
           <Button
@@ -197,15 +191,7 @@ export function CodeActions({
             </span>
           </Button>
         </Tooltip>
-        {isExpanded ? (
-          <UNSAFE_PortalProvider
-            getContainer={() => dialogRef.current ?? document.body}
-          >
-            {menuPopover}
-          </UNSAFE_PortalProvider>
-        ) : (
-          menuPopover
-        )}
+        {menuPopover}
       </MenuTrigger>
       {/* Keep the live region accessible while the menu is dismissing. */}
       <span role="status" data-live-announcer="true" className="sr-only">

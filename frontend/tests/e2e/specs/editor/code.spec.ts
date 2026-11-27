@@ -44,7 +44,7 @@ test('authors code in an expanded block and reopens its saved content', async ({
   await code.fill('print("first")');
   await code.press('End');
   await page.getByRole('button', { name: 'Maximize', exact: true }).click();
-  const expanded = page.locator('#code-dialog');
+  const expanded = page.getByRole('dialog', { name: 'Python code block' });
   await expect(expanded).toBeVisible();
   const expandedCode = expanded.locator('.cm-content');
   await expect(expandedCode).toHaveText('print("first")');

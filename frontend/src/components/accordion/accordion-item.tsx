@@ -8,18 +8,21 @@ export function AccordionItem({
   to,
   itemName,
   onContextMenu,
+  onKeyDown,
   icon,
   tooltipContent,
 }: {
   to: string;
   itemName: string;
   onContextMenu?: (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => void;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLAnchorElement>) => void;
   icon?: ReactNode;
   tooltipContent?: ReactNode;
 }) {
   const link = (
     <Link
       onContextMenu={onContextMenu}
+      onKeyDown={onKeyDown}
       draggable
       onDragStart={(e) => {
         const dragElement = e.currentTarget;

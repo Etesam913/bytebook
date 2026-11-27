@@ -1,6 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai/react';
-import type { MouseEvent, ReactNode, RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { isContextMenuKey } from '@utils/mouse';
 import {
   noteContainerRefAtom,
   noteSeenFileNodeKeysAtom,
@@ -70,7 +71,11 @@ export function MediaContainer({
   const isInViewport = noteSeenFileNodeKeys.has(nodeKey);
   const setDraggedGhostElement = useSetAtom(draggedGhostElementAtom);
   const noteContainerRef = useAtomValue(noteContainerRefAtom);
-  const onContextMenu = useMediaContextMenu({ src, nodeKey, containerRef });
+  const openMediaContextMenu = useMediaContextMenu({
+    src,
+    nodeKey,
+    containerRef,
+  });
 
   useShowWhenInViewport(loaderRef);
 
@@ -151,7 +156,17 @@ export function MediaContainer({
           <div
             ref={containerRef}
             className="inline-block relative cursor-auto mx-1 mr-2"
-            onContextMenu={onContextMenu}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              openMediaContextMenu(e.clientX, e.clientY);
+            }}
+            onKeyDown={(e) => {
+              if (!isContextMenuKey(e)) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const rect = e.currentTarget.getBoundingClientRect();
+              openMediaContextMenu(rect.left, rect.bottom);
+            }}
           >
             <AnimatePresence>
               {isSelected && !isLoading && (
@@ -224,16 +239,15 @@ function useMediaContextMenu({
     });
   }
 
-  return (e: MouseEvent<HTMLDivElement>) => {
-    e.preventDefault();
+  return (x: number, y: number) => {
     const targetKeys = getContextMenuTargetKeys();
     const localFilePath = isALocalFile
       ? createFilePath(src.replace(/^\/notes\//, ''))
       : null;
 
     setContextMenuData({
-      x: e.clientX,
-      y: e.clientY,
+      x,
+      y,
       isShowing: true,
       targetId: null,
       items: [

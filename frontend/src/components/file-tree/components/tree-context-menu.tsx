@@ -224,21 +224,6 @@ function EditableTreeContextMenu({
     );
   }
 
-  if (isFolder && !isMultiSelection) {
-    rows.push(
-      ...createRows({
-        folderPath: item.path,
-        close: () => context.close({ restoreFocus: false }),
-        onStartCreate,
-      }),
-      renameRow()
-    );
-  }
-
-  if (isFolder) {
-    rows.push(addFilesRow(() => onAddFiles(item.path)));
-  }
-
   // pinnedNotes stores slashless paths (the settings.json format), so
   // membership checks strip pierre's folder marker.
   if (targetHasFolder) {
@@ -265,6 +250,20 @@ function EditableTreeContextMenu({
     );
   }
 
+  if (isFolder && !isMultiSelection) {
+    rows.push(
+      ...createRows({
+        folderPath: item.path,
+        close: () => context.close({ restoreFocus: false }),
+        onStartCreate,
+      })
+    );
+  }
+
+  if (isFolder) {
+    rows.push(addFilesRow(() => onAddFiles(item.path)));
+  }
+
   const isEditTagsEligible =
     !targetHasFolder &&
     targetFilePaths.length > 0 &&
@@ -280,8 +279,7 @@ function EditableTreeContextMenu({
     );
   }
 
-  // Folder menus already placed their rename row next to the create rows.
-  if (!isMultiSelection && !isFolder) {
+  if (!isMultiSelection) {
     rows.push(renameRow());
   }
 

@@ -28,7 +28,7 @@ export function CollapsibleSection({
       className="group mt-2 pt-1 border-t border-gray-200 dark:border-gray-600"
     >
       <Disclosure isExpanded={isExpanded} onExpandedChange={setIsExpanded}>
-        <Heading className="m-0 text-xs">
+        <Heading level={2} className="m-0 text-xs">
           <Button
             slot="trigger"
             className={cn(

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
+import { Dialog as AriaDialog } from 'react-aria-components/Dialog';
 import type { CodeMirrorRef, CodeMirrorViewState } from './types';
 import { Loader } from '@/icons/loader';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
@@ -9,6 +10,7 @@ import { AnimatePresence } from 'motion/react';
 import { CodeActions } from './code-actions';
 import { languageDisplayConfig } from './language-config';
 import { useNodeInNodeSelection } from '@hooks/lexical';
+import { AppModal } from '@components/modal';
 import { SelectionHighlight } from '@components/selection-highlight';
 import { Tooltip } from '@components/tooltip';
 
@@ -37,7 +39,6 @@ export function Code({
   const [lexicalEditor] = useLexicalComposerContext();
   const [isSelected] = useLexicalNodeSelection(nodeKey);
   const isInNodeSelection = useNodeInNodeSelection(lexicalEditor, nodeKey);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const pendingCodeMirrorViewStateRef = useRef<CodeMirrorViewState | null>(
     null
   );
@@ -65,17 +66,6 @@ export function Code({
     setIsExpanded(false);
   }
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (isExpanded) {
-      dialog.showModal();
-    } else {
-      dialog.close();
-    }
-  }, [isExpanded]);
-
   const codeActions = (
     <CodeActions
       nodeKey={nodeKey}
@@ -84,17 +74,13 @@ export function Code({
       isExpanded={isExpanded}
       expandCodeBlock={expandCodeBlock}
       collapseCodeBlock={collapseCodeBlock}
-      dialogRef={dialogRef}
       isSelected={isSelected}
     />
   );
   const languageDisplay = languageDisplayConfig[language];
 
   const languageIcon = (
-    <Tooltip
-      content={languageDisplay.label}
-      root={isExpanded ? dialogRef : null}
-    >
+    <Tooltip content={languageDisplay.label}>
       <span
         className="w-fit"
         role="img"
@@ -159,22 +145,20 @@ export function Code({
 
   return (
     <div className="group flex gap-2 items-center relative">
-      <dialog
-        ref={dialogRef}
-        id="code-dialog"
-        data-drag-ghost-exclude
-        className="backdrop:bg-zinc-500/65 dark:backdrop:bg-zinc-800/70 p-0 bg-transparent m-auto h-[calc(100vh-5rem)] w-[calc(100vw-5rem)] max-h-none max-w-none"
-        onClose={() => {
-          if (isExpanded) {
+      <AppModal
+        isOpen={isExpanded}
+        isDismissable
+        onOpenChange={(open) => {
+          if (!open && isExpanded) {
             collapseCodeBlock();
           }
         }}
-        onCancel={(event) => {
-          event.preventDefault();
-          collapseCodeBlock();
-        }}
       >
-        {isExpanded && (
+        <AriaDialog
+          data-drag-ghost-exclude
+          aria-label={`${languageDisplay.label} code block`}
+          className="outline-none h-[calc(100vh-5rem)] w-[calc(100vw-5rem)]"
+        >
           <div
             data-interactable="true"
             data-node-key={nodeKey}
@@ -185,8 +169,8 @@ export function Code({
           >
             {expandedCodeContent}
           </div>
-        )}
-      </dialog>
+        </AriaDialog>
+      </AppModal>
       <AnimatePresence>
         {isSelected && !isInNodeSelection && (
           <SelectionHighlight

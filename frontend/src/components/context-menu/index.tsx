@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue } from 'jotai/react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Key } from 'react-aria-components';
 import { Popover } from 'react-aria-components/Popover';
 import { contextMenuDataAtom, sidebarSelectionAtom } from '@/atoms';
@@ -28,6 +28,36 @@ export function ContextMenu() {
     effectiveCount > 99 ? '99+' : effectiveCount.toString();
 
   const triggerRef = useRef<HTMLSpanElement>(null);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const wasShowingRef = useRef(false);
+
+  // The Popover is anchored to a hidden synthetic <span> rather than the real
+  // trigger, so React Aria cannot restore focus automatically when it closes.
+  // Track the active element on open and return focus to it on dismiss.
+  useEffect(() => {
+    if (isShowing && !wasShowingRef.current) {
+      previouslyFocusedRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    } else if (!isShowing && wasShowingRef.current) {
+      const target = previouslyFocusedRef.current;
+      previouslyFocusedRef.current = null;
+      if (target?.isConnected) {
+        // Restore focus only if closing the menu didn't already move focus elsewhere.
+        requestAnimationFrame(() => {
+          if (
+            target.isConnected &&
+            (document.activeElement === document.body ||
+              document.activeElement === null)
+          ) {
+            target.focus();
+          }
+        });
+      }
+    }
+    wasShowingRef.current = isShowing;
+  }, [isShowing]);
 
   function handleAction(key: Key) {
     const item = items.find((i) => i.value === String(key));

@@ -141,7 +141,9 @@ export function Toolbar({
   return (
     <>
       {FloatingPlugin}
-      <nav
+      <div
+        role="region"
+        aria-label="Note toolbar"
         className={cn(
           'ml-[-4px] flex h-(--app-header-height) shrink-0 items-center gap-1.5 border-b border-b-zinc-200 px-2 dark:border-b-zinc-700',
           isFileMaximized && !isFullscreen && 'pl-[100px]'
@@ -183,7 +185,7 @@ export function Toolbar({
           variant="toolbar"
         />
         <SettingsDropdown filePath={filePath} frontmatter={frontmatter} />
-      </nav>
+      </div>
     </>
   );
 }

@@ -11,6 +11,7 @@ import { TagSlash } from '@/icons/tag-slash';
 import { handleContextMenuSelection } from '@utils/selection';
 import { useSidebarSelectionRange } from '@components/file-sidebar/sidebar-list/use-sidebar-selection-range';
 import { cn, getTagNameFromSelectionRange } from '@utils/string-formatting';
+import { getContextMenuAnchorPosition, isContextMenuKey } from '@utils/mouse';
 import { TagDialogChildren } from './tag-dialog-children';
 
 export function TagAccordionButton({
@@ -28,6 +29,48 @@ export function TagAccordionButton({
   const setTreeFilterQuery = useSetAtom(treeFilterQueryAtom);
   const isActive = treeFilterQuery === `#"${sidebarTagName}"`;
 
+  function openContextMenu(x: number, y: number) {
+    const newSelectionRange = handleContextMenuSelection({
+      setSelectionRange,
+      itemType: 'tag',
+      itemName: sidebarTagName,
+    });
+    setContextMenuData({
+      x,
+      y,
+      isShowing: true,
+      targetId: null,
+      items: [
+        {
+          label: (
+            <span className="flex items-center gap-1.5">
+              <TagSlash width="1rem" height="1rem" /> Delete{' '}
+              {newSelectionRange.size > 1 ? 'Tags' : 'Tag'}
+            </span>
+          ),
+          value: 'delete-tag',
+          textValue: `Delete ${newSelectionRange.size > 1 ? 'Tags' : 'Tag'}`,
+          onChange: () => {
+            const tagsToDelete = Array.from(newSelectionRange).map((tag) =>
+              getTagNameFromSelectionRange(tag)
+            );
+            setDialogData({
+              isOpen: true,
+              isPending: false,
+              title: `Delete ${newSelectionRange.size > 1 ? 'Tags' : 'Tag'}`,
+              children: () => (
+                <TagDialogChildren tagsToDelete={newSelectionRange} />
+              ),
+              onSubmit: async () => {
+                return deleteTags({ tagsToDelete });
+              },
+            });
+          },
+        },
+      ],
+    });
+  }
+
   return (
     <Button
       aria-pressed={isActive}
@@ -41,45 +84,15 @@ export function TagAccordionButton({
         setTreeFilterQuery(`#"${sidebarTagName}"`);
       }}
       onContextMenu={(e) => {
-        const newSelectionRange = handleContextMenuSelection({
-          setSelectionRange,
-          itemType: 'tag',
-          itemName: sidebarTagName,
-        });
-        setContextMenuData({
-          x: e.clientX,
-          y: e.clientY,
-          isShowing: true,
-          targetId: null,
-          items: [
-            {
-              label: (
-                <span className="flex items-center gap-1.5">
-                  <TagSlash width="1rem" height="1rem" /> Delete{' '}
-                  {newSelectionRange.size > 1 ? 'Tags' : 'Tag'}
-                </span>
-              ),
-              value: 'delete-tag',
-              textValue: `Delete ${newSelectionRange.size > 1 ? 'Tags' : 'Tag'}`,
-              onChange: () => {
-                const tagsToDelete = Array.from(newSelectionRange).map((tag) =>
-                  getTagNameFromSelectionRange(tag)
-                );
-                setDialogData({
-                  isOpen: true,
-                  isPending: false,
-                  title: `Delete ${newSelectionRange.size > 1 ? 'Tags' : 'Tag'}`,
-                  children: () => (
-                    <TagDialogChildren tagsToDelete={newSelectionRange} />
-                  ),
-                  onSubmit: async () => {
-                    return deleteTags({ tagsToDelete });
-                  },
-                });
-              },
-            },
-          ],
-        });
+        e.preventDefault();
+        openContextMenu(e.clientX, e.clientY);
+      }}
+      onKeyDown={(e) => {
+        if (!isContextMenuKey(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const pos = getContextMenuAnchorPosition(e);
+        if (pos) openContextMenu(pos.x, pos.y);
       }}
     >
       <TagIcon

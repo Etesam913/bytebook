@@ -5,14 +5,11 @@ import {
   isFileMaximizedAtom,
   treeFilterFocusSignalAtom,
 } from '@/atoms';
-import { AppIconButton } from '@components/buttons';
 import { AppSearchField } from '@components/input';
 import {
   SEARCH_HELP_SECTIONS,
-  SearchHelpSections,
+  SearchHelpPopover,
 } from '@components/search-help';
-import { Tooltip } from '@components/tooltip';
-import { CircleInfo } from '@/icons/circle-info';
 import { useCurrentWindowWailsEvent } from '@hooks/events';
 import { FILE_TREE_FILTER_FOCUS } from '@bindings/util/event-names';
 
@@ -85,18 +82,11 @@ export function TreeSearchInput({
         // SearchField clears on Escape by itself; only the blur is app behaviour.
         onClear={() => inputRef.current?.blur()}
         suffix={
-          <Tooltip
+          <SearchHelpPopover
+            sections={FILTER_HELP_SECTIONS}
+            ariaLabel="Filter syntax help"
             placement="right"
-            className="bg-zinc-50/97 dark:bg-zinc-750/97 [&_svg]:fill-zinc-50/97 dark:[&_svg]:fill-zinc-750/97"
-            content={<SearchHelpSections sections={FILTER_HELP_SECTIONS} />}
-          >
-            <AppIconButton
-              aria-label="Filter syntax help"
-              className="p-0.5 text-zinc-500 dark:text-zinc-400"
-            >
-              <CircleInfo width="0.875rem" height="0.875rem" />
-            </AppIconButton>
-          </Tooltip>
+          />
         }
       />
     </div>

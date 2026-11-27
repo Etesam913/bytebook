@@ -5,6 +5,7 @@ import {
 import {
   getVisibleSidebarOrder,
   mergeSidebarOrder,
+  SIDEBAR_SECTION_OPTIONS,
 } from '@utils/sidebar-panels';
 
 import {
@@ -87,6 +88,10 @@ export function FileSidebar() {
   const isSaving = isPending || !settingsLoaded;
   const [draftOrder, setDraftOrder] = useState<SidebarPanelKey[] | null>(null);
   const [layoutVersion, setLayoutVersion] = useState(0);
+  const [reorderAnnouncement, setReorderAnnouncement] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
   const draftOrderRef = useRef<SidebarPanelKey[] | null>(null);
   const order = draftOrder ?? projectSettings.appearance.sidebarOrder;
   // Mount panels in their saved positions instead of animating from the default order.
@@ -138,6 +143,13 @@ export function FileSidebar() {
     next[target] = current;
     reorder(next);
     finishDrag();
+    const label =
+      SIDEBAR_SECTION_OPTIONS.find((option) => option.value === key)?.label ??
+      'Files';
+    setReorderAnnouncement((prev) => ({
+      id: (prev?.id ?? 0) + 1,
+      message: `Moved ${label} to position ${target + 1} of ${visibleOrder.length}`,
+    }));
   }
 
   const storedWeightsRef = useRef<SidebarFlexWeights>(loadStoredWeights());
@@ -221,6 +233,13 @@ export function FileSidebar() {
           </SidebarPanelLayoutContext>
         </Reorder.Group>
         <BottomItems />
+        <span role="status" aria-live="polite" className="sr-only">
+          {reorderAnnouncement && (
+            <span key={reorderAnnouncement.id}>
+              {reorderAnnouncement.message}
+            </span>
+          )}
+        </span>
       </motion.aside>
       <Spacer width={width} />
     </>

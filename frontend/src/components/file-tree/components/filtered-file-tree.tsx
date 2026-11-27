@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
+import {
+  Virtuoso,
+  type ItemProps,
+  type ListProps,
+  type VirtuosoHandle,
+} from 'react-virtuoso';
 import { createFilePath } from '@utils/path';
 import { cn } from '@utils/string-formatting';
 import { getSelectionRange, toggleSelection } from '@utils/selection';
@@ -125,6 +130,21 @@ function FilteredTreeHost({
     </div>
   );
 }
+
+// Remove Virtuoso's intermediate wrapper divs from the accessibility tree so
+// role="option" elements are direct semantic children of role="listbox".
+const sortedResultsComponents = {
+  List: ({ children, ...props }: ListProps) => (
+    <div {...props} role="presentation">
+      {children}
+    </div>
+  ),
+  Item: ({ children, ...props }: ItemProps<string>) => (
+    <div {...props} role="presentation">
+      {children}
+    </div>
+  ),
+};
 
 function SortedFileResults({
   paths,
@@ -261,6 +281,7 @@ function SortedFileResults({
       aria-multiselectable="true"
       aria-label="Sorted files"
       data={paths}
+      components={sortedResultsComponents}
       overscan={{ main: 300, reverse: 300 }}
       style={{ height: 0, flexGrow: 1 }}
       computeItemKey={(_, path) => path}

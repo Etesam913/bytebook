@@ -11,8 +11,10 @@ import {
   createContext,
   use,
   useEffect,
+  useId,
   useRef,
 } from 'react';
+import { getContextMenuAnchorPosition, isContextMenuKey } from '@utils/mouse';
 import {
   animate,
   Reorder,
@@ -70,6 +72,37 @@ export function SidebarAccordionPanel({
   const visibilityKey = SIDEBAR_SECTION_OPTIONS.find(
     ({ value }) => value === panelKey
   )?.hideKey;
+  const triggerId = useId();
+  const panelId = useId();
+
+  function openSectionContextMenu(x: number, y: number) {
+    if (!visibilityKey) return;
+    setContextMenuData({
+      x,
+      y,
+      isShowing: true,
+      targetId: null,
+      selectionCount: 0,
+      items: [
+        {
+          label: (
+            <span className="flex items-center gap-1.5">
+              <EyeSlash width="1rem" height="1rem" /> Hide
+            </span>
+          ),
+          value: 'hide-section',
+          textValue: 'Hide',
+          onChange: () =>
+            updateAppearance({
+              sidebarVisibility: {
+                ...projectSettings.appearance.sidebarVisibility,
+                [visibilityKey]: true,
+              },
+            }),
+        },
+      ],
+    });
+  }
 
   const [instantOpenPanel, setInstantOpenPanel] = useAtom(instantOpenPanelAtom);
 
@@ -130,37 +163,15 @@ export function SidebarAccordionPanel({
       <div className="[&>button]:gap-1.5 [&>button]:px-2.5 [&>button]:py-0.75 [&>button]:text-sm [&>button]:leading-snug">
         <AccordionButton
           {...trigger}
+          id={triggerId}
+          {...(children ? { 'aria-controls': panelId } : {})}
           isOpen={isOpen}
           className="touch-none cursor-grab active:cursor-grabbing"
           onContextMenu={(event) => {
             if (!visibilityKey) return;
             event.preventDefault();
             event.stopPropagation();
-            setContextMenuData({
-              x: event.clientX,
-              y: event.clientY,
-              isShowing: true,
-              targetId: null,
-              selectionCount: 0,
-              items: [
-                {
-                  label: (
-                    <span className="flex items-center gap-1.5">
-                      <EyeSlash width="1rem" height="1rem" /> Hide
-                    </span>
-                  ),
-                  value: 'hide-section',
-                  textValue: 'Hide',
-                  onChange: () =>
-                    updateAppearance({
-                      sidebarVisibility: {
-                        ...projectSettings.appearance.sidebarVisibility,
-                        [visibilityKey]: true,
-                      },
-                    }),
-                },
-              ],
-            });
+            openSectionContextMenu(event.clientX, event.clientY);
           }}
           onPointerDown={(event) => {
             didDragRef.current = false;
@@ -180,6 +191,14 @@ export function SidebarAccordionPanel({
           }}
           onKeyDown={(event) => {
             didDragRef.current = false;
+            if (isContextMenuKey(event)) {
+              if (!visibilityKey) return;
+              event.preventDefault();
+              event.stopPropagation();
+              const pos = getContextMenuAnchorPosition(event);
+              if (pos) openSectionContextMenu(pos.x, pos.y);
+              return;
+            }
             if (
               !event.altKey ||
               (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')
@@ -195,7 +214,13 @@ export function SidebarAccordionPanel({
         />
       </div>
       {children && (
-        <div className="flex flex-1 basis-0 min-h-0 min-w-0 flex-col overflow-hidden text-sm">
+        <div
+          id={panelId}
+          role="region"
+          aria-labelledby={triggerId}
+          inert={!isOpen}
+          className="flex flex-1 basis-0 min-h-0 min-w-0 flex-col overflow-hidden text-sm"
+        >
           {children}
         </div>
       )}
