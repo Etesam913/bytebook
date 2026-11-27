@@ -26,7 +26,6 @@ const (
 	EventCommandPaletteOpen  = "commands:open"
 	EventFullscreen          = "window:fullscreen"
 	EventToggleSidebar       = "sidebar:toggle"
-	EventSidebarFilesOpen    = "sidebar:files:open"
 	EventFileTreeFilterFocus = "file-tree:filter:focus"
 	EventFileTreeContentDrop = "file-tree:content-drop"
 	EventEditorContentDrop   = "editor:content-drop"
@@ -116,7 +115,6 @@ func init() {
 	application.RegisterEvent[application.Void](EventCommandPaletteOpen)
 	application.RegisterEvent[bool](EventFullscreen)
 	application.RegisterEvent[application.Void](EventToggleSidebar)
-	application.RegisterEvent[application.Void](EventSidebarFilesOpen)
 	application.RegisterEvent[application.Void](EventFileTreeFilterFocus)
 	application.RegisterEvent[ContentDropEventData](EventFileTreeContentDrop)
 	application.RegisterEvent[ContentDropEventData](EventEditorContentDrop)

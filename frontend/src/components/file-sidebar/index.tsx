@@ -14,13 +14,12 @@ import {
   useMotionTemplate,
   useMotionValue,
 } from 'motion/react';
-import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { getDefaultButtonVariants } from '@/animations';
 import {
   DEFAULT_SIDEBAR_FLEX_WEIGHTS,
   fileSidebarOpenStateAtom,
-  isFileMaximizedAtom,
   isFullscreenAtom,
   MIN_FLEX_WEIGHT,
   type SidebarFlexWeights,
@@ -40,9 +39,7 @@ import { CircleArrowRight } from '@/icons/circle-arrow-right';
 import { MySavedSearchesAccordion } from './my-saved-searches-accordion/index';
 import { Tooltip } from '@components/tooltip/index';
 import { cn } from '@utils/string-formatting';
-import { useCurrentWindowWailsEvent } from '@hooks/events';
 import { isRecord, readStoredJson } from '@utils/validation';
-import { SIDEBAR_FILES_OPEN } from '@bindings/util/event-names';
 
 const SIDEBAR_ACCORDIONS = {
   files: MyFilesAccordion,
@@ -84,8 +81,7 @@ export function FileSidebar() {
   const panelContainerRef = useRef<HTMLElement | null>(null);
   const scaledWidth = useMotionTemplate`calc(${width}px * var(--ui-scale))`;
 
-  const [openState, setOpenState] = useAtom(fileSidebarOpenStateAtom);
-  const setIsFileMaximized = useSetAtom(isFileMaximizedAtom);
+  const openState = useAtomValue(fileSidebarOpenStateAtom);
   const { mutate: updateSettings, isPending } =
     useUpdateProjectSettingsMutation();
   const isSaving = isPending || !settingsLoaded;
@@ -156,11 +152,6 @@ export function FileSidebar() {
       openState.savedSearches ? sw.savedSearches : 0
     ),
   };
-
-  useCurrentWindowWailsEvent(SIDEBAR_FILES_OPEN, () => {
-    setIsFileMaximized(false);
-    setOpenState((prev) => ({ ...prev, files: true }));
-  });
 
   return (
     <>

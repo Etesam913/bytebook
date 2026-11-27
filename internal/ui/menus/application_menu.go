@@ -101,10 +101,6 @@ func configureViewMenu(app *application.App, menu *application.Menu) {
 	toggleSidebar.SetAccelerator("cmdorctrl+s")
 	toggleSidebar.OnClick(emitToCurrentWindow(app, util.EventToggleSidebar))
 
-	openFileSidebar := sub.Add("Open File Sidebar")
-	openFileSidebar.SetAccelerator("shift+cmdorctrl+e")
-	openFileSidebar.OnClick(emitToCurrentWindow(app, util.EventSidebarFilesOpen))
-
 	focusFileFilter := sub.Add("Focus File Filter")
 	focusFileFilter.SetAccelerator("shift+cmdorctrl+f")
 	focusFileFilter.OnClick(emitToCurrentWindow(app, util.EventFileTreeFilterFocus))
