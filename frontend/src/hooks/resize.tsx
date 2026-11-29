@@ -1,5 +1,5 @@
 import { useSetAtom } from 'jotai/react';
-import { useWailsEvent } from './events';
+import { useCurrentWindowWailsEvent, useWailsEvent } from './events';
 import {
   ZOOM_IN,
   ZOOM_OUT,
@@ -100,7 +100,7 @@ export function useZoom() {
 export function useFullscreen() {
   const setIsFullscreen = useSetAtom(isFullscreenAtom);
 
-  useWailsEvent(FULLSCREEN, (event) => {
+  useCurrentWindowWailsEvent(FULLSCREEN, (event) => {
     const isFullscreen = event.data;
     logger.event(FULLSCREEN, isFullscreen);
     setIsFullscreen(isFullscreen);

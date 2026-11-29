@@ -37,18 +37,12 @@ func CreateWindow(app *application.App, url string) application.Window {
 	// Listen for fullscreen events
 	window.OnWindowEvent(events.Common.WindowFullscreen, func(e *application.WindowEvent) {
 		log.Println("Window entered fullscreen mode!")
-		app.Event.EmitEvent(&application.CustomEvent{
-			Name: util.EventFullscreen,
-			Data: true,
-		})
+		window.EmitEvent(util.EventFullscreen, true)
 	})
 
 	window.OnWindowEvent(events.Common.WindowUnFullscreen, func(e *application.WindowEvent) {
 		log.Println("Window exited fullscreen mode!")
-		app.Event.EmitEvent(&application.CustomEvent{
-			Name: util.EventFullscreen,
-			Data: false,
-		})
+		window.EmitEvent(util.EventFullscreen, false)
 	})
 
 	// Every window needs this, not just the first, or native file drops are silently ignored.
