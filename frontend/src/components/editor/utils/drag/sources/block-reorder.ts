@@ -7,6 +7,7 @@ import {
 import { getBlockElement } from '../block-lookup';
 import { DRAG_DATA_FORMAT } from '../constants';
 import type { DragContext } from '../context';
+import { isAtOrBelowBlockMidpoint } from '../positioning';
 
 /** Block reorder: user grabbed the in-note drag handle. */
 export const blockReorder = {
@@ -18,7 +19,7 @@ export const blockReorder = {
     if (!ctx.isEditorContentDragging) return false;
     const { editor, noteContainerRef, setDraggableBlockElement } = ctx;
     const noteContainer = noteContainerRef?.current;
-    const { target, dataTransfer, pageY } = event;
+    const { target, dataTransfer, clientY } = event;
     if (!target || !isHTMLElement(target) || !noteContainer) return false;
 
     const draggedNodeKey = dataTransfer?.getData(DRAG_DATA_FORMAT) || '';
@@ -37,8 +38,9 @@ export const blockReorder = {
     if (!targetNode) return false;
     if (targetNode === draggedNode) return true;
 
-    const targetTop = targetBlockElem.getBoundingClientRect().top;
-    if (pageY / calculateZoomLevel(target) >= targetTop) {
+    const mouseY = clientY / calculateZoomLevel(targetBlockElem);
+    const targetRect = targetBlockElem.getBoundingClientRect();
+    if (isAtOrBelowBlockMidpoint(mouseY, targetRect)) {
       targetNode.insertAfter(draggedNode);
     } else {
       targetNode.insertBefore(draggedNode);

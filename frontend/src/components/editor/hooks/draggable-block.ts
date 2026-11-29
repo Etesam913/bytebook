@@ -178,7 +178,7 @@ export function useNodeDragEvents({
     const isFileTreeDrag = draggedGhostElement?.id === FILE_TREE_GHOST_ID;
 
     const updateBlockTargetLine = throttle((event: DragEvent) => {
-      const { pageY, target } = event;
+      const { clientY, target } = event;
       const noteContainer = noteContainerRef?.current;
       if (!target || !isHTMLElement(target) || !noteContainer) return false;
       const targetBlockElem = getBlockElement({
@@ -190,7 +190,7 @@ export function useNodeDragEvents({
       if (!targetBlockElem) return false;
       setTargetLine({
         targetBlockElem,
-        mouseY: pageY / calculateZoomLevel(target),
+        mouseY: clientY / calculateZoomLevel(targetBlockElem),
         noteContainer,
         yMotionValue: targetLineYMotionValue,
       });

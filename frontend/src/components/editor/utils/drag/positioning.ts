@@ -2,6 +2,13 @@ import type { MotionValue } from 'motion/react';
 import type { Dispatch, SetStateAction } from 'react';
 import { getCollapsedMargins } from './block-lookup';
 
+export function isAtOrBelowBlockMidpoint(
+  mouseY: number,
+  { top, height }: DOMRectReadOnly
+) {
+  return mouseY >= top + height / 2;
+}
+
 /**
  * Moves the block-reorder target line under the pointer, snapping to either the
  * top or bottom edge of `targetBlockElem` based on `mouseY`.
@@ -17,13 +24,12 @@ export function setTargetLine({
   noteContainer: HTMLElement;
   yMotionValue: MotionValue<number>;
 }) {
-  const { top: targetBlockElemTop, height: targetBlockElemHeight } =
-    targetBlockElem.getBoundingClientRect();
+  const targetRect = targetBlockElem.getBoundingClientRect();
   const { top: noteContainerTop } = noteContainer.getBoundingClientRect();
   const { marginTop, marginBottom } = getCollapsedMargins(targetBlockElem);
-  let lineTop = targetBlockElemTop;
-  if (mouseY >= targetBlockElemTop) {
-    lineTop += targetBlockElemHeight + marginBottom / 2;
+  let lineTop = targetRect.top;
+  if (isAtOrBelowBlockMidpoint(mouseY, targetRect)) {
+    lineTop += targetRect.height + marginBottom / 2;
   } else {
     lineTop -= marginTop / 2;
   }

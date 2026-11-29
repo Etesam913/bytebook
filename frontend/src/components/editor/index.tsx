@@ -95,7 +95,7 @@ export function NotesEditor({
 
   useEffect(() => {
     if (shouldLoad && query.isError)
-      navigate(ROUTE_PATTERNS.NOT_FOUND_FALLBACK);
+      navigate(ROUTE_PATTERNS.NOT_FOUND_FALLBACK, { replace: true });
   }, [shouldLoad, query.isError]);
 
   // Keep the live editor if navigation returns to it before another note opens.

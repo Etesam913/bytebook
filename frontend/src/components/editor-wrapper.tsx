@@ -34,7 +34,7 @@ export function EditorWrapper() {
     }
 
     if (noteExists === false || error) {
-      navigate(ROUTE_PATTERNS.NOT_FOUND_FALLBACK);
+      navigate(ROUTE_PATTERNS.NOT_FOUND_FALLBACK, { replace: true });
     }
   }, [error, filePath, isLoading, isFetching, noteExists]);
 
