@@ -58,13 +58,14 @@ test('changes editor settings, writes a note, and restores both after reopening'
   });
 
   await lineHeight.fill('2.4');
-  await dialog.getByRole('tab', { name: 'Editor', exact: true }).click();
+  await lineHeight.press('Enter');
 
   await expect
     .poll(
       async () => (await getMockBindingCalls(page, updateSettings)).at(-1)?.[0]
     )
     .toMatchObject({ appearance: { editorLineHeight: 2.4 } });
+  await expect(lineHeight).toBeFocused();
 
   const savedSettings = (await getMockBindingCalls(page, updateSettings)).at(
     -1

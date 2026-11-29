@@ -116,13 +116,33 @@ authUserAtom.onMount = (setAuthUser) => {
 };
 
 // Holds the state for the global modal dialog, including its title, content, and submit handler.
-export const dialogDataAtom = atom<DialogDataType>({
+export const dialogDataAtom = atom<
+  DialogDataType & {
+    openId: number;
+    isOpen: boolean;
+    isPending: boolean;
+    errorText: string;
+  }
+>({
+  openId: 0,
   isOpen: false,
+  isPending: false,
+  errorText: '',
   title: '',
   children: null,
   onSubmit: null,
   dialogClassName: '',
-  isPending: false,
+});
+
+// Starts a new dialog opening with its own submission and error state.
+export const openDialogAtom = atom(null, (get, set, dialog: DialogDataType) => {
+  set(dialogDataAtom, {
+    ...dialog,
+    openId: get(dialogDataAtom).openId + 1,
+    isOpen: true,
+    isPending: false,
+    errorText: '',
+  });
 });
 
 // Represents a pending backend operation shown in the loading modal, with a loading flag and status message.

@@ -10,8 +10,8 @@ import { EditorPage } from './editor-page';
 export type SettingsTab = 'general' | 'editor' | 'code-block' | 'search';
 
 export function SettingsDialog() {
-  // Enter in an input would implicitly submit the dialog's <form> and close it.
-  // React Aria fields already commit on Enter, so only block the submit and keep focus.
+  // Cancel implicit form submission before React Aria can stop Enter from bubbling.
+  // The field's own Enter handler still commits the value.
   function handleKeyDown(event: React.KeyboardEvent) {
     if (event.key !== 'Enter' || event.defaultPrevented) return;
     if (!(event.target instanceof HTMLInputElement)) return;
@@ -20,7 +20,7 @@ export function SettingsDialog() {
 
   return (
     <div
-      onKeyDown={handleKeyDown}
+      onKeyDownCapture={handleKeyDown}
       className="h-[calc(100vh-10rem)] flex flex-col justify-between overflow-y-hidden"
     >
       <Tabs

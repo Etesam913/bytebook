@@ -2,7 +2,7 @@ import { useAtomValue, useSetAtom } from 'jotai/react';
 import { Button } from 'react-aria-components/Button';
 import {
   contextMenuDataAtom,
-  dialogDataAtom,
+  openDialogAtom,
   treeFilterQueryAtom,
 } from '@/atoms';
 import { useDeleteTagsMutation } from '@hooks/tags';
@@ -24,7 +24,7 @@ export function TagAccordionButton({
 
   const isSelected = selectionRange.has(`tag:${sidebarTagName}`);
   const setContextMenuData = useSetAtom(contextMenuDataAtom);
-  const setDialogData = useSetAtom(dialogDataAtom);
+  const openDialog = useSetAtom(openDialogAtom);
   const treeFilterQuery = useAtomValue(treeFilterQueryAtom);
   const setTreeFilterQuery = useSetAtom(treeFilterQueryAtom);
   const isActive = treeFilterQuery === `#"${sidebarTagName}"`;
@@ -56,9 +56,7 @@ export function TagAccordionButton({
               getTagNameFromSelectionRange(tag)
             );
 
-            setDialogData({
-              isOpen: true,
-              isPending: false,
+            openDialog({
               title: `Delete ${newSelectionRange.size > 1 ? 'Tags' : 'Tag'}`,
               children: () => (
                 <TagDialogChildren tagsToDelete={newSelectionRange} />

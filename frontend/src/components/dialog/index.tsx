@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useAtom, useSetAtom } from 'jotai';
-import { useRef, useState } from 'react';
+import { useAtom, useSetAtom, useStore } from 'jotai';
+import { useRef } from 'react';
 import useMeasure from 'react-use-measure';
 import { Dialog as AriaDialog, Heading } from 'react-aria-components/Dialog';
 import { Form } from 'react-aria-components/Form';
@@ -51,32 +51,51 @@ export function DialogErrorText({
 
 export function Dialog() {
   const [dialogData, setDialogData] = useAtom(dialogDataAtom);
-  const [errorText, setErrorText] = useState('');
+  const store = useStore();
   const setSidebarSelection = useSetAtom(sidebarSelectionAtom);
   const formRef = useRef<HTMLFormElement>(null);
 
+  function getOpenDialog() {
+    const current = store.get(dialogDataAtom);
+    return current.isOpen && current.openId === dialogData.openId
+      ? current
+      : null;
+  }
+
   const closeDialog = () => {
-    dialogData.onClose?.();
+    const current = getOpenDialog();
+    if (!current) return;
     // Keep the title and children so the dialog isn't empty during its exit animation.
-    setDialogData((prev) => ({ ...prev, isOpen: false, isPending: false }));
-    setErrorText('');
+    setDialogData({
+      ...current,
+      isOpen: false,
+      isPending: false,
+      errorText: '',
+    });
+    current.onClose?.();
     setSidebarSelection((prev) => ({ ...prev, selections: new Set() }));
   };
 
   const submitForm = async (formData: FormData) => {
-    if (!dialogData.onSubmit) return;
+    const current = getOpenDialog();
+    if (!current?.onSubmit || current.isPending) return;
 
-    setErrorText('');
-    setDialogData((prev) => ({ ...prev, isPending: true }));
+    setDialogData({ ...current, isPending: true, errorText: '' });
+    const setErrorText = (errorText: string) => {
+      const active = getOpenDialog();
+      if (active) setDialogData({ ...active, errorText });
+    };
+
     try {
-      const result = await dialogData.onSubmit(formData, setErrorText);
+      const result = await current.onSubmit(formData, setErrorText);
       if (result) closeDialog();
     } catch (error) {
       setErrorText(
         error instanceof Error ? error.message : 'An unknown error occurred'
       );
     } finally {
-      setDialogData((prev) => ({ ...prev, isPending: false }));
+      const active = getOpenDialog();
+      if (active) setDialogData({ ...active, isPending: false });
     }
   };
 
@@ -97,6 +116,7 @@ export function Dialog() {
           }}
         >
           <Form
+            key={dialogData.openId}
             ref={formRef}
             // onSubmit, not action: React resets the form after an action, wiping fields on a failed submit.
             onSubmit={(e) => {
@@ -117,7 +137,10 @@ export function Dialog() {
             </Heading>
 
             <div className="py-2 px-5 overflow-x-hidden flex flex-col gap-5 flex-1 min-h-0">
-              {dialogData.children?.(errorText, dialogData.isPending)}
+              {dialogData.children?.(
+                dialogData.errorText,
+                dialogData.isPending
+              )}
             </div>
 
             <MotionIconButton

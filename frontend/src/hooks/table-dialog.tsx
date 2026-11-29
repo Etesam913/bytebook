@@ -1,5 +1,5 @@
 import { useSetAtom } from 'jotai/react';
-import { dialogDataAtom } from '@/atoms';
+import { openDialogAtom } from '@/atoms';
 import { DialogSubmitButton } from './dialogs';
 import { DialogErrorText } from '@components/dialog';
 import { AppNumberField } from '@components/input';
@@ -28,12 +28,10 @@ export function useCreateTableDialog(): (
   editor: LexicalEditor,
   editorSelection: RangeSelection | null
 ) => void {
-  const setDialogData = useSetAtom(dialogDataAtom);
+  const openDialog = useSetAtom(openDialogAtom);
 
   return (editor: LexicalEditor, editorSelection: RangeSelection | null) => {
-    setDialogData({
-      isOpen: true,
-      isPending: false,
+    openDialog({
       title: 'Create Table',
       children: (errorText) => (
         <>

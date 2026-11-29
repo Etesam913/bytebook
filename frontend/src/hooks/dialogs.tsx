@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Loader } from '@/icons/loader';
 import { useSetAtom } from 'jotai/react';
 import { getDefaultButtonVariants } from '@/animations';
-import { dialogDataAtom } from '@/atoms';
+import { openDialogAtom } from '@/atoms';
 import { MotionButton } from '@components/buttons';
 import { DialogErrorText } from '@components/dialog';
 import { AppTextField } from '@components/input';
@@ -65,13 +65,11 @@ export function DialogSubmitButton({
  * Returns function to open the save search dialog for the specified query.
  */
 export function useSaveSearchDialog(): (searchQuery: string) => void {
-  const setDialogData = useSetAtom(dialogDataAtom);
+  const openDialog = useSetAtom(openDialogAtom);
   const { mutateAsync: saveSearch } = useSaveSearchMutation();
 
   return (searchQuery: string) => {
-    setDialogData({
-      isOpen: true,
-      isPending: false,
+    openDialog({
       title: 'Save Search',
       children: (errorText) => (
         <>
@@ -126,11 +124,9 @@ export function useSaveSearchDialog(): (searchQuery: string) => void {
 
 // Shared by the settings button, native menu event, and command palette.
 export function useOpenSettingsDialog() {
-  const setDialogData = useSetAtom(dialogDataAtom);
+  const openDialog = useSetAtom(openDialogAtom);
   return () =>
-    setDialogData({
-      isOpen: true,
-      isPending: false,
+    openDialog({
       title: 'Settings',
       dialogClassName: 'w-[min(55rem,90vw)] rounded-2xl',
       children: () => (
@@ -150,11 +146,9 @@ export function useOpenSettingsDialog() {
 
 // Opens the log in / sign up dialog backed by GCP Identity Platform.
 export function useOpenAuthDialog() {
-  const setDialogData = useSetAtom(dialogDataAtom);
+  const openDialog = useSetAtom(openDialogAtom);
   return () =>
-    setDialogData({
-      isOpen: true,
-      isPending: false,
+    openDialog({
       title: AUTH_DIALOG_TITLES['log-in'],
       dialogClassName: 'w-[min(28rem,90vw)]',
       children: (errorText, isPending) => (
@@ -206,13 +200,11 @@ export function useOpenAuthDialog() {
  * Takes the paths per call so context-menu factories can reuse it.
  */
 export function useOpenEditTagsDialog() {
-  const setDialogData = useSetAtom(dialogDataAtom);
+  const openDialog = useSetAtom(openDialogAtom);
   const { mutateAsync: editTags } = useEditTagsFormMutation();
 
   return (filePaths: string[]) => {
-    setDialogData({
-      isOpen: true,
-      isPending: false,
+    openDialog({
       title: 'Edit Tags',
       dialogClassName: 'w-[min(30rem,90vw)]',
       children: (errorText) => (

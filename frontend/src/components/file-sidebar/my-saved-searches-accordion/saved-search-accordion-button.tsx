@@ -2,7 +2,7 @@ import { useAtomValue, useSetAtom } from 'jotai/react';
 import { Button } from 'react-aria-components/Button';
 import {
   contextMenuDataAtom,
-  dialogDataAtom,
+  openDialogAtom,
   focusTreeFilterInputAtom,
   treeFilterQueryAtom,
 } from '@/atoms';
@@ -27,7 +27,7 @@ export function SavedSearchAccordionButton({
 
   const isSelected = selectionRange.has(`saved-search:${savedSearch.name}`);
   const setContextMenuData = useSetAtom(contextMenuDataAtom);
-  const setDialogData = useSetAtom(dialogDataAtom);
+  const openDialog = useSetAtom(openDialogAtom);
   const treeFilterQuery = useAtomValue(treeFilterQueryAtom);
   const setTreeFilterQuery = useSetAtom(treeFilterQueryAtom);
   const focusTreeFilterInput = useSetAtom(focusTreeFilterInputAtom);
@@ -56,9 +56,7 @@ export function SavedSearchAccordionButton({
           value: 'delete-saved-search',
           textValue: `Delete ${newSelectionRange.size > 1 ? 'Searches' : 'Search'}`,
           onChange: () => {
-            setDialogData({
-              isOpen: true,
-              isPending: false,
+            openDialog({
               title: `Delete ${newSelectionRange.size > 1 ? 'Saved Searches' : 'Saved Search'}`,
               children: () => (
                 <SavedSearchDialogChildren

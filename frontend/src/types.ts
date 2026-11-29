@@ -1,5 +1,5 @@
 import type { SidebarPanelKey } from '@utils/sidebar-panels';
-import type { ComponentType, Dispatch, ReactNode, SetStateAction } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import {
   AppearanceProjectSettingsJson,
   CodeProjectSettingsJson,
@@ -63,18 +63,16 @@ export type FloatingDataType =
   | FloatingDataTypeBase<null>;
 
 export type DialogDataType = {
-  isOpen: boolean;
   title: string;
   children: ((errorText: string, isPending: boolean) => ReactNode) | null;
   dialogClassName?: string;
   onSubmit:
     | ((
         formData: FormData,
-        setErrorText: Dispatch<SetStateAction<string>>
+        setErrorText: (errorText: string) => void
       ) => Promise<boolean>)
     | null;
   onClose?: () => void;
-  isPending: boolean;
 };
 
 export type BackendQueryDataType = {
