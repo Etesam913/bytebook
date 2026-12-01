@@ -12,6 +12,15 @@ import {
 } from '@components/editor/utils/table/table';
 import { Table } from '@/icons/table';
 
+function parseTableDimension(value: FormDataEntryValue | null, max: number) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+
+  const dimension = Number(value);
+  if (!Number.isFinite(dimension)) return null;
+
+  return Math.min(Math.max(dimension, 1), max);
+}
+
 /*
  * Custom hook that returns a function to open a "Create Table" dialog.
  *
@@ -62,18 +71,23 @@ export function useCreateTableDialog(): (
         </>
       ),
       onSubmit: (formData, setErrorText) => {
-        // NumberField clamps to [1, MAX]; only a blank field reaches here invalid.
-        const rows = formData.get('table-rows');
-        const columns = formData.get('table-columns');
-
-        if (typeof rows !== 'string' || !rows) {
+        // Cmd+Enter can submit before NumberField clamps on blur.
+        const rows = parseTableDimension(
+          formData.get('table-rows'),
+          MAX_TABLE_ROWS
+        );
+        if (rows === null) {
           setErrorText(
             `Please enter a valid number of rows (1-${MAX_TABLE_ROWS})`
           );
           return Promise.resolve(false);
         }
 
-        if (typeof columns !== 'string' || !columns) {
+        const columns = parseTableDimension(
+          formData.get('table-columns'),
+          MAX_TABLE_COLUMNS
+        );
+        if (columns === null) {
           setErrorText(
             `Please enter a valid number of columns (1-${MAX_TABLE_COLUMNS})`
           );
@@ -89,8 +103,8 @@ export function useCreateTableDialog(): (
               $setSelection(clonedSelection);
             }
             editor.dispatchCommand(INSERT_TABLE_COMMAND, {
-              columns: columns,
-              rows: rows,
+              columns: String(columns),
+              rows: String(rows),
               includeHeaders: true,
             });
           });
