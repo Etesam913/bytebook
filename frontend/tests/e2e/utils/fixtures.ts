@@ -44,7 +44,7 @@ export const test = base.extend<{ app: void }>({
       await mockBinding({
         context,
         identifier: BINDINGS.FULL_TEXT_SEARCH,
-        response: ok({ results: [], total: 0, hasMore: false }),
+        response: ok({ results: [], hasMore: false }),
       });
 
       await use();

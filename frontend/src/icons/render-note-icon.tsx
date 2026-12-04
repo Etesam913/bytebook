@@ -1,5 +1,4 @@
 import { FileBan } from './file-ban';
-import { FilePen } from './file-pen';
 import { ImageIcon } from '@/icons/image';
 import { Note } from './page';
 import { PDFIcon } from './pdf-icon';
@@ -10,12 +9,10 @@ import { cn } from '@utils/string-formatting';
 
 export function RenderNoteIcon({
   filePath,
-  activeNotePath,
   size,
   className,
 }: {
   filePath: FilePath;
-  activeNotePath?: FilePath;
   size?: 'sm';
   className?: string;
 }) {
@@ -26,15 +23,6 @@ export function RenderNoteIcon({
   );
 
   if (filePath.extension === 'md') {
-    if (activeNotePath && filePath.equals(activeNotePath)) {
-      return (
-        <FilePen
-          className={combinedClassName}
-          height={iconSize}
-          width={iconSize}
-        />
-      );
-    }
     return (
       <Note className={combinedClassName} height={iconSize} width={iconSize} />
     );

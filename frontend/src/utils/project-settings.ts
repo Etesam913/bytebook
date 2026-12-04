@@ -210,7 +210,6 @@ export function normalizeProjectSettings(
 // Used while the persisted settings query is loading; never seeded into the cache.
 export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
   pinnedNotes: new Set<string>([]),
-  projectPath: '',
   appearance: {
     theme: 'light',
     accentColor: 'rgb(96, 165, 250)',

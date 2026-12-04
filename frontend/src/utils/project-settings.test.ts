@@ -1,4 +1,3 @@
-import '@/test/setup';
 import { describe, it, expect } from 'bun:test';
 import { ProjectSettingsJson } from '@bindings/config/models';
 import {

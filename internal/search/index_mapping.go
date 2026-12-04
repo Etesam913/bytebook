@@ -171,7 +171,7 @@ type IndexFileOptions struct {
 func buildDocument(options IndexFileOptions) (any, error) {
 	extension := filepath.Ext(options.FileName)
 	if extension != ".md" {
-		return createAttachmentBleveDocument(options.ProjectPath, options.Folder, options.FileName, extension)
+		return createAttachmentBleveDocument(options.ProjectPath, options.Folder, options.FileName)
 	}
 	markdown := options.Markdown
 	if markdown == nil {

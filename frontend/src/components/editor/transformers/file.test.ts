@@ -1,4 +1,3 @@
-import '@/test/setup';
 import { describe, expect, it } from 'bun:test';
 import { $getRoot, $isElementNode, createEditor } from 'lexical';
 import { $convertFromMarkdownString } from '@lexical/markdown';

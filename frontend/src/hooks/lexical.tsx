@@ -1,10 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  $getNodeByKey,
-  $getSelection,
-  $isNodeSelection,
-  LexicalEditor,
-} from 'lexical';
+import { $getSelection, $isNodeSelection, LexicalEditor } from 'lexical';
 
 /*
  * A React hook that tracks whether a specific node is part of the current node selection in a Lexical editor.
@@ -21,22 +16,8 @@ export function useNodeInNodeSelection(editor: LexicalEditor, key: string) {
       if (!isMounted) return;
 
       editor.read(() => {
-        const node = $getNodeByKey(key);
-        if (!node) {
-          setIsInNodeSelection(false);
-          return;
-        }
-
         const selection = $getSelection();
-        if (!$isNodeSelection(selection)) {
-          setIsInNodeSelection(false);
-          return;
-        }
-        selection?.getNodes().forEach((node) => {
-          if (node.getKey() === key) {
-            setIsInNodeSelection(true);
-          }
-        });
+        setIsInNodeSelection($isNodeSelection(selection) && selection.has(key));
       });
     };
 

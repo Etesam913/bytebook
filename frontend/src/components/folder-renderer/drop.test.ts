@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import {
-  isPointInsideElement,
-  parseFileTreeDropPayload,
-  resolveFolderDrop,
-} from './drop';
-
-function fakeDataTransfer(text: string): DataTransfer {
-  return { getData: () => text } as unknown as DataTransfer;
-}
+import { isPointInsideElement, parseFileTreeDropPayload } from './drop';
 
 describe('parseFileTreeDropPayload', () => {
   it('decodes a single file url into a tree path', () => {
@@ -37,40 +29,6 @@ describe('parseFileTreeDropPayload', () => {
   it('returns nothing for empty or root-only payloads', () => {
     expect(parseFileTreeDropPayload('')).toEqual([]);
     expect(parseFileTreeDropPayload('wails:/notes/')).toEqual([]);
-  });
-});
-
-describe('resolveFolderDrop', () => {
-  it('moves the dragged tree items', () => {
-    expect(
-      resolveFolderDrop({
-        dataTransfer: fakeDataTransfer(
-          'wails:/notes/a/note.md,wails:/notes/b/'
-        ),
-        isFileTreeDrag: true,
-      })
-    ).toEqual({ type: 'move-tree-items', itemPaths: ['a/note.md', 'b/'] });
-  });
-
-  it('ignores drags that did not start in the file tree', () => {
-    expect(
-      resolveFolderDrop({
-        dataTransfer: fakeDataTransfer('wails:/notes/a/note.md'),
-        isFileTreeDrag: false,
-      })
-    ).toBeNull();
-  });
-
-  it('ignores drops without a data transfer or usable payload', () => {
-    expect(
-      resolveFolderDrop({ dataTransfer: null, isFileTreeDrag: true })
-    ).toBeNull();
-    expect(
-      resolveFolderDrop({
-        dataTransfer: fakeDataTransfer('some plain text'),
-        isFileTreeDrag: true,
-      })
-    ).toBeNull();
   });
 });
 

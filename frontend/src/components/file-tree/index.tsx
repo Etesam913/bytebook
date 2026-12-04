@@ -261,6 +261,7 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
 
   function handleStartRename(path: string) {
     if (!model.startRenaming(path)) return;
+    if (path.endsWith('/')) return;
     // Select the name while preserving the file extension.
     afterTwoFrames(() => {
       const input = getRenameInput(model);

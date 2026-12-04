@@ -1,4 +1,3 @@
-import '@/test/setup';
 import { describe, expect, it } from 'bun:test';
 import { $getRoot, $isElementNode, type LexicalNode } from 'lexical';
 import { $isLinkNode } from '@lexical/link';

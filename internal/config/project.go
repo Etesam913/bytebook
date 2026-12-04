@@ -26,7 +26,7 @@ const MinCodeBlockFontSize = 8
 const MaxCodeBlockFontSize = 24
 const DefaultCodeBlockLanguage = "python"
 
-var ValidCodeBlockLanguages = []string{"python", "go", "javascript", "java", "text"}
+var validCodeBlockLanguages = []string{"python", "go", "javascript", "java", "text"}
 
 // NotesDir returns the project's notes directory.
 func NotesDir(projectPath string) string {
@@ -49,8 +49,8 @@ type BackendResponseWithoutData struct {
 	Message string `json:"message"`
 }
 
-// GetProjectPath returns the macOS project path without creating any directories.
-func GetProjectPath() (string, error) {
+// getProjectPath returns the macOS project path without creating any directories.
+func getProjectPath() (string, error) {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("could not get user's home directory: %w", err)
@@ -61,7 +61,7 @@ func GetProjectPath() (string, error) {
 
 // InitProject creates the project directories and initializes settings.
 func InitProject() (string, error) {
-	projectPath, err := GetProjectPath()
+	projectPath, err := getProjectPath()
 	if err != nil {
 		return "", err
 	}
@@ -116,7 +116,6 @@ type CodeProjectSettingsJson struct {
 
 type ProjectSettingsJson struct {
 	PinnedNotes []string                      `json:"pinnedNotes"`
-	ProjectPath string                        `json:"projectPath"`
 	Appearance  AppearanceProjectSettingsJson `json:"appearance"`
 	Code        CodeProjectSettingsJson       `json:"code"`
 }
@@ -160,7 +159,6 @@ func GetProjectSettings(projectPath string) (ProjectSettingsJson, error) {
 	// Default settings
 	defaultSettings := ProjectSettingsJson{
 		PinnedNotes: []string{},
-		ProjectPath: projectPath,
 		Appearance: AppearanceProjectSettingsJson{
 			Theme:                        "light",
 			AccentColor:                  DefaultAccentColor,
@@ -221,11 +219,11 @@ func NormalizeProjectSettings(projectPath string, projectSettings ProjectSetting
 		fallback: DefaultCodeBlockFontSize,
 	})
 
-	if !slices.Contains(ValidCodeBlockLanguages, projectSettings.Code.CodeBlockDefaultLanguage) {
+	if !slices.Contains(validCodeBlockLanguages, projectSettings.Code.CodeBlockDefaultLanguage) {
 		projectSettings.Code.CodeBlockDefaultLanguage = DefaultCodeBlockLanguage
 	}
 
-	projectSettings.PinnedNotes = ValidPinned(projectPath, projectSettings.PinnedNotes)
+	projectSettings.PinnedNotes = validPinned(projectPath, projectSettings.PinnedNotes)
 
 	app := application.Get()
 	if app != nil {
@@ -241,8 +239,8 @@ func NormalizeProjectSettings(projectPath string, projectSettings ProjectSetting
 	return projectSettings
 }
 
-// ValidPinned returns the pinned paths that still exist in the project's notes directory.
-func ValidPinned(projectPath string, pinned []string) []string {
+// validPinned returns the pinned paths that still exist in the project's notes directory.
+func validPinned(projectPath string, pinned []string) []string {
 	validPinnedNotes := []string{}
 
 	for _, pinnedNote := range pinned {

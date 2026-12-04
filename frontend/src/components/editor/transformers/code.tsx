@@ -136,7 +136,11 @@ export const CODE_TRANSFORMER: MultilineElementTransformer = {
       code,
     });
 
-    rootNode.append(newNode);
+    if (isImport) {
+      rootNode.append(newNode);
+    } else {
+      rootNode.replace(newNode);
+    }
   },
   type: 'multiline-element',
 };

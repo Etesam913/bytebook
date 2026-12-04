@@ -54,27 +54,6 @@ More text content.
 
 // Tests for index mapping functions
 
-func TestIndexOperations(t *testing.T) {
-	t.Parallel()
-
-	env := setupTestEnv(t)
-
-	t.Run("should create and open index successfully", func(t *testing.T) {
-		// Index is already created in setupTestEnv
-		assert.NotNil(t, env.Index)
-
-		// Verify we can index a document
-		doc := createNoteBleveDocument(basicMarkdown, "test", "file")
-		err := env.Index.Index("test-id", doc)
-		assert.NoError(t, err)
-
-		// Verify we can retrieve it
-		retrieved, err := env.Index.Document("test-id")
-		assert.NoError(t, err)
-		assert.NotNil(t, retrieved)
-	})
-}
-
 func TestIndexFileMarkdown(t *testing.T) {
 	t.Parallel()
 

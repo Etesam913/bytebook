@@ -348,7 +348,7 @@ func (fw *FileWatcher) processEvent(event fsnotify.Event) {
 
 	// We can ignore chmod events unless they target the project settings folder.
 	// settings.json is written atomically (write temp + rename), which surfaces as Chmod.
-	if event.Has(fsnotify.Chmod) && !isProjectSettingsEvent {
+	if event.Op == fsnotify.Chmod && !isProjectSettingsEvent {
 		return
 	}
 

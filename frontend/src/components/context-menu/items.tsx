@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { navigate } from 'wouter/use-browser-location';
 import {
   useMoveToTrashMutation,
   useOpenInNewWindowMutation,
@@ -9,7 +8,6 @@ import {
 import { useOpenEditTagsDialog } from '@hooks/dialogs';
 import { ShareRight } from '@/icons/share-right';
 import { Finder } from '@/icons/finder';
-import { FolderOpen } from '@/icons/folder-open';
 import { PinTack2 } from '@/icons/pin-tack-2';
 import { PinTackSlash } from '@/icons/pin-tack-slash';
 import { TagPlus } from '@/icons/tag-plus';
@@ -76,16 +74,6 @@ export function useContextMenuItems() {
         </MenuItemLabel>
       ),
       onChange: () => revealInFinder({ path }),
-    }),
-    openInFiles: ({ path }: { path: FilePath }): DropdownItem => ({
-      value: 'open-in-files',
-      textValue: 'Open in Files',
-      label: (
-        <MenuItemLabel icon={<FolderOpen {...ICON_PROPS} />}>
-          Open in Files
-        </MenuItemLabel>
-      ),
-      onChange: () => navigate(path.encodedFileUrl),
     }),
     pin: ({
       paths,

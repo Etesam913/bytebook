@@ -64,7 +64,6 @@ func TestHighlightSearchResults(t *testing.T) {
 					highlights := extractHighlights(hit)
 					require.NotEmpty(t, highlights)
 					assert.Equal(t, input == `"function"`, highlights[0].IsCode)
-					assert.Equal(t, "function", highlights[0].HighlightedTerm)
 				} else {
 					assert.Empty(t, hit.Fragments)
 				}

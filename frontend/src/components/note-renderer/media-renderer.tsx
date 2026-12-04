@@ -16,7 +16,7 @@ export function MediaRenderer({
   const sharedProps = {
     className: 'w-full h-full object-contain',
     title: filePath.noteWithoutExtension,
-    src: filePath.fileUrl,
+    src: filePath.encodedFileUrl,
     style: { display: isLoading ? 'none' : 'block' },
     onError: () => {
       setIsError(true);

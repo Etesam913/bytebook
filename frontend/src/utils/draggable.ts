@@ -9,11 +9,9 @@ const DRAG_GHOST_EXCLUDE_ATTR = 'data-drag-ghost-exclude';
 export function createGhostElementFromHtmlElement({
   element,
   classNames,
-  useNoteContainer = false,
 }: {
   element: HTMLElement;
   classNames: string[];
-  useNoteContainer?: boolean;
 }): HTMLElement {
   const ghostElement = element.cloneNode(true) as HTMLElement;
   ghostElement.classList.add(...classNames);
@@ -40,13 +38,6 @@ export function createGhostElementFromHtmlElement({
 
   if (ghostElement.hasAttribute(DRAG_GHOST_EXCLUDE_ATTR)) {
     ghostElement.removeAttribute(DRAG_GHOST_EXCLUDE_ATTR);
-  }
-
-  if (useNoteContainer) {
-    const noteContainer = document.getElementById('note-container');
-    if (noteContainer) {
-      ghostElement.style.fontFamily = noteContainer.style.fontFamily;
-    }
   }
 
   return ghostElement;

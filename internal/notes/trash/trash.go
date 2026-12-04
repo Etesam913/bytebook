@@ -18,7 +18,6 @@ import (
 type TrashRestoreInfo struct {
 	OriginalPath string             `json:"originalPath"`
 	TrashedPath  string             `json:"trashedPath"`
-	IsFolder     bool               `json:"isFolder"`
 	RelatedItems []TrashRestoreInfo `json:"relatedItems,omitempty"`
 }
 
@@ -27,8 +26,7 @@ type TrashRestoreInfo struct {
 // on failure it falls back to a rename. Other platforms use the XDG Trash layout.
 // The returned metadata is used to support app-level undo.
 func MoveToTrash(src string) (TrashRestoreInfo, error) {
-	fileInfo, err := os.Stat(src)
-	if err != nil {
+	if _, err := os.Stat(src); err != nil {
 		return TrashRestoreInfo{}, fmt.Errorf("could not stat source before moving to trash: %w", err)
 	}
 
@@ -45,7 +43,6 @@ func MoveToTrash(src string) (TrashRestoreInfo, error) {
 
 	restoreInfo := TrashRestoreInfo{
 		OriginalPath: src,
-		IsFolder:     fileInfo.IsDir(),
 	}
 
 	restoreInfo.TrashedPath, err = moveToTrash(src, usr.HomeDir)

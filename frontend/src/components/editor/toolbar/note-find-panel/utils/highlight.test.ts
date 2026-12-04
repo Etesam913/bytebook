@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import '@/test/setup';
 import { afterEach, expect, it } from 'bun:test';
 import {
   $createParagraphNode,

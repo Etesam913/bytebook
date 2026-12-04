@@ -14,7 +14,6 @@ type NoteBleveDocument struct {
 	Type              string   `json:"type"`
 	Folder            string   `json:"folder"`
 	FileName          string   `json:"file_name"`
-	FileExtension     string   `json:"file_extension"`
 	TextContent       string   `json:"text_content"`
 	TextContentNgram  string   `json:"text_content_ngram"`
 	CodeContent       []string `json:"code_content"`
@@ -42,7 +41,6 @@ func createNoteBleveDocument(markdown, folder, fileName string) NoteBleveDocumen
 		Type:              NOTE_TYPE,
 		Folder:            folder,
 		FileName:          fileName,
-		FileExtension:     ".md",
 		TextContent:       textContent,
 		TextContentNgram:  textContent,
 		CodeContent:       code.All,
@@ -64,7 +62,6 @@ func createNoteBleveDocument(markdown, folder, fileName string) NoteBleveDocumen
 func createNoteDocumentMapping() *mapping.DocumentMapping {
 	documentMapping := bleve.NewDocumentMapping()
 	addNameFields(documentMapping)
-	documentMapping.AddFieldMappingsAt(FieldFileExtension, bleve.NewKeywordFieldMapping())
 	documentMapping.AddFieldMappingsAt(FieldTextContent, textField("simple"))
 	documentMapping.AddFieldMappingsAt(FieldTextContentNgram, textField(nGramAnalyzer))
 	documentMapping.AddFieldMappingsAt(FieldCodeContent, bleve.NewKeywordFieldMapping())

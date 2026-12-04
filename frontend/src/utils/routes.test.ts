@@ -1,4 +1,3 @@
-import '@/test/setup';
 import { afterEach, describe, it, expect, spyOn } from 'bun:test';
 import {
   disableBackspaceNavigation,

@@ -2,17 +2,9 @@
   "$schema": "https://raw.githubusercontent.com/webpro/knip/main/website/static/knip.schema.json",
   "entry": ["src/index.css", "bunfig.toml", "public/theme-init.js"],
   "ignoreFiles": [
-    "tests/e2e/wait-for-app.ts",
-    "tests/e2e/utils/editor.ts",
-    "tests/e2e/utils/fixtures.ts",
-    "tests/e2e/utils/watcher.ts",
-    "tests/e2e/utils/mock-binding.ts",
-    "tests/e2e/utils/mock-responses.ts",
-    "tests/e2e/utils/service-files.ts",
-    "tests/e2e/utils/wails-events.ts",
+    "tests/**",
     "src/test/setup.ts",
-    "src/components/editor/transformers/test-utils.ts",
-    "tests/typecheck/**"
+    "src/components/editor/transformers/test-utils.ts"
   ],
   "ignoreExportsUsedInFile": true
 }

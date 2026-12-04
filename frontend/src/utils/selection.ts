@@ -11,8 +11,8 @@ import { SidebarContentType } from '@/types';
  */
 const SIDEBAR_SELECTION_SEPARATOR = ':';
 
-export type SelectionPrefix = SidebarContentType | 'file' | 'folder';
-export type SelectionKey<Prefix extends SelectionPrefix = SelectionPrefix> =
+type SelectionPrefix = SidebarContentType | 'file' | 'folder';
+type SelectionKey<Prefix extends SelectionPrefix = SelectionPrefix> =
   `${Prefix}:${string}`;
 
 export type SetSelectionUpdater = (

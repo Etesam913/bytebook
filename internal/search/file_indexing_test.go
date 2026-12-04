@@ -187,7 +187,6 @@ func TestStartWorker(t *testing.T) {
 				attachmentCount++
 				assert.Equal(t, "test-folder", doc.Folder)
 				assert.Equal(t, "image.png", doc.FileName)
-				assert.Equal(t, ".png", doc.FileExtension)
 			}
 		}
 

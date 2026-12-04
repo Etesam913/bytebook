@@ -29,7 +29,7 @@ type AreaBelowFolder = {
   rows: RowCopy[];
 };
 
-export type FoldSnapshot = {
+type FoldSnapshot = {
   path: string;
   wasExpanded: boolean;
   before: AreaBelowFolder;

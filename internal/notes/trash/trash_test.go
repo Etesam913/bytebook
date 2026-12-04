@@ -27,7 +27,6 @@ func TestMoveToTrash(t *testing.T) {
 
 		require.NoError(t, err)
 		assert.Equal(t, source, item.OriginalPath)
-		assert.False(t, item.IsFolder)
 		assert.NoFileExists(t, source)
 		content, err := os.ReadFile(item.TrashedPath)
 		require.NoError(t, err)
@@ -42,7 +41,6 @@ func TestMoveToTrash(t *testing.T) {
 		item, err := MoveToTrash(source)
 
 		require.NoError(t, err)
-		assert.True(t, item.IsFolder)
 		assert.NoDirExists(t, source)
 		content, err := os.ReadFile(filepath.Join(item.TrashedPath, "nested", "file.txt"))
 		require.NoError(t, err)
@@ -120,7 +118,6 @@ func TestMoveNotesToTrash(t *testing.T) {
 
 		require.NoError(t, err)
 		require.Len(t, items, 1)
-		assert.True(t, items[0].IsFolder)
 		assert.FileExists(t, filepath.Join(items[0].TrashedPath, "note.md"))
 	})
 }

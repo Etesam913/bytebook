@@ -116,8 +116,8 @@ export function replaceLastPathSegment(
 declare const notesPathBrand: unique symbol;
 declare const encodedPathBrand: unique symbol;
 export type NotesPath = string & { readonly [notesPathBrand]: true };
-export type EncodedNotesPath = string & { readonly [encodedPathBrand]: true };
-export type TreeFolderPath = `${NotesPath}/`;
+type EncodedNotesPath = string & { readonly [encodedPathBrand]: true };
+type TreeFolderPath = `${NotesPath}/`;
 
 export interface FolderPath {
   type: 'folder';
@@ -141,7 +141,6 @@ export interface FilePath {
   fileUrl: string;
   encodedPath: EncodedNotesPath;
   encodedFileUrl: string;
-  equals(other: FilePath): boolean;
 }
 
 /** A path pointing to either a file or a folder in the bytebook app. */
@@ -193,9 +192,6 @@ export function createFilePath(filePath: string): FilePath | null {
     note,
     extension,
     noteWithoutExtension,
-    equals(other: FilePath) {
-      return this.fullPath === other.fullPath;
-    },
   };
 }
 

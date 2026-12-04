@@ -108,7 +108,7 @@ export function restoreSelectionAfterDrag(
   if (routeTargetPath) model.getItem(routeTargetPath)?.select();
 }
 
-export type RootDropKind = 'background' | 'top-level-row';
+type RootDropKind = 'background' | 'top-level-row';
 
 // Pierre resolves a root target for top-level file rows but none for the blank
 // space below the rows, so that case is detected from the composed path.

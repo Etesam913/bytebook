@@ -14,7 +14,7 @@ import { useAddDroppedFilesToFolderMutation } from '@hooks/tree-items';
 import { installWailsDragHandlers } from '@utils/wails-drag';
 import { FOLDER_CONTENT_DROP } from '@bindings/util/event-names';
 import type { FolderPath } from '@utils/path';
-import { isPointInsideElement, resolveFolderDrop } from '../drop';
+import { isPointInsideElement, parseFileTreeDropPayload } from '../drop';
 
 /**
  * Makes the whole folder view a drop target: OS files arrive through the
@@ -96,13 +96,13 @@ export function useFolderRendererDrop({
 
   function handleDrop(e: DragEvent<HTMLElement>) {
     setIsDropActive(false);
-    const action = resolveFolderDrop({
-      dataTransfer: e.dataTransfer,
-      isFileTreeDrag,
-    });
-    if (!action) return;
+    if (!isFileTreeDrag || !e.dataTransfer) return;
+    const itemPaths = parseFileTreeDropPayload(
+      e.dataTransfer.getData('text/plain')
+    );
+    if (itemPaths.length === 0) return;
     e.preventDefault();
-    moveItems({ itemPaths: action.itemPaths, newFolder: folderPath.fullPath });
+    moveItems({ itemPaths, newFolder: folderPath.fullPath });
   }
 
   return {

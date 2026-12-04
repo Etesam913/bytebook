@@ -2,7 +2,6 @@ package search
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/blevesearch/bleve/v2"
@@ -15,7 +14,7 @@ import (
 // used by the application without loading highlight locations or fragments.
 func CreateSearchRequest(q query.Query, limit int, sortOption *SearchSortOption) *bleve.SearchRequest {
 	req := bleve.NewSearchRequest(q)
-	req.Fields = []string{FieldType, FieldFolder, FieldFileName, FieldLastUpdated, FieldCreatedDate, FieldSize, FieldTags}
+	req.Fields = []string{FieldType, FieldFolder, FieldFileName}
 	req.Size = limit
 	if sortOption != nil {
 		req.SortBy(sortOption.ToBleveSortFields())
@@ -63,67 +62,26 @@ func HighlightSearchResults(idx bleve.Index, q query.Query, page *bleve.SearchRe
 
 // HighlightResult represents a single highlight with its type
 type HighlightResult struct {
-	Content         string `json:"content"`
-	IsCode          bool   `json:"isCode"`
-	HighlightedTerm string `json:"highlightedTerm"`
+	Content string `json:"content"`
+	IsCode  bool   `json:"isCode"`
 }
 
 // SearchResult represents one search hit returned to the frontend
 type SearchResult struct {
-	Type        string            `json:"type"`
-	Folder      string            `json:"folder"`
-	Name        string            `json:"name"`
-	LastUpdated string            `json:"lastUpdated"`
-	Created     string            `json:"created"`
-	Tags        []string          `json:"tags"`
-	Highlights  []HighlightResult `json:"highlights"`
+	Type       string            `json:"type"`
+	Folder     string            `json:"folder"`
+	Name       string            `json:"name"`
+	Highlights []HighlightResult `json:"highlights"`
 }
 
 type FullTextSearchPage struct {
 	Results []SearchResult `json:"results"`
 	HasMore bool           `json:"hasMore"`
-	Total   uint64         `json:"total"`
 }
 
 // hasHighlightContent checks if a fragment contains actual highlighted content
 func hasHighlightContent(fragment string) bool {
 	return strings.Contains(fragment, "<mark>")
-}
-
-// Matches content inside <mark> tags
-var highlightTagRegex = regexp.MustCompile(`<mark>(.*?)</mark>`)
-
-// extractHighlightedText extracts the text content from the first <mark> tag in a fragment.
-// Returns the text from the first highlighted portion, or empty string if none found.
-func extractHighlightedText(fragment string) string {
-	match := highlightTagRegex.FindStringSubmatch(fragment)
-
-	if len(match) > 1 {
-		return match[1]
-	}
-
-	return ""
-}
-
-// extractTags extracts tags from a search hit
-func extractTags(hit *blevesearch.DocumentMatch) []string {
-	var tags []string
-	if tagsField, ok := hit.Fields[FieldTags]; ok {
-		switch t := tagsField.(type) {
-		case []interface{}:
-			for _, tag := range t {
-				if tagStr, ok := tag.(string); ok {
-					tags = append(tags, tagStr)
-				}
-			}
-		case []string:
-			tags = t
-		case string:
-			tags = []string{t}
-		}
-	}
-
-	return tags
 }
 
 // stringField returns a stored string field from a hit, or "" when it is missing.
@@ -146,9 +104,8 @@ func extractHighlights(hit *blevesearch.DocumentMatch) []HighlightResult {
 						seen.Add(frag)
 						if hasHighlightContent(frag) {
 							highlights = append(highlights, HighlightResult{
-								Content:         frag,
-								IsCode:          field == FieldCodeContent,
-								HighlightedTerm: extractHighlightedText(frag),
+								Content: frag,
+								IsCode:  field == FieldCodeContent,
 							})
 						}
 					}
@@ -179,10 +136,6 @@ func buildSearchResult(hit *blevesearch.DocumentMatch) (SearchResult, bool) {
 		return result, true
 	}
 
-	// Attachments store no last_updated, so it reads as "".
-	result.LastUpdated = stringField(hit, FieldLastUpdated)
-	result.Created = stringField(hit, FieldCreatedDate)
-	result.Tags = extractTags(hit)
 	result.Highlights = extractHighlights(hit)
 	return result, true
 }

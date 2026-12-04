@@ -1,4 +1,3 @@
-import '@/test/setup';
 import { describe, expect, it } from 'bun:test';
 import { createCodeGhost } from './code-ghost';
 

@@ -42,7 +42,7 @@ export function Tooltip({
   const trigger = (
     <TooltipTrigger
       delay={delay.open ?? 250}
-      closeDelay={delay.close ?? 0}
+      closeDelay={delay.close ?? 100}
       isDisabled={disabled}
     >
       <Focusable ref={triggerRef} isDisabled={disabled}>

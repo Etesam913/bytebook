@@ -2,6 +2,8 @@ package events
 
 import (
 	"log"
+	"maps"
+	"slices"
 
 	"github.com/blevesearch/bleve/v2"
 	"github.com/etesam913/bytebook/internal/ingest"
@@ -39,8 +41,6 @@ func ListenToEvents(params EventParams) {
 // on registers handle for eventName and only invokes it when the payload has type T.
 func on[T any](params EventParams, eventName string, handle func(EventParams, T)) {
 	params.App.Event.On(eventName, func(event *application.CustomEvent) {
-		log.Printf("%s: %+v", eventName, event.Data)
-
 		data, ok := event.Data.(T)
 		if !ok {
 			var want T
@@ -48,8 +48,46 @@ func on[T any](params EventParams, eventName string, handle func(EventParams, T)
 			return
 		}
 
+		log.Printf("%s: %q", eventName, eventPaths(data))
 		handle(params, data)
 	})
+}
+
+func eventPaths(data any) []string {
+	var paths []string
+	switch data := data.(type) {
+	case []util.FileCreateEventData:
+		for _, item := range data {
+			paths = append(paths, item.FilePath)
+		}
+	case []util.FileRenameEventData:
+		for _, item := range data {
+			paths = append(paths, item.OldFilePath, item.NewFilePath)
+		}
+	case []util.FileDeleteEventData:
+		for _, item := range data {
+			paths = append(paths, item.FilePath)
+		}
+	case []util.FileWriteEventData:
+		for _, item := range data {
+			paths = append(paths, item.FilePath)
+		}
+	case []util.FolderCreateEventData:
+		for _, item := range data {
+			paths = append(paths, item.FolderPath)
+		}
+	case []util.FolderRenameEventData:
+		for _, item := range data {
+			paths = append(paths, item.OldFolderPath, item.NewFolderPath)
+		}
+	case []util.FolderDeleteEventData:
+		for _, item := range data {
+			paths = append(paths, item.FolderPath)
+		}
+	case util.TagsUpdateEventData:
+		return slices.Sorted(maps.Keys(data))
+	}
+	return paths
 }
 
 // withBatch runs fn against the current index under the read lock and commits

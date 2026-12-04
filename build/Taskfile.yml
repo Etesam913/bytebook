@@ -77,7 +77,7 @@ tasks:
     generates:
       - "frontend/bindings/**/*"
     cmds:
-      - wails3 generate bindings -f '{{.BUILD_FLAGS}}'{{if .UseTypescript}} -ts{{end}} ./internal/...
+      - wails3 generate bindings -f '{{.BUILD_FLAGS}}' ./internal/...
       - go run ./scripts/generate-events
 
   generate:icons:

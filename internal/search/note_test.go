@@ -14,7 +14,6 @@ func TestCreateNoteBleveDocument(t *testing.T) {
 
 		assert.Equal(t, "test-folder", doc.Folder)
 		assert.Equal(t, "test.md", doc.FileName)
-		assert.Equal(t, ".md", doc.FileExtension)
 		assert.Contains(t, doc.TextContent, "Test Content")
 		assert.False(t, doc.HasCode)
 		assert.Greater(t, doc.Size, int64(0))

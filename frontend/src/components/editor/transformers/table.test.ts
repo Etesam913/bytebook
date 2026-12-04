@@ -1,6 +1,8 @@
-import '@/test/setup';
 import { describe, expect, it } from 'bun:test';
-import { importThenExportMarkdown } from './test-utils';
+import { $createTableNodeWithDimensions } from '@lexical/table';
+import { $getRoot } from 'lexical';
+import { $exportNoteMarkdown } from '../utils/markdown/document';
+import { importMarkdown, importThenExportMarkdown } from './test-utils';
 
 describe('TABLE round trip', () => {
   it('round-trips a table with a header row', () => {
@@ -9,6 +11,18 @@ describe('TABLE round trip', () => {
     );
 
     expect(importThenExportMarkdown(markdown)).toBe(markdown);
+  });
+
+  it('exports a divider for a one-column table with row and column headers', () => {
+    const editor = importMarkdown('');
+    editor.update(
+      () => $getRoot().clear().append($createTableNodeWithDimensions(2, 1)),
+      { discrete: true }
+    );
+
+    const markdown = editor.read(() => $exportNoteMarkdown(''));
+
+    expect(markdown.split('\n')).toContain('| --- |');
   });
 
   it('keeps escaped pipes inside a single cell', () => {

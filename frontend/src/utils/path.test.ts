@@ -1,4 +1,3 @@
-import '@/test/setup';
 import { describe, it, expect } from 'bun:test';
 import {
   safeDecodeURIComponent,
@@ -190,14 +189,6 @@ describe('createFilePath', () => {
 
   it('returns null when the extension is empty (trailing dot)', () => {
     expect(createFilePath('foo/note.')).toBeNull();
-  });
-
-  it('equals() compares by fullPath', () => {
-    const a = createFilePath('foo/bar/note.md')!;
-    const b = createFilePath('//foo//bar//note.md')!;
-    const c = createFilePath('foo/bar/other.md')!;
-    expect(a.equals(b)).toBe(true);
-    expect(a.equals(c)).toBe(false);
   });
 });
 

@@ -125,7 +125,7 @@ func getTagsFromFrontmatter(markdown string) ([]string, bool) {
 // Returns the updated markdown content.
 func updateFrontmatterWithTags(markdown string, tags []string) string {
 	frontmatter, hasFrontmatter := parseFrontmatter(markdown)
-	if !hasFrontmatter {
+	if frontmatter == nil {
 		frontmatter = make(map[string]interface{})
 	}
 
@@ -203,7 +203,7 @@ func ParseCodeBlocks(markdown string) CodeBlocks {
 			blocks.HasJava = true
 		case strings.HasPrefix(lang, "python"):
 			blocks.HasPython = true
-		case strings.HasPrefix(lang, "javascript"), strings.HasPrefix(lang, "js"):
+		case strings.HasPrefix(lang, "javascript"), lang == "js":
 			blocks.HasJavaScript = true
 		}
 

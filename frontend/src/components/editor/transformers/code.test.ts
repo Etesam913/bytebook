@@ -1,6 +1,5 @@
-import '@/test/setup';
 import { describe, expect, it } from 'bun:test';
-import { createEditor } from 'lexical';
+import { $createParagraphNode, $getRoot, createEditor } from 'lexical';
 import {
   $convertFromMarkdownString,
   $convertToMarkdownString,
@@ -106,6 +105,30 @@ describe('extractCodeContent', () => {
 });
 
 describe('CODE_TRANSFORMER round trip', () => {
+  it('exports a fenced block created by the typing shortcut', () => {
+    const editor = createEditor({ nodes: [CodeNode] });
+
+    editor.update(
+      () => {
+        const paragraph = $createParagraphNode();
+        $getRoot().append(paragraph);
+        CODE_TRANSFORMER.replace(
+          paragraph,
+          [],
+          ['```python id="abc"', 'python', 'id="abc"'],
+          null,
+          null,
+          false
+        );
+      },
+      { discrete: true }
+    );
+
+    expect(
+      editor.read(() => $convertToMarkdownString([CODE_TRANSFORMER]))
+    ).toStartWith('```python id="abc"\n');
+  });
+
   it('does not add blank lines on load/save', () => {
     const markdown = '```python id="abc"\nprint(1)\n```';
 

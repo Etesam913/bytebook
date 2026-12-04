@@ -178,6 +178,8 @@ function TableCellActionMenuContainer({
         if ($isTableSelection(selection)) {
           const { fromX, toX, fromY, toY } = selection.getShape();
           setCanMergeCells(toX > fromX || toY > fromY);
+        } else {
+          setCanMergeCells(false);
         }
         setCanUnmergeCell($canUnmerge());
       });

@@ -296,7 +296,6 @@ func TestFullTextSearchPages(t *testing.T) {
 	require.True(t, partial.Success)
 	assert.Len(t, partial.Data.Results, 3)
 	assert.True(t, partial.Data.HasMore)
-	assert.Equal(t, uint64(5), partial.Data.Total)
 	require.True(t, full.Success)
 
 	types := make([]string, 0, 5)

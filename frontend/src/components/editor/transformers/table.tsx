@@ -127,7 +127,7 @@ export function createTableTransformer(
                 .replace(/\n/g, '\\n')
                 .replace(/\|/g, '\\|')
             );
-            if (cell.__headerState === TableCellHeaderStates.ROW) {
+            if (cell.hasHeaderState(TableCellHeaderStates.ROW)) {
               isHeaderRow = true;
             }
           }

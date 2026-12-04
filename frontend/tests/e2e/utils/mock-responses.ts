@@ -52,7 +52,6 @@ export const MOCK_PROJECT_SETTINGS_RESPONSE = {
       'Economics Notes/Supply and Demand.md',
       'Research Notes/Quantum Physics.md',
     ],
-    projectPath: '',
     appearance: {
       theme: 'light',
       accentColor: 'rgb(96, 165, 250)',
@@ -95,7 +94,7 @@ export const MOCK_SUCCESS_RESPONSE = {
 
 /**
  * Mock response for SearchService.FullTextSearch.
- * Uses the FullTextSearchPage format with results, hasMore, total.
+ * Uses the FullTextSearchPage format with results and hasMore.
  */
 export const MOCK_FULL_TEXT_SEARCH_RESPONSE = {
   success: true,
@@ -106,14 +105,10 @@ export const MOCK_FULL_TEXT_SEARCH_RESPONSE = {
         type: 'note',
         folder: 'Economics Notes',
         name: 'Supply and Demand.md',
-        tags: ['economics', 'basics'],
-        lastUpdated: '2024-01-15T10:30:00Z',
-        created: '2024-01-10T09:00:00Z',
         highlights: [
           {
             content: 'This is a <mark>search</mark> result highlight',
             isCode: false,
-            highlightedTerm: 'search',
           },
         ],
       },
@@ -121,36 +116,21 @@ export const MOCK_FULL_TEXT_SEARCH_RESPONSE = {
         type: 'note',
         folder: 'Economics Notes',
         name: 'Inflation.md',
-        tags: ['economics'],
-        lastUpdated: '2024-01-14T15:00:00Z',
-        created: '2024-01-11T10:00:00Z',
         highlights: [],
       },
       {
         type: 'note',
         folder: 'Research Notes',
         name: 'Quantum Physics.md',
-        tags: ['research', 'physics'],
-        lastUpdated: '2024-01-13T12:00:00Z',
-        created: '2024-01-12T08:00:00Z',
         highlights: [],
       },
     ],
     hasMore: false,
-    total: 3,
   },
 } satisfies Awaited<ReturnType<typeof FullTextSearch>>;
 
 export function ok<T>(data: T) {
   return { success: true, message: '', data };
-}
-
-export function fail(message: string) {
-  return { success: false, message };
-}
-
-export function allPaths(paths: string[]) {
-  return ok(paths);
 }
 
 export const SAMPLE_NOTE_MARKDOWN =

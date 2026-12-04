@@ -97,7 +97,6 @@ func (s *SearchService) FullTextSearch(request FullTextSearchRequest) config.Bac
 	page := search.FullTextSearchPage{
 		Results: search.ProcessDocumentSearchResults(res),
 		HasMore: hasMore,
-		Total:   res.Total,
 	}
 
 	return config.BackendResponseWithData[search.FullTextSearchPage]{Success: true, Data: page}

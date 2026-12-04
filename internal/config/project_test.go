@@ -10,10 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func projectSettingsFixture(projectPath string) ProjectSettingsJson {
+func projectSettingsFixture() ProjectSettingsJson {
 	return ProjectSettingsJson{
 		PinnedNotes: []string{"notes.md"},
-		ProjectPath: projectPath,
 		Appearance: AppearanceProjectSettingsJson{
 			Theme:            "dark",
 			AccentColor:      "rgb(1, 2, 3)",
@@ -58,7 +57,7 @@ func writePinnedSettingsFixture(
 ) (ProjectSettingsJson, string) {
 	t.Helper()
 
-	settings := projectSettingsFixture(projectPath)
+	settings := projectSettingsFixture()
 	settings.PinnedNotes = pinnedNotes
 	return settings, writeProjectSettingsFixture(t, projectPath, settings)
 }
@@ -70,7 +69,6 @@ func TestGetProjectSettings(t *testing.T) {
 		settings, err := GetProjectSettings(projectPath)
 
 		require.NoError(t, err)
-		assert.Equal(t, projectPath, settings.ProjectPath)
 		assert.Equal(t, "light", settings.Appearance.Theme)
 		assert.Equal(t, DefaultAccentColor, settings.Appearance.AccentColor)
 		assert.Equal(t, DefaultEditorFontSize, settings.Appearance.EditorFontSize)
@@ -94,7 +92,7 @@ func TestGetProjectSettings(t *testing.T) {
 
 	t.Run("Uses defaults for non-positive numeric values", func(t *testing.T) {
 		projectPath := t.TempDir()
-		original := projectSettingsFixture(projectPath)
+		original := projectSettingsFixture()
 		original.PinnedNotes = []string{}
 		original.Appearance.EditorFontSize = 0
 		original.Appearance.EditorLineHeight = 0
@@ -112,7 +110,7 @@ func TestGetProjectSettings(t *testing.T) {
 
 	t.Run("Clamps positive numeric values below their minima", func(t *testing.T) {
 		projectPath := t.TempDir()
-		original := projectSettingsFixture(projectPath)
+		original := projectSettingsFixture()
 		original.PinnedNotes = []string{}
 		original.Appearance.EditorFontSize = 1
 		original.Appearance.EditorLineHeight = 0.5
@@ -129,7 +127,7 @@ func TestGetProjectSettings(t *testing.T) {
 
 	t.Run("Clamps numeric values above their maxima", func(t *testing.T) {
 		projectPath := t.TempDir()
-		original := projectSettingsFixture(projectPath)
+		original := projectSettingsFixture()
 		original.PinnedNotes = []string{}
 		original.Appearance.EditorFontSize = MaxEditorFontSize + 1
 		original.Appearance.EditorLineHeight = MaxEditorLineHeight + 1
@@ -169,12 +167,12 @@ func TestValidPinned(t *testing.T) {
 		os.WriteFile(filepath.Join(notesPath, "guide.md"), []byte("# Guide"), 0o644),
 	)
 
-	settings := projectSettingsFixture(projectPath)
+	settings := projectSettingsFixture()
 	settings.PinnedNotes = []string{"docs", "missing.md", "guide.md"}
 
-	validPinned := ValidPinned(projectPath, settings.PinnedNotes)
+	pinned := validPinned(projectPath, settings.PinnedNotes)
 
-	assert.Equal(t, []string{"docs", "guide.md"}, validPinned)
+	assert.Equal(t, []string{"docs", "guide.md"}, pinned)
 }
 
 func TestPinnedPathUpdates(t *testing.T) {
@@ -251,7 +249,7 @@ func TestLoadProjectSettings(t *testing.T) {
 
 	t.Run("Normalizes external edits without writing them back", func(t *testing.T) {
 		projectPath := t.TempDir()
-		original := projectSettingsFixture(projectPath)
+		original := projectSettingsFixture()
 		original.Appearance.EditorFontSize = -1
 		original.Appearance.EditorLineHeight = -1
 		original.Appearance.AccentColor = " "

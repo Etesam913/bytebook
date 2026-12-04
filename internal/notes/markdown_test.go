@@ -166,6 +166,12 @@ func TestParseMarkdownMetadataDates(t *testing.T) {
 }
 
 func TestParseCodeBlocks(t *testing.T) {
+	t.Run("does not classify JSON as JavaScript", func(t *testing.T) {
+		blocks := ParseCodeBlocks("```json\n{}\n```")
+
+		assert.False(t, blocks.HasJavaScript)
+	})
+
 	t.Run("collects code contents and language flags", func(t *testing.T) {
 		markdown := "# Title\n```go\nfmt.Println(\"hello\")\n```\nMore text\n```python\nprint(\"world\")\n```"
 		blocks := ParseCodeBlocks(markdown)
@@ -296,6 +302,14 @@ func TestGetTagsFromFrontmatter(t *testing.T) {
 }
 
 func TestUpdateFrontmatterWithTags(t *testing.T) {
+	t.Run("adds tags to empty frontmatter", func(t *testing.T) {
+		markdown := "---\n---\n# Content"
+
+		result := updateFrontmatterWithTags(markdown, []string{"new-tag"})
+
+		assert.Equal(t, "---\ntags:\n    - new-tag\n---\n# Content", result)
+	})
+
 	t.Run("should handle frontmatter updates", func(t *testing.T) {
 		// Add tags to markdown without frontmatter
 		markdown := "# Test Note\n\nContent."

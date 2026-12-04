@@ -44,6 +44,10 @@ func WriteJsonToPath(pathname string, data any) (err error) {
 		tmpFile.Close()
 		return err
 	}
+	if err := tmpFile.Chmod(0o644); err != nil {
+		tmpFile.Close()
+		return err
+	}
 	if err := tmpFile.Sync(); err != nil {
 		tmpFile.Close()
 		return err

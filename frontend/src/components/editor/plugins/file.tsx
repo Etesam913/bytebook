@@ -57,8 +57,10 @@ export function FilesPlugin() {
           }
           // We use the top level element when the selection is inside a list item as we don't want the image to be a child of a list item
           if (topLevelElement) {
+            let insertAfter = topLevelElement;
             for (const node of nodes) {
-              topLevelElement.insertAfter(node);
+              insertAfter.insertAfter(node);
+              insertAfter = node;
             }
           } else selection?.insertNodes(nodes);
 

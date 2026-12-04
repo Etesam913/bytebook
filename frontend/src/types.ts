@@ -138,9 +138,7 @@ export const LANGUAGES = {
 export type Languages = (typeof LANGUAGES)[keyof typeof LANGUAGES];
 
 // Set membership validates strings arriving from persisted settings and Markdown.
-export const allLanguagesSet: ReadonlySet<string> = new Set(
-  Object.values(LANGUAGES)
-);
+const allLanguagesSet: ReadonlySet<string> = new Set(Object.values(LANGUAGES));
 
 export function isLanguage(value: unknown): value is Languages {
   return typeof value === 'string' && allLanguagesSet.has(value);

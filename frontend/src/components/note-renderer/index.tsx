@@ -35,7 +35,7 @@ export function NoteRenderer({
     content = (
       <iframe
         title={filePath.note}
-        src={`${filePath.fileUrl}?embed`}
+        src={`${filePath.encodedFileUrl}?embed`}
         className="w-full h-full min-w-0 flex-1"
       />
     );
@@ -59,7 +59,11 @@ export function NoteRenderer({
     content = (
       <>
         {toolbar}
-        <MediaRenderer filePath={filePath} kind="image" />
+        <MediaRenderer
+          key={filePath.fullPath}
+          filePath={filePath}
+          kind="image"
+        />
       </>
     );
   } else if (extension && VIDEO_FILE_EXTENSIONS.includes(extension)) {
@@ -67,7 +71,11 @@ export function NoteRenderer({
       <>
         {toolbar}
         <div className="w-full min-h-0 min-w-0 flex-1 flex flex-col items-center justify-center bg-black">
-          <MediaRenderer filePath={filePath} kind="video" />
+          <MediaRenderer
+            key={filePath.fullPath}
+            filePath={filePath}
+            kind="video"
+          />
         </div>
       </>
     );

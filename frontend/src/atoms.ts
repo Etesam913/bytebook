@@ -44,7 +44,7 @@ export const mostRecentItemsAtom = atom<
   }
 );
 
-export type SidebarSelectionState = {
+type SidebarSelectionState = {
   selections: Set<string>;
   anchorSelection: string | null;
 };
@@ -90,7 +90,9 @@ export const requestTreeCreateAtom = atom(
 export const instantOpenPanelAtom = atom<SidebarPanelKey | null>(null);
 
 // Reflects whether the application is currently rendering in dark mode.
-export const isDarkModeOnAtom = atom<boolean>(false);
+export const isDarkModeOnAtom = atom(
+  document.documentElement.classList.contains('dark')
+);
 
 // Drag and drop ghost element tracked during sidebar and editor drag operations.
 export const draggedGhostElementAtom = atom<HTMLElement | null>(null);

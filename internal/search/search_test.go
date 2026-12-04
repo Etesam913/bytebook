@@ -39,11 +39,9 @@ func TestProcessDocumentSearchResults(t *testing.T) {
 				},
 				{
 					Fields: map[string]interface{}{
-						"type":         NOTE_TYPE,
-						"folder":       "folder2",
-						"file_name":    "doc2",
-						"last_updated": "2023-12-02T15:45:00Z",
-						"created_date": "2023-11-02T15:45:00Z",
+						"type":      NOTE_TYPE,
+						"folder":    "folder2",
+						"file_name": "doc2",
 					},
 					Fragments: map[string][]string{
 						"text_content": {"This also contains <mark>search term</mark>."},
@@ -58,22 +56,19 @@ func TestProcessDocumentSearchResults(t *testing.T) {
 
 		// Verify first result
 		expectedFirst := SearchResult{
-			Type:        NOTE_TYPE,
-			Folder:      "folder1",
-			Name:        "doc1",
-			LastUpdated: "",
-			Highlights:  []HighlightResult{{Content: "This contains <mark>search term</mark>.", IsCode: false, HighlightedTerm: "search term"}},
+			Type:       NOTE_TYPE,
+			Folder:     "folder1",
+			Name:       "doc1",
+			Highlights: []HighlightResult{{Content: "This contains <mark>search term</mark>.", IsCode: false}},
 		}
 		assert.Equal(t, expectedFirst, results[0])
 
 		// Verify second result
 		expectedSecond := SearchResult{
-			Type:        NOTE_TYPE,
-			Folder:      "folder2",
-			Name:        "doc2",
-			LastUpdated: "2023-12-02T15:45:00Z",
-			Created:     "2023-11-02T15:45:00Z",
-			Highlights:  []HighlightResult{{Content: "This also contains <mark>search term</mark>.", IsCode: false, HighlightedTerm: "search term"}},
+			Type:       NOTE_TYPE,
+			Folder:     "folder2",
+			Name:       "doc2",
+			Highlights: []HighlightResult{{Content: "This also contains <mark>search term</mark>.", IsCode: false}},
 		}
 		assert.Equal(t, expectedSecond, results[1])
 	})
@@ -251,49 +246,6 @@ func TestHasHighlightContent(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			result := hasHighlightContent(tc.fragment)
-			assert.Equal(t, tc.expected, result)
-		})
-	}
-}
-
-func TestExtractHighlightedText(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name     string
-		fragment string
-		expected string
-	}{
-		{
-			name:     "extracts from mark tags",
-			fragment: "Text with <mark>highlighted</mark> content and <em>emphasized</em> too.",
-			expected: "highlighted",
-		},
-		{
-			name:     "ignores emphasis before the first highlight",
-			fragment: "Multiple <em>first</em> and <mark>second</mark> highlights.",
-			expected: "second",
-		},
-		{
-			name:     "handles multi-word phrases and special characters",
-			fragment: "Code: <mark>array[0].method()</mark> and more.",
-			expected: "array[0].method()",
-		},
-		{
-			name:     "returns empty for no highlights or empty tags",
-			fragment: "Plain text with <strong>bold</strong> and <mark></mark>.",
-			expected: "",
-		},
-		{
-			name:     "handles empty input",
-			fragment: "",
-			expected: "",
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			result := extractHighlightedText(tc.fragment)
 			assert.Equal(t, tc.expected, result)
 		})
 	}

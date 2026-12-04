@@ -2,7 +2,6 @@ package services
 
 import (
 	"log"
-	"path/filepath"
 
 	"github.com/blevesearch/bleve/v2"
 	"github.com/etesam913/bytebook/internal/config"
@@ -135,7 +134,6 @@ func (t *TagsService) DeleteTags(tagsToDelete []string) config.BackendResponseWi
 	if searchRequest.Size <= 0 {
 		searchRequest.Size = TAGS_SEARCH_LIMIT
 	}
-	searchRequest.Fields = []string{search.FieldFolder, search.FieldFileName}
 	searchRequest.SortBy([]string{"_id"})
 
 	searchResult := &bleve.SearchResult{}
@@ -165,39 +163,14 @@ func (t *TagsService) DeleteTags(tagsToDelete []string) config.BackendResponseWi
 	eventData := util.TagsUpdateEventData{}
 
 	for _, hit := range searchResult.Hits {
-		folder := ""
-		fileName := ""
-
-		if folderField, ok := hit.Fields[search.FieldFolder]; ok {
-			if folderStr, ok := folderField.(string); ok {
-				folder = folderStr
-			}
-		}
-
-		if fileNameField, ok := hit.Fields[search.FieldFileName]; ok {
-			if fileNameStr, ok := fileNameField.(string); ok {
-				fileName = fileNameStr
-			}
-		}
-
-		if fileName == "" {
-			continue
-		}
-
-		// Construct the folder/note path
-		folderAndNoteName := fileName
-		if folder != "" {
-			folderAndNoteName = filepath.Join(folder, fileName)
-		}
-
-		updatedTags, err := notes.DeleteTags(t.ProjectPath, folderAndNoteName, tagsToDelete)
+		updatedTags, err := notes.DeleteTags(t.ProjectPath, hit.ID, tagsToDelete)
 		if err != nil {
 			// Log the error but continue processing other notes
-			log.Printf("failed to delete tags from %s: %v", folderAndNoteName, err)
+			log.Printf("failed to delete tags from %s: %v", hit.ID, err)
 			continue
 		}
 
-		eventData[folderAndNoteName] = updatedTags
+		eventData[hit.ID] = updatedTags
 	}
 
 	// Update Bleve; the index update event then refreshes the frontend.

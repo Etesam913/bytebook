@@ -109,7 +109,7 @@ export function useMoveToTrashMutation() {
         paths,
       });
       if (navigationTarget) {
-        navigate(navigationTarget);
+        navigate(navigationTarget, { replace: true });
       }
 
       const response = await MoveToTrash(paths.map(stripTrailingSlash));

@@ -1,4 +1,3 @@
-import '@/test/setup';
 import { afterEach, beforeEach, describe, it, expect, jest } from 'bun:test';
 import { createDebounced, throttle } from './timing';
 

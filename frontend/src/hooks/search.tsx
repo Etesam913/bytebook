@@ -36,35 +36,27 @@ import {
 } from '@utils/query';
 import { queryKeys } from '@utils/query-keys';
 
-export type NoteSearchResult = {
+type NoteSearchResult = {
   type: 'note';
   /** The path of the note file */
   filePath: FilePath;
-  /** List of tags associated with the note */
-  tags: string[];
-  /** Last updated timestamp (ISO string) */
-  lastUpdated: string;
-  /** Creation timestamp (ISO string) */
-  created: string;
   /** Array of highlight results for this note */
   highlights: HighlightResult[];
 };
 
-export type AttachmentSearchResult = {
+type AttachmentSearchResult = {
   type: 'attachment';
   /** The path of the attachment file */
   filePath: FilePath;
-  /** List of tags associated with the attachment */
-  tags: string[];
 };
 
-export type FolderSearchResult = {
+type FolderSearchResult = {
   type: 'folder';
   /** The path of the folder */
   folderPath: FolderPath;
 };
 
-export type SearchResult =
+type SearchResult =
   | NoteSearchResult
   | AttachmentSearchResult
   | FolderSearchResult;
@@ -114,16 +106,12 @@ function mapFullTextSearchResults(
       results.push({
         type: 'note',
         filePath,
-        tags: result.tags ?? [],
-        lastUpdated: result.lastUpdated ?? '',
-        created: result.created ?? '',
         highlights: result.highlights ?? [],
       });
     } else if (result.type === 'attachment') {
       results.push({
         type: 'attachment',
         filePath,
-        tags: result.tags ?? [],
       });
     }
   });

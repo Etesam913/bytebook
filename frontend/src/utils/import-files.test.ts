@@ -1,4 +1,3 @@
-import '@/test/setup';
 import { beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
 import { toast } from 'sonner';
 import { QueryError } from './query';

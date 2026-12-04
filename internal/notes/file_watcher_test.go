@@ -156,6 +156,17 @@ func TestProcessEventRoutingDoesNotCollideWithUserFolders(t *testing.T) {
 
 		assert.Empty(t, fw.batch.events())
 	})
+
+	t.Run("write combined with chmod is queued", func(t *testing.T) {
+		testDir, _, notesDir, _, _ := setupProjectFolders(t)
+		userNote := testutil.WriteFile(t, notesDir, "note.md", []byte("hello"))
+		fw := newTestFileWatcher(t, testDir)
+
+		fw.processEvent(fsnotify.Event{Name: userNote, Op: fsnotify.Write | fsnotify.Chmod})
+
+		assert.Len(t, fw.batch.fileWrites, 1)
+		assert.Equal(t, "note.md", fw.batch.fileWrites[0].FilePath)
+	})
 }
 
 func TestCollectWatchableFolderPaths(t *testing.T) {
