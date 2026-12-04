@@ -109,7 +109,14 @@ export const CODE_TRANSFORMER: MultilineElementTransformer = {
     regExp: CODE_END_REGEX,
   },
   regExpStart: CODE_START_REGEX,
-  replace: (rootNode, children, startMatch, endMatch, linesInBetween) => {
+  replace: (
+    rootNode,
+    children,
+    startMatch,
+    endMatch,
+    linesInBetween,
+    isImport
+  ) => {
     const { language, id } = parseLanguageAndProperties(startMatch);
 
     let code = extractCodeContent({
@@ -118,8 +125,8 @@ export const CODE_TRANSFORMER: MultilineElementTransformer = {
       linesInBetween: !children ? linesInBetween : null,
     });
 
-    // Use default code if no content is provided
-    if (!code.trim()) {
+    // Only the typing shortcut seeds a sample; import must keep an emptied block empty.
+    if (!isImport && !code.trim()) {
       code = getDefaultCodeForLanguage(language);
     }
 

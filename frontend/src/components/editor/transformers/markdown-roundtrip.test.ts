@@ -4,7 +4,6 @@ import { $getRoot, $isElementNode, type LexicalNode } from 'lexical';
 import { $isLinkNode } from '@lexical/link';
 import { $isTableCellNode, $isTableNode } from '@lexical/table';
 import { WAILS_URL } from '@utils/general';
-import { getDefaultCodeForLanguage } from '@utils/code';
 import { importMarkdown, importThenExportMarkdown } from './test-utils';
 
 function $findNode<T extends LexicalNode>(
@@ -77,10 +76,10 @@ describe('CODE_TRANSFORMER', () => {
     );
   });
 
-  it('fills an empty block with the default code for its language', () => {
-    expect(importThenExportMarkdown('```python id="x"\n```')).toBe(
-      `\`\`\`python id="x"\n${getDefaultCodeForLanguage('python')}\n\`\`\``
-    );
+  it('keeps an emptied block empty on import', () => {
+    const markdown = '```python id="x"\n```';
+
+    expect(importThenExportMarkdown(markdown)).toBe(markdown);
   });
 });
 
