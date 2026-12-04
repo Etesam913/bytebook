@@ -1,10 +1,7 @@
 import type { ComponentProps, ReactNode, Ref } from 'react';
-import {
-  AnimatePresence,
-  motion,
-  useIsPresent,
-  useReducedMotion,
-} from 'motion/react';
+import { AnimatePresence, useIsPresent, useReducedMotion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AppMotionProvider } from '@components/motion-provider';
 import {
   CollectionRendererContext,
   DefaultCollectionRenderer,
@@ -29,20 +26,16 @@ function AnimatedTagRow({
 }) {
   const isPresent = useIsPresent();
   return (
-    <motion.div
+    <m.div
       ref={ref}
       inert={!isPresent}
-      layout="position"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{
-        opacity: { duration: 0.15 },
-        layout: { type: 'spring', damping: 16, stiffness: 125 },
-      }}
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      transition={{ duration: 0.15 }}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -127,8 +120,10 @@ export function TagChips({
 
   if (!animateLayout || reduceMotion) return group;
   return (
-    <CollectionRendererContext.Provider value={animatedTagRenderer}>
-      {group}
-    </CollectionRendererContext.Provider>
+    <AppMotionProvider>
+      <CollectionRendererContext.Provider value={animatedTagRenderer}>
+        {group}
+      </CollectionRendererContext.Provider>
+    </AppMotionProvider>
   );
 }

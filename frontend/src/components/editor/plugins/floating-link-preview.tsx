@@ -17,7 +17,6 @@ import {
   $getSelection,
   $isRangeSelection,
 } from 'lexical';
-import type { UseInteractionsReturn } from '@floating-ui/react';
 import { getDefaultButtonVariants } from '@/animations';
 import { SubmitLink } from '@/icons/submit-link';
 import type { FloatingDataType } from '@/types';
@@ -33,7 +32,7 @@ import {
   TOGGLE_LINK_COMMAND,
 } from '@lexical/link';
 import { $getNearestNodeOfType } from '@lexical/utils';
-import { AppTextField } from '@components/input';
+import { AppTextField } from '@components/input/text-field';
 import { $setSelection } from 'lexical';
 import { useFocusWithin } from 'react-aria/useFocusWithin';
 import {
@@ -59,7 +58,6 @@ export function FloatingLinkPreview({
   noteContainerRef,
   floatingStyles,
   setFloating,
-  getFloatingProps,
   closeMenu,
 }: {
   floatingData: FloatingDataType;
@@ -67,7 +65,6 @@ export function FloatingLinkPreview({
   noteContainerRef: RefObject<HTMLDivElement | null>;
   floatingStyles: CSSProperties;
   setFloating: (node: HTMLElement | null) => void;
-  getFloatingProps: UseInteractionsReturn['getFloatingProps'];
   closeMenu: () => void;
 }) {
   const [editor] = useLexicalComposerContext();
@@ -217,7 +214,7 @@ export function FloatingLinkPreview({
           onPointerLeave={dismissHoverPreview}
           style={omitUndefined(floatingStyles)}
           className="bg-zinc-50/92.5 dark:bg-zinc-700/92.5 p-1 rounded-md shadow-lg z-50 border border-zinc-300 dark:border-zinc-600"
-          {...getFloatingProps(focusWithinProps)}
+          {...focusWithinProps}
         >
           {isLinkPreviewOpen ? (
             <Toolbar

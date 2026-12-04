@@ -9,9 +9,13 @@ import type {
   Spread,
 } from 'lexical';
 import { $applyNodeReplacement, DecoratorNode } from 'lexical';
+import { lazy, Suspense } from 'react';
 import type { JSX } from 'react/jsx-runtime';
 import type { FileDimensions } from './types';
-import { File } from '@components/file';
+
+const File = lazy(() =>
+  import('@components/file').then((module) => ({ default: module.File }))
+);
 
 export type FileType = 'image' | 'video' | 'pdf' | 'unknown';
 
@@ -177,18 +181,20 @@ export class FileNode extends DecoratorNode<JSX.Element> {
 
   decorate(_editor: LexicalEditor): JSX.Element {
     return (
-      <File
-        src={this.__src}
-        dimensionsWrittenToNode={this.getDimensions()}
-        writeDimensionsToNode={(dimensions) =>
-          this.setDimensions(dimensions, _editor)
-        }
-        title={this.getAltText()}
-        nodeKey={this.getKey()}
-        setElementType={(elementType: FileType) =>
-          this.setElementType(elementType, _editor)
-        }
-      />
+      <Suspense fallback={null}>
+        <File
+          src={this.__src}
+          dimensionsWrittenToNode={this.getDimensions()}
+          writeDimensionsToNode={(dimensions) =>
+            this.setDimensions(dimensions, _editor)
+          }
+          title={this.getAltText()}
+          nodeKey={this.getKey()}
+          setElementType={(elementType: FileType) =>
+            this.setElementType(elementType, _editor)
+          }
+        />
+      </Suspense>
     );
   }
 }

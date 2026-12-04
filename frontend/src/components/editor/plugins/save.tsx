@@ -11,7 +11,7 @@ import {
 } from 'lexical';
 import { type Dispatch, type SetStateAction, useEffect } from 'react';
 import { useStore } from 'jotai';
-import { toast } from 'sonner';
+import { toast } from '@utils/toast';
 import { writeNoteMarkdown } from '@hooks/note-markdown';
 import { DEFAULT_SONNER_OPTIONS } from '@utils/general';
 import {

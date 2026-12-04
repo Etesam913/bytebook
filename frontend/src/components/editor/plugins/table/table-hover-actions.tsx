@@ -8,12 +8,9 @@ import { omitUndefined } from '@utils/optional';
  */
 import type { JSX } from 'react';
 import {
-  autoUpdate,
-  offset,
-  shift,
-  useFloating,
-  type VirtualElement,
-} from '@floating-ui/react';
+  useFloatingPosition,
+  type VirtualAnchor,
+} from '../../hooks/use-floating-position';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable';
 import { $isTableCellNode } from '@lexical/table';
@@ -23,7 +20,8 @@ import { createPortal } from 'react-dom';
 import { TableColNewRight2 } from '@/icons/table-col-new-right-2';
 import { MotionIconButton } from '@components/buttons';
 import { getDefaultButtonVariants } from '@/animations';
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AppMotionProvider } from '@components/motion-provider';
 import { TableRowNewBottom2 } from '@/icons/table-row-new-bottom-2';
 import { Tooltip } from '@components/tooltip';
 import { TABLE_SCROLLABLE_WRAPPER_CLASS } from '../../editor-config';
@@ -135,10 +133,10 @@ function TableHoverActions({
   const isEditable = useLexicalEditable();
   const [isVisible, setIsVisible] = useState(false);
   const [isLeftVisible, setIsLeftVisible] = useState(false);
-  const virtualRef = useRef<VirtualElement>({
+  const virtualRef = useRef<VirtualAnchor>({
     getBoundingClientRect: () => new DOMRect(),
   });
-  const leftVirtualRef = useRef<VirtualElement>({
+  const leftVirtualRef = useRef<VirtualAnchor>({
     getBoundingClientRect: () => new DOMRect(),
   });
   const floatingElemRef = useRef<HTMLElement | null>(null);
@@ -149,32 +147,30 @@ function TableHoverActions({
     null
   );
 
-  const { refs, floatingStyles, update } = useFloating({
-    middleware: [
-      offset({ mainAxis: -TOP_BUTTON_OVERHANG }),
-      shift({
-        padding: 8,
-      }),
-    ],
+  const {
+    setReference: setTopReference,
+    setFloating: setTopFloating,
+    floatingStyles,
+    update,
+  } = useFloatingPosition({
+    isOpen: isVisible,
+    offsetPx: -TOP_BUTTON_OVERHANG,
+    shiftPadding: 8,
     placement: 'top',
     strategy: 'fixed',
-    whileElementsMounted: autoUpdate,
   });
 
   const {
-    refs: leftRefs,
+    setReference: setLeftReference,
+    setFloating: setLeftFloating,
     floatingStyles: leftFloatingStyles,
     update: updateLeft,
-  } = useFloating({
-    middleware: [
-      offset({ mainAxis: -LEFT_BUTTON_OVERHANG }),
-      shift({
-        padding: 8,
-      }),
-    ],
+  } = useFloatingPosition({
+    isOpen: isLeftVisible,
+    offsetPx: -LEFT_BUTTON_OVERHANG,
+    shiftPadding: 8,
     placement: 'left',
     strategy: 'fixed',
-    whileElementsMounted: autoUpdate,
   });
 
   useEffect(() => {
@@ -244,9 +240,9 @@ function TableHoverActions({
           hoveredTopCellRef.current
             ? getTopAnchorRectFromCell(hoveredTopCellRef.current)
             : new DOMRect();
-        refs.setPositionReference(virtualRef.current);
+        setTopReference(virtualRef.current);
         setIsVisible(true);
-        update?.();
+        update();
       }
 
       if (
@@ -262,9 +258,9 @@ function TableHoverActions({
           hoveredLeftCellRef.current
             ? getLeftAnchorRectFromCell(hoveredLeftCellRef.current)
             : new DOMRect();
-        leftRefs.setPositionReference(leftVirtualRef.current);
+        setLeftReference(leftVirtualRef.current);
         setIsLeftVisible(true);
-        updateLeft?.();
+        updateLeft();
       }
     };
 
@@ -275,7 +271,7 @@ function TableHoverActions({
       setIsVisible(false);
       setIsLeftVisible(false);
     };
-  }, [anchorElem, isEditable, leftRefs, refs, update, updateLeft]);
+  }, [anchorElem, isEditable]);
 
   useEffect(() => {
     if (!isVisible && !isLeftVisible) {
@@ -293,8 +289,8 @@ function TableHoverActions({
         setIsLeftVisible(false);
         hoveredLeftCellRef.current = null;
       }
-      update?.();
-      updateLeft?.();
+      update();
+      updateLeft();
     };
 
     window.addEventListener('scroll', handleReposition, true);
@@ -304,7 +300,7 @@ function TableHoverActions({
       window.removeEventListener('scroll', handleReposition, true);
       window.removeEventListener('resize', handleReposition);
     };
-  }, [isLeftVisible, isVisible, update, updateLeft]);
+  }, [isLeftVisible, isVisible]);
 
   useEffect(() => {
     const handleMouseLeave = (event: MouseEvent) => {
@@ -361,10 +357,10 @@ function TableHoverActions({
 
   return (
     <>
-      <motion.div
+      <m.div
         ref={(node) => {
           floatingElemRef.current = node;
-          refs.setFloating(node);
+          setTopFloating(node);
         }}
         initial={{ opacity: 0 }}
         animate={{
@@ -398,12 +394,12 @@ function TableHoverActions({
             />
           </MotionIconButton>
         </Tooltip>
-      </motion.div>
+      </m.div>
 
-      <motion.div
+      <m.div
         ref={(node) => {
           leftFloatingElemRef.current = node;
-          leftRefs.setFloating(node);
+          setLeftFloating(node);
         }}
         initial={{ opacity: 0 }}
         animate={{
@@ -436,7 +432,7 @@ function TableHoverActions({
             />
           </MotionIconButton>
         </Tooltip>
-      </motion.div>
+      </m.div>
     </>
   );
 }
@@ -450,7 +446,9 @@ export function TableHoverActionsPlugin({
 
   return isEditable
     ? createPortal(
-        <TableHoverActions anchorElem={anchorElem} />,
+        <AppMotionProvider>
+          <TableHoverActions anchorElem={anchorElem} />
+        </AppMotionProvider>,
         // Fixed coordinates must stay outside the editor's CSS query container.
         document.body
       )

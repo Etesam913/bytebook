@@ -26,6 +26,7 @@ import {
   ComponentPickerMenuItem,
   createTypeaheadSelectHandler,
   TypeaheadOption,
+  useReevaluateTypeaheadOnMount,
 } from '@components/editor/plugins/typeahead-option';
 import {
   attachmentCommandData,
@@ -206,6 +207,7 @@ export function ComponentPickerMenuPlugin({
   folder: string;
 }): JSX.Element {
   const [editor] = useLexicalComposerContext();
+  useReevaluateTypeaheadOnMount(editor);
   const [queryString, setQueryString] = useState<string | null>(null);
   const {
     data: {

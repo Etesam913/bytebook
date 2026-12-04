@@ -7,9 +7,12 @@ import type {
   Spread,
 } from 'lexical';
 import { $applyNodeReplacement, DecoratorNode } from 'lexical';
-import type { JSX } from 'react';
-import { Code } from '@components/code';
+import { lazy, Suspense, type JSX } from 'react';
 import type { Languages } from '@/types';
+
+const Code = lazy(() =>
+  import('@components/code').then((module) => ({ default: module.Code }))
+);
 
 export interface CodePayload {
   id: string;
@@ -134,13 +137,15 @@ export class CodeNode extends DecoratorNode<JSX.Element> {
 
   decorate(_editor: LexicalEditor): JSX.Element {
     return (
-      <Code
-        code={this.getCode()}
-        setCode={(value: string) => this.setCode(value, _editor)}
-        language={this.getLanguage()}
-        nodeKey={this.getKey()}
-        isCreatedNow={this.getIsCreatedNow()}
-      />
+      <Suspense fallback={null}>
+        <Code
+          code={this.getCode()}
+          setCode={(value: string) => this.setCode(value, _editor)}
+          language={this.getLanguage()}
+          nodeKey={this.getKey()}
+          isCreatedNow={this.getIsCreatedNow()}
+        />
+      </Suspense>
     );
   }
 }

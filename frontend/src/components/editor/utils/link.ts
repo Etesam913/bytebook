@@ -1,6 +1,6 @@
 import { createLinkMatcherWithRegExp } from '@lexical/link';
 import { Browser } from '@wailsio/runtime';
-import { toast } from 'sonner';
+import { toast } from '@utils/toast';
 import { DEFAULT_SONNER_OPTIONS } from '@utils/general';
 
 /** Opens an external link in the system browser. */

@@ -1,8 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { useSetAtom } from 'jotai/react';
 import { openDialogAtom } from '@/atoms';
-import { DialogSubmitButton } from './dialogs';
-import { DialogErrorText } from '@components/dialog';
-import { AppNumberField } from '@components/input';
+import { Loader } from '@/icons/loader';
 import type { LexicalEditor, RangeSelection } from 'lexical';
 import { INSERT_TABLE_COMMAND } from '@lexical/table';
 import { $setSelection } from 'lexical';
@@ -10,7 +9,12 @@ import {
   MAX_TABLE_COLUMNS,
   MAX_TABLE_ROWS,
 } from '@components/editor/utils/table/table';
-import { Table } from '@/icons/table';
+
+const CreateTableDialogChildren = lazy(() =>
+  import('@components/dialog/create-table-dialog').then((module) => ({
+    default: module.CreateTableDialogChildren,
+  }))
+);
 
 function parseTableDimension(value: FormDataEntryValue | null, max: number) {
   if (typeof value !== 'string' || !value.trim()) return null;
@@ -21,18 +25,7 @@ function parseTableDimension(value: FormDataEntryValue | null, max: number) {
   return Math.min(Math.max(dimension, 1), max);
 }
 
-/*
- * Custom hook that returns a function to open a "Create Table" dialog.
- *
- * When invoked with an editor and selection, this function opens a dialog allowing the user to specify
- * the number of rows and columns for a new table. On submission, it creates a table with the specified
- * dimensions at the stored selection location.
- *
- *
- * Usage:
- *   const openCreateTableDialog = useCreateTableDialog();
- *   openCreateTableDialog(editor, selection);
- */
+// Returns a function that opens the "Create Table" dialog for the given editor and selection.
 export function useCreateTableDialog(): (
   editor: LexicalEditor,
   editorSelection: RangeSelection | null
@@ -43,32 +36,15 @@ export function useCreateTableDialog(): (
     openDialog({
       title: 'Create Table',
       children: (errorText) => (
-        <>
-          <fieldset className="flex flex-col gap-3">
-            <AppNumberField
-              label="Rows"
-              id="table-rows"
-              name="table-rows"
-              defaultValue={3}
-              minValue={1}
-              maxValue={MAX_TABLE_ROWS}
-              autoFocus
-            />
-            <AppNumberField
-              label="Columns"
-              id="table-columns"
-              name="table-columns"
-              defaultValue={3}
-              minValue={1}
-              maxValue={MAX_TABLE_COLUMNS}
-            />
-            <DialogErrorText errorText={errorText} />
-          </fieldset>
-          <DialogSubmitButton>
-            <span>Create Table</span>
-            <Table width="1.25rem" height="1.25rem" />
-          </DialogSubmitButton>
-        </>
+        <Suspense
+          fallback={
+            <div className="flex h-40 items-center justify-center">
+              <Loader />
+            </div>
+          }
+        >
+          <CreateTableDialogChildren errorText={errorText} />
+        </Suspense>
       ),
       onSubmit: (formData, setErrorText) => {
         // Cmd+Enter can submit before NumberField clamps on blur.

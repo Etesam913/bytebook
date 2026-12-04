@@ -3,10 +3,11 @@ import type {
   ContextMenuItem as FileTreeContextMenuItem,
   ContextMenuOpenContext as FileTreeContextMenuOpenContext,
 } from '@pierre/trees';
-import { useOverlayPosition } from '@react-aria/overlays';
+import { useOverlayPosition } from 'react-aria/useOverlayPosition';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { AppMotionProvider } from '@components/motion-provider';
 import { AppMenu, AppMenuItem } from '@components/menu';
 import { useInteractOutside } from 'react-aria/useInteractOutside';
 import {
@@ -379,7 +380,7 @@ function TreeMenuPopover({
   // overlayProps.style carries position/zIndex/maxHeight from useOverlayPosition;
   // flex lets AppMenu's overflow-y-auto scroll when maxHeight constrains it.
   return createPortal(
-    <>
+    <AppMotionProvider>
       <div
         ref={anchorRef}
         aria-hidden="true"
@@ -421,7 +422,7 @@ function TreeMenuPopover({
           ))}
         </AppMenu>
       </div>
-    </>,
+    </AppMotionProvider>,
     document.body
   );
 }

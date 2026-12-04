@@ -1,18 +1,15 @@
-import { useAtomValue } from 'jotai';
-import { useRef } from 'react';
-import { mostRecentItemsAtom } from '@/atoms';
+import { lazy } from 'react';
 import { HourglassStart } from '@/icons/hourglass-start';
-import { AccordionItem } from '@components/accordion/accordion-item';
-import { motion } from 'motion/react';
 import { SidebarAccordionPanel } from './sidebar-accordion-panel';
-import { Folder as FolderIcon } from '@/icons/folder';
-import { usePreventBoundaryOverscrollFlicker } from '@hooks/scroll';
+
+const RecentAccordionContent = lazy(() =>
+  import('./recent-accordion-content').then((module) => ({
+    default: module.RecentAccordionContent,
+  }))
+);
 
 export function RecentAccordion() {
-  const mostRecentItems = useAtomValue(mostRecentItemsAtom);
   const iconSize = '1.1875rem';
-  const listRef = useRef<HTMLUListElement | null>(null);
-  usePreventBoundaryOverscrollFlicker({ scrollElementRef: listRef });
 
   return (
     <SidebarAccordionPanel
@@ -29,52 +26,7 @@ export function RecentAccordion() {
         title: 'Recent',
       }}
     >
-      <ul
-        ref={listRef}
-        hidden={mostRecentItems.length === 0}
-        className="pl-1 overflow-y-auto grow basis-0 min-h-0"
-      >
-        {mostRecentItems.map((recentItem) => (
-          <motion.li
-            key={recentItem.fullPath}
-            transition={{
-              layout: { type: 'spring', damping: 17, stiffness: 135 },
-            }}
-            layout
-            layoutId={recentItem.fullPath}
-            className="w-full min-w-0"
-          >
-            <AccordionItem
-              tooltipContent={recentItem.fullPath}
-              to={
-                recentItem.type === 'folder'
-                  ? recentItem.encodedFolderUrl
-                  : recentItem.encodedFileUrl
-              }
-              itemName={
-                recentItem.type === 'folder'
-                  ? recentItem.folder
-                  : recentItem.note
-              }
-              icon={
-                recentItem.type === 'folder' ? (
-                  <FolderIcon
-                    className="min-w-4 min-h-4 will-change-transform"
-                    height="1rem"
-                    width="1rem"
-                    strokeWidth={1.75}
-                  />
-                ) : undefined
-              }
-            />
-          </motion.li>
-        ))}
-      </ul>
-      {mostRecentItems.length === 0 && (
-        <p className="pl-3 py-2 text-left text-zinc-500 dark:text-zinc-300 text-xs">
-          Visit a note or folder to see it here
-        </p>
-      )}
+      {() => <RecentAccordionContent />}
     </SidebarAccordionPanel>
   );
 }

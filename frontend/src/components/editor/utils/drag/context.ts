@@ -3,7 +3,7 @@ import {
   $isElementNode,
   type LexicalEditor,
 } from 'lexical';
-import type { MotionValue } from 'motion/react';
+import type { ScalarValue } from '@utils/scalar-value';
 import type { RefObject } from 'react';
 import { getBlockElement } from './block-lookup';
 import {
@@ -21,7 +21,7 @@ export type DragContext = {
   draggedGhostElement: HTMLElement | null;
   isEditorContentDragging: boolean;
   isFileTreeDrag: boolean;
-  targetLineYMotionValue: MotionValue<number>;
+  targetLineYMotionValue: ScalarValue;
   dragAndDropCaretMotionValues: DragAndDropCaretMotionValues;
   setDraggableBlockElement: (el: HTMLElement | null) => void;
   /** Pre-throttled block-reorder target-line updater. */

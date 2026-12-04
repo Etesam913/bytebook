@@ -8,7 +8,7 @@ import { tagQueries } from '@hooks/tags';
 import { createFilePath, type NotesPath } from '@utils/path';
 import { createSelectionKey } from '@utils/selection';
 import { Dropdown } from '@components/dropdown';
-import { AppTextField } from '@components/input';
+import { AppTextField } from '@components/input/text-field';
 import { type EditorBlockTypes, type Languages } from '@/types';
 import {
   mockBinding,

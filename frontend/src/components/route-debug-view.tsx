@@ -1,7 +1,7 @@
 import { motion, useDragControls, useMotionValue } from 'motion/react';
 import { Button } from 'react-aria-components/Button';
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@utils/toast';
 import { useLocation, useRoute, useSearchParams } from 'wouter';
 import { ROUTE_PATTERNS } from '@utils/routes';
 import { cn } from '@utils/string-formatting';

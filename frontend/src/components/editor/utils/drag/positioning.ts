@@ -1,4 +1,4 @@
-import type { MotionValue } from 'motion/react';
+import type { ScalarValue } from '@utils/scalar-value';
 import type { Dispatch, SetStateAction } from 'react';
 import { getCollapsedMargins } from './block-lookup';
 
@@ -22,7 +22,7 @@ export function setTargetLine({
   targetBlockElem: HTMLElement;
   mouseY: number;
   noteContainer: HTMLElement;
-  yMotionValue: MotionValue<number>;
+  yMotionValue: ScalarValue;
 }) {
   const targetRect = targetBlockElem.getBoundingClientRect();
   const { top: noteContainerTop } = noteContainer.getBoundingClientRect();
@@ -53,7 +53,7 @@ export function setHandlePosition({
   handle: HTMLElement;
   noteContainer: HTMLElement;
   setIsHandleShowing: Dispatch<SetStateAction<boolean>>;
-  yMotionValue: MotionValue<number>;
+  yMotionValue: ScalarValue;
 }) {
   if (!draggableBlockElement) {
     setIsHandleShowing(false);

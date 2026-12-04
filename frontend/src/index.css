@@ -51,6 +51,31 @@
       transform: scale(1.1);
     }
   }
+
+  @keyframes bb-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+.bb-scale-btn {
+  transition: transform 150ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.bb-scale-btn:not(:disabled):not([aria-disabled='true']):hover {
+  transform: scale(var(--btn-hover-scale, 1));
+}
+
+.bb-scale-btn:not(:disabled):not([aria-disabled='true']):focus-visible {
+  transform: scale(var(--btn-focus-scale, 1));
+}
+
+.bb-scale-btn:not(:disabled):not([aria-disabled='true']):active {
+  transform: scale(var(--btn-tap-scale, 1));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, Suspense, useState } from 'react';
 import { Button } from 'react-aria-components/Button';
 import {
   Disclosure,
@@ -18,16 +18,25 @@ export function CollapsibleSection({
   title: string;
   count: number | undefined;
   testId?: string;
-  children: ReactNode;
+  children: ReactNode | (() => ReactNode);
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [hasExpanded, setHasExpanded] = useState(false);
+
+  function handleExpandedChange(next: boolean) {
+    setIsExpanded(next);
+    if (next) setHasExpanded(true);
+  }
 
   return (
     <div
       data-testid={testId}
       className="group mt-2 pt-1 border-t border-gray-200 dark:border-gray-600"
     >
-      <Disclosure isExpanded={isExpanded} onExpandedChange={setIsExpanded}>
+      <Disclosure
+        isExpanded={isExpanded}
+        onExpandedChange={handleExpandedChange}
+      >
         <Heading level={2} className="m-0 text-xs">
           <Button
             slot="trigger"
@@ -52,7 +61,13 @@ export function CollapsibleSection({
           </Button>
         </Heading>
         <DisclosurePanel className="h-(--disclosure-panel-height) overflow-clip text-xs motion-safe:transition-[height] motion-safe:duration-200">
-          {children}
+          {typeof children === 'function' ? (
+            hasExpanded ? (
+              <Suspense fallback={null}>{children()}</Suspense>
+            ) : null
+          ) : (
+            children
+          )}
         </DisclosurePanel>
       </Disclosure>
     </div>

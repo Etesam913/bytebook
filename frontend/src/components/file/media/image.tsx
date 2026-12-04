@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import type { FileDimensions } from '@components/editor/nodes/types';
 import { MediaContainer } from './index';
 
@@ -31,7 +31,7 @@ export function Image({
         isLoading,
         src,
       }) => (
-        <motion.img
+        <m.img
           src={src}
           onLoad={onMediaLoaded}
           onError={onMediaError}

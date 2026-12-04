@@ -1,7 +1,13 @@
 import { SearchExcerpt } from '@components/search-excerpt';
 import { MenuOption } from '@lexical/react/LexicalTypeaheadMenuPlugin';
-import type { LexicalEditor, TextNode } from 'lexical';
-import { useId, type JSX } from 'react';
+import {
+  $getSelection,
+  $isRangeSelection,
+  $setSelection,
+  type LexicalEditor,
+  type TextNode,
+} from 'lexical';
+import { useEffect, useId, type JSX } from 'react';
 import { mergeProps } from 'react-aria/mergeProps';
 import { useHover } from 'react-aria/useHover';
 import { usePress } from 'react-aria/usePress';
@@ -31,6 +37,22 @@ export class TypeaheadOption extends MenuOption {
     if (options.icon !== undefined) this.icon = options.icon;
     this.onSelect = options.onSelect.bind(this);
   }
+}
+
+// Re-runs Lexical update listeners once after a lazy typeahead plugin mounts,
+// so triggers typed while the chunk was loading still open the menu.
+export function useReevaluateTypeaheadOnMount(editor: LexicalEditor) {
+  useEffect(() => {
+    editor.update(
+      () => {
+        const selection = $getSelection();
+        if ($isRangeSelection(selection) && selection.isCollapsed()) {
+          $setSelection(selection.clone());
+        }
+      },
+      { tag: 'history-merge' }
+    );
+  }, [editor]);
 }
 
 // Removes the trigger text and runs the option in one editor update.

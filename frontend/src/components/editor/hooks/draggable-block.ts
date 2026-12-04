@@ -1,6 +1,6 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { calculateZoomLevel, mergeRegister } from '@lexical/utils';
-import type { MotionValue } from 'motion/react';
+import type { ScalarValue } from '@utils/scalar-value';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
   COMMAND_PRIORITY_HIGH,
@@ -166,7 +166,7 @@ export function useNodeDragEvents({
   filePath: FilePath;
   isEditorContentDragging: boolean;
   noteContainerRef: RefObject<HTMLElement | null> | null;
-  targetLineYMotionValue: MotionValue<number>;
+  targetLineYMotionValue: ScalarValue;
   dragAndDropCaretMotionValues: DragAndDropCaretMotionValues;
 }) {
   const setDraggableBlockElement = useSetAtom(draggableBlockElementAtom);

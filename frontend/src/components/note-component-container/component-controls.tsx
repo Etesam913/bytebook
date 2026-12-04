@@ -1,5 +1,5 @@
 import { Browser } from '@wailsio/runtime';
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { Toolbar } from 'react-aria-components/Toolbar';
 import type { LexicalEditor } from 'lexical';
 import { getDefaultButtonVariants } from '@/animations';
@@ -20,7 +20,7 @@ export function NoteComponentControls({
   editor: LexicalEditor;
 }) {
   return (
-    <motion.div
+    <m.div
       className="absolute left-1/2 text-black dark:text-white top-0 bg-zinc-50 dark:bg-zinc-700 p-2 rounded-md shadow-lg border border-zinc-300 dark:border-zinc-600 flex items-center justify-center gap-3 z-20"
       initial={{ opacity: 0, y: -20, x: '-50%' }}
       animate={{ opacity: 1, y: -30 }}
@@ -71,6 +71,6 @@ export function NoteComponentControls({
           <Link className="will-change-transform" />
         </MotionIconButton>
       </Toolbar>
-    </motion.div>
+    </m.div>
   );
 }

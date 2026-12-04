@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { TagChips } from '@components/editor/bottom-bar/tag';
 import { Folder } from '@/icons/folder';
 import { Loader } from '@/icons/loader';
@@ -70,13 +70,14 @@ export function MediaMetadata({
         <BreadcrumbItem
           path={path}
           icon={<RenderNoteIcon filePath={filePath} />}
+          isCurrent
         >
           {safeDecodeURIComponent(filePath.note)}
         </BreadcrumbItem>
       </BreadcrumbTrail>
       <div className="flex shrink-0 items-center gap-1.5">
         {isLoading ? (
-          <motion.span
+          <m.span
             role="status"
             className="flex shrink-0 items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-300"
             initial={{ opacity: 0 }}
@@ -85,7 +86,7 @@ export function MediaMetadata({
           >
             <Loader height="0.875rem" width="0.875rem" />
             Loading Tags
-          </motion.span>
+          </m.span>
         ) : (
           <TagChips
             aria-label="Note tags"

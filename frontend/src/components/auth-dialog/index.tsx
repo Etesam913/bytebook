@@ -5,8 +5,8 @@ import { getDefaultButtonVariants } from '@/animations';
 import { dialogDataAtom } from '@/atoms';
 import { Loader } from '@/icons/loader';
 import { MotionButton } from '@components/buttons';
-import { DialogErrorText } from '@components/dialog';
-import { AppTextField } from '@components/input';
+import { DialogErrorText } from '@components/dialog/dialog-error-text';
+import { AppTextField } from '@components/input/text-field';
 import { usePasswordResetMutation } from '@hooks/auth';
 import {
   AUTH_DIALOG_TITLES,

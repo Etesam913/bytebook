@@ -2,7 +2,7 @@ import { cn } from '@utils/string-formatting';
 import { FOLDER_CONTENT_CLASS_NAME, FOLDER_GRID_CLASS_NAME } from './styles';
 import { getDefaultButtonVariants } from '@/animations';
 import { MotionButton } from '@components/buttons';
-import { AppTextField } from '@components/input';
+import { AppTextField } from '@components/input/text-field';
 import { Blog } from '@/icons/blog';
 import { Folder as FolderIcon } from '@/icons/folder';
 import { useCreateTreeItemForm } from '@hooks/tree-items';

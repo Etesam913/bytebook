@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { type JSX, useEffect } from 'react';
+import { AppMotionProvider } from '@components/motion-provider';
 import { Loader } from '@/icons/loader';
 import type { FileType } from '@components/editor/nodes/file';
 import { fileTypeQuery } from '@components/file/file-node';
@@ -86,5 +87,5 @@ export function File({
     );
   }
 
-  return content; // Single return statement
+  return <AppMotionProvider>{content}</AppMotionProvider>;
 }

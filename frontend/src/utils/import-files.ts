@@ -1,4 +1,5 @@
-import { toast, type ExternalToast } from 'sonner';
+import type { ExternalToast } from 'sonner';
+import { loadToast } from '@utils/toast';
 import { AddAttachmentsFromPaths } from '@bindings/services/nodeservice';
 import { DEFAULT_SONNER_OPTIONS } from '@utils/general';
 import { QueryError, getBackendResponseData } from '@utils/query';
@@ -16,6 +17,7 @@ export async function importFilesToFolder({
     return [];
   }
 
+  const toast = await loadToast();
   const total = filePaths.length;
   let completed = 0;
   const options: ExternalToast = {

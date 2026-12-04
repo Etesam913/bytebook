@@ -1,5 +1,5 @@
-import { Button } from 'react-aria-components/Button';
 import type { ReactNode } from 'react';
+import { Button } from 'react-aria-components/Button';
 import { Gear } from '@/icons/gear';
 import { useOpenSettingsDialog } from '@hooks/dialogs';
 import { isFullscreenAtom } from '@/atoms';

@@ -1,4 +1,3 @@
-import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { Button, type ButtonProps } from 'react-aria-components/Button';
 import { ChevronDown } from '@/icons/chevron-down';
@@ -30,13 +29,14 @@ export function AccordionButton({
     >
       {icon}
       <span>{title}</span>
-      <motion.span
-        className="ml-auto cursor-pointer"
-        initial={{ rotateZ: isOpen ? 180 : 0 }}
-        animate={{ rotateZ: isOpen ? 180 : 0 }}
+      <span
+        className={cn(
+          'ml-auto cursor-pointer transition-transform duration-200 ease-out motion-reduce:transition-none',
+          isOpen && 'rotate-180'
+        )}
       >
         <ChevronDown strokeWidth={2.5} className="will-change-transform" />
-      </motion.span>
+      </span>
     </Button>
   );
 }

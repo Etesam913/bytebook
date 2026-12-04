@@ -1,108 +1,20 @@
 import { Xmark } from '@/icons/xmark';
 import { omitUndefined } from '@utils/optional';
-import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components/Button';
-import { FieldError } from 'react-aria-components/FieldError';
 import { Input as RACInput } from 'react-aria-components/Input';
 import { Label } from 'react-aria-components/Label';
-import { Text } from 'react-aria-components/Text';
-import {
-  NumberField,
-  type NumberFieldProps,
-} from 'react-aria-components/NumberField';
 import {
   SearchField,
   type SearchFieldProps,
 } from 'react-aria-components/SearchField';
-import {
-  TextField,
-  type TextFieldProps,
-} from 'react-aria-components/TextField';
 import { cn } from '@utils/string-formatting';
-
-const labelStyles =
-  'text-sm cursor-pointer pb-2 text-zinc-500 dark:text-zinc-300';
-
-const inputStyles =
-  'bg-zinc-50 dark:bg-zinc-700 py-1 px-2 rounded-md border-2 border-zinc-150 dark:border-zinc-600 w-full outline-none focus:border-(--accent-color)';
-
-type SharedExtras = {
-  className?: string | undefined;
-  maxLength?: number | undefined;
-  label?: string;
-  placeholder?: string;
-  inputClassName?: string;
-  inputAttrs?: Pick<
-    InputHTMLAttributes<HTMLInputElement>,
-    'onClick' | 'onFocus'
-  >;
-  /** Routed to the underlying input element. */
-  autoCapitalize?: string;
-  /** Accepts boolean or string; coerced to react-aria's string form. */
-  spellCheck?: boolean | 'true' | 'false';
-  ref?: Ref<HTMLInputElement>;
-};
-
-function spellCheckToString(
-  value: boolean | 'true' | 'false' | undefined
-): string | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value === 'boolean') return value ? 'true' : 'false';
-  return value;
-}
-
-export function AppTextField({
-  ref,
-  label,
-  description,
-  errorMessage,
-  placeholder,
-  inputClassName,
-  className,
-  maxLength = 75,
-  inputAttrs,
-  autoCapitalize,
-  spellCheck,
-  ...props
-}: Omit<TextFieldProps, 'spellCheck' | 'className' | 'maxLength'> &
-  SharedExtras & {
-    description?: ReactNode;
-    // Shown (and linked via aria-describedby) only while the field is invalid.
-    errorMessage?: ReactNode | undefined;
-  }) {
-  return (
-    <TextField
-      {...omitUndefined({
-        ...props,
-        spellCheck: spellCheckToString(spellCheck),
-      })}
-      {...omitUndefined({ maxLength })}
-      className={cn('flex flex-col', className)}
-    >
-      {label && <Label className={labelStyles}>{label}</Label>}
-      <RACInput
-        ref={ref ?? null}
-        {...omitUndefined({ ...inputAttrs, autoCapitalize, placeholder })}
-        className={cn(inputStyles, inputClassName)}
-      />
-      {description && (
-        <Text
-          slot="description"
-          className="pt-1 text-xs text-zinc-500 dark:text-zinc-400"
-        >
-          {description}
-        </Text>
-      )}
-      {/* Without children, FieldError shows native validation messages (e.g. isRequired) */}
-      <FieldError
-        elementType="div"
-        className="wrap-anywhere pt-1 text-xs text-red-600 dark:text-red-400 empty:hidden"
-      >
-        {errorMessage}
-      </FieldError>
-    </TextField>
-  );
-}
+import {
+  inputStyles,
+  labelStyles,
+  type SharedExtras,
+  spellCheckToString,
+} from './shared';
 
 export function AppSearchField({
   ref,
@@ -155,24 +67,5 @@ export function AppSearchField({
         {suffix}
       </div>
     </SearchField>
-  );
-}
-
-/** Numeric input with clamping, stepping, and locale-aware parsing from React Aria. */
-export function AppNumberField({
-  label,
-  inputClassName,
-  className,
-  ...props
-}: Omit<NumberFieldProps, 'className'> & {
-  className?: string | undefined;
-  label?: string;
-  inputClassName?: string;
-}) {
-  return (
-    <NumberField {...props} className={cn('flex flex-col', className)}>
-      {label && <Label className={labelStyles}>{label}</Label>}
-      <RACInput className={cn(inputStyles, inputClassName)} />
-    </NumberField>
   );
 }

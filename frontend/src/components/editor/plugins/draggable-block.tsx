@@ -1,13 +1,8 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  type MotionValue,
-} from 'motion/react';
 import { useAtom, useAtomValue } from 'jotai';
 import {
   type Dispatch,
+  type DragEvent as ReactDragEvent,
   type RefObject,
   type SetStateAction,
   useEffect,
@@ -27,12 +22,18 @@ import {
   type DragAndDropCaretMotionValues,
 } from '../utils/drag';
 import type { FilePath } from '@utils/path';
+import {
+  type ScalarValue,
+  useScalarEffect,
+  useScalarValue,
+} from '@utils/scalar-value';
+import { cn } from '@utils/string-formatting';
 
 function useDragAndDropCaret(): DragAndDropCaretMotionValues {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const height = useMotionValue(20);
-  const opacity = useMotionValue(0);
+  const x = useScalarValue(0);
+  const y = useScalarValue(0);
+  const height = useScalarValue(20);
+  const opacity = useScalarValue(0);
   return { x, y, height, opacity };
 }
 
@@ -52,24 +53,8 @@ export function DraggableBlockPlugin({
   const [isDragHandleShowing, setIsDragHandleShowing] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  const dragHandleY = useMotionValue(0);
-  const dragHandleYSpring = useSpring(dragHandleY, {
-    damping: 12,
-    stiffness: 170,
-    mass: 0.05,
-    restDelta: 0.5,
-    restSpeed: 0.5,
-  });
-
-  const targetLineY = useMotionValue(0);
-  const targetLineYSpring = useSpring(targetLineY, {
-    damping: 16,
-    stiffness: 200,
-    mass: 0.03,
-    restDelta: 0.5,
-    restSpeed: 0.5,
-  });
-
+  const dragHandleY = useScalarValue(0);
+  const targetLineY = useScalarValue(0);
   const dragAndDropCaretMotionValues = useDragAndDropCaret();
 
   useNodeDragEvents({
@@ -93,10 +78,9 @@ export function DraggableBlockPlugin({
         setIsShowing={setIsDragHandleShowing}
         setIsDragging={setIsDragging}
         dragHandleY={dragHandleY}
-        dragHandleYSpring={dragHandleYSpring}
         targetLineY={targetLineY}
       />
-      <BlockTargetLine ySpring={targetLineYSpring} isVisible={isDragging} />
+      <BlockTargetLine targetLineY={targetLineY} isVisible={isDragging} />
       <DragAndDropCaret motionValues={dragAndDropCaretMotionValues} />
     </>,
     noteContainerElement
@@ -111,7 +95,6 @@ function DragHandle({
   setIsShowing,
   setIsDragging,
   dragHandleY,
-  dragHandleYSpring,
   targetLineY,
 }: {
   editor: LexicalEditor;
@@ -120,14 +103,19 @@ function DragHandle({
   isShowing: boolean;
   setIsShowing: Dispatch<SetStateAction<boolean>>;
   setIsDragging: Dispatch<SetStateAction<boolean>>;
-  dragHandleY: MotionValue<number>;
-  dragHandleYSpring: MotionValue<number>;
-  targetLineY: MotionValue<number>;
+  dragHandleY: ScalarValue;
+  targetLineY: ScalarValue;
 }) {
   const handleRef = useRef<HTMLDivElement>(null);
   const [draggedGhostElement, setDraggedGhostElement] = useAtom(
     draggedGhostElementAtom
   );
+
+  useScalarEffect(dragHandleY, (y) => {
+    if (handleRef.current) {
+      handleRef.current.style.transform = `translate3d(-30px, ${y}px, 0)`;
+    }
+  });
 
   useEffect(() => {
     if (!handleRef.current) return;
@@ -141,18 +129,18 @@ function DragHandle({
   }, [noteContainerElement, draggableBlockElement, dragHandleY, setIsShowing]);
 
   return (
-    <motion.div
+    <div
       role="button"
       tabIndex={0}
       aria-label="Drag to reorder block"
       draggable
       ref={handleRef}
-      onDragStart={(e: DragEvent) => {
+      onDragStart={(e: ReactDragEvent<HTMLDivElement>) => {
         // Initialize target line position to match drag handle position so the
         // indicator doesn't flash in from y=0.
         targetLineY.set(dragHandleY.get());
         handleDragStart({
-          e,
+          e: e.nativeEvent,
           editor,
           setIsDragging,
           draggableBlockElement,
@@ -165,30 +153,42 @@ function DragHandle({
         setDraggedGhostElement(null);
         draggedGhostElement?.remove();
       }}
-      animate={{ opacity: isShowing ? 1 : 0 }}
-      style={{ x: -30, y: dragHandleYSpring }}
-      className="draggable-block-menu text-zinc-500 dark:text-zinc-300"
+      style={{ transform: `translate3d(-30px, ${dragHandleY.get()}px, 0)` }}
+      className={cn(
+        'draggable-block-menu text-zinc-500 dark:text-zinc-300 transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none',
+        isShowing ? 'opacity-100' : 'opacity-0'
+      )}
     >
       <VerticalDots height="15px" width="15px" />
-    </motion.div>
+    </div>
   );
 }
 
 function BlockTargetLine({
-  ySpring,
+  targetLineY,
   isVisible,
 }: {
-  ySpring: MotionValue<number>;
+  targetLineY: ScalarValue;
   isVisible: boolean;
 }) {
+  const lineRef = useRef<HTMLDivElement>(null);
+
+  useScalarEffect(targetLineY, (y) => {
+    if (lineRef.current) {
+      lineRef.current.style.transform = `translate3d(0, ${y}px, 0)`;
+    }
+  });
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      style={{ y: ySpring }}
-      animate={{ opacity: isVisible ? 1 : 0 }}
+    <div
+      ref={lineRef}
+      style={{ transform: `translate3d(0, ${targetLineY.get()}px, 0)` }}
       aria-hidden="true"
       id="target-line"
-      className="absolute pointer-events-none bg-(--accent-color) w-full h-[3px] rounded-full left-0 top-0 will-change-transform"
+      className={cn(
+        'absolute pointer-events-none bg-(--accent-color) w-full h-[3px] rounded-full left-0 top-0 will-change-transform transition-[transform,opacity] duration-100 ease-out motion-reduce:transition-none',
+        isVisible ? 'opacity-100' : 'opacity-0'
+      )}
     />
   );
 }
@@ -198,15 +198,34 @@ function DragAndDropCaret({
 }: {
   motionValues: DragAndDropCaretMotionValues;
 }) {
+  const caretRef = useRef<HTMLDivElement>(null);
+
+  const applyPosition = () => {
+    if (!caretRef.current) return;
+    caretRef.current.style.transform = `translate3d(${motionValues.x.get()}px, ${motionValues.y.get()}px, 0)`;
+  };
+  useScalarEffect(motionValues.x, applyPosition);
+  useScalarEffect(motionValues.y, applyPosition);
+  useScalarEffect(motionValues.height, (height) => {
+    if (caretRef.current) {
+      caretRef.current.style.height = `${height}px`;
+    }
+  });
+  useScalarEffect(motionValues.opacity, (opacity) => {
+    if (caretRef.current) {
+      caretRef.current.style.opacity = String(opacity);
+    }
+  });
+
   return (
-    <motion.div
+    <div
+      ref={caretRef}
       aria-hidden
       id="file-tree-drop-caret"
       style={{
-        x: motionValues.x,
-        y: motionValues.y,
-        height: motionValues.height,
-        opacity: motionValues.opacity,
+        transform: `translate3d(${motionValues.x.get()}px, ${motionValues.y.get()}px, 0)`,
+        height: motionValues.height.get(),
+        opacity: motionValues.opacity.get(),
         width: 2,
         left: 0,
         top: 0,

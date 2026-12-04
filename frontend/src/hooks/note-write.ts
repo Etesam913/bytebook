@@ -1,7 +1,7 @@
 import { type Dispatch, type SetStateAction, useEffect, useRef } from 'react';
 import { useStore } from 'jotai/react';
 import type { LexicalEditor } from 'lexical';
-import { toast } from 'sonner';
+import { toast } from '@utils/toast';
 import { previousMarkdownAtom } from '@components/editor/atoms';
 import { useWailsEvent } from './events';
 import { readNoteMarkdown } from './note-markdown';

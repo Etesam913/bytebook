@@ -165,9 +165,11 @@ export type TrashRestoreInfo =
 export type SidebarReorderOptions = {
   visibleOrder: SidebarPanelKey[];
   isSaving: boolean;
-  layoutVersion: number;
-  onPrepareReorder: () => void;
-  onReorderEnd: () => void;
+  onStartDrag: (args: {
+    event: React.PointerEvent;
+    panelKey: SidebarPanelKey;
+    onDragStart: () => void;
+  }) => void;
   onMovePanel: (key: SidebarPanelKey, direction: number) => void;
 };
 

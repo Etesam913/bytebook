@@ -66,7 +66,7 @@ describe('editor link utils', () => {
     });
 
     openLinkInBrowser('https://example.com/fail');
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(toastError).toHaveBeenCalledWith(
       'Failed to open link: https://example.com/fail',

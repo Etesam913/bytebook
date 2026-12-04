@@ -5,6 +5,7 @@ import { JavascriptLogo } from '@/icons/javascript-logo';
 import { JavaLogo } from '@/icons/java-logo';
 import { SquareCode } from '@/icons/square-code';
 import { Languages } from '@/types';
+import { languageMeta } from './language-meta';
 
 type LanguageDisplayConfig = {
   icon: JSX.Element;
@@ -14,28 +15,23 @@ type LanguageDisplayConfig = {
 
 export const languageDisplayConfig: Record<Languages, LanguageDisplayConfig> = {
   python: {
+    ...languageMeta.python,
     icon: <PythonLogo width="1.125rem" height="1.125rem" />,
-    label: 'Python',
-    tabSize: 4,
   },
   go: {
+    ...languageMeta.go,
     icon: <GolangLogo width="1.125rem" height="1.125rem" />,
-    label: 'Go',
-    tabSize: 4,
   },
   javascript: {
+    ...languageMeta.javascript,
     icon: <JavascriptLogo width="1.125rem" height="1.125rem" />,
-    label: 'JavaScript',
-    tabSize: 2,
   },
   java: {
+    ...languageMeta.java,
     icon: <JavaLogo width="1.125rem" height="1.125rem" />,
-    label: 'Java',
-    tabSize: 2,
   },
   text: {
+    ...languageMeta.text,
     icon: <SquareCode width="1.125rem" height="1.125rem" />,
-    label: 'Plain text',
-    tabSize: 2,
   },
 };

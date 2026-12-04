@@ -1,12 +1,12 @@
-import type { MotionValue } from 'motion/react';
+import type { ScalarValue } from '@utils/scalar-value';
 import { CONTENT_EDITABLE_ID, MIN_DROP_CARET_HEIGHT } from './constants';
 
-/** Motion values that position the custom vertical caret during drags. */
+// Scalar values that position the custom vertical caret during drags.
 export type DragAndDropCaretMotionValues = {
-  x: MotionValue<number>;
-  y: MotionValue<number>;
-  height: MotionValue<number>;
-  opacity: MotionValue<number>;
+  x: ScalarValue;
+  y: ScalarValue;
+  height: ScalarValue;
+  opacity: ScalarValue;
 };
 
 /**

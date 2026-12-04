@@ -1,5 +1,5 @@
 import type { Languages } from '@/types';
-import { languageDisplayConfig } from '@components/code/language-config';
+import { languageMeta } from '@components/code/language-meta';
 
 export function createCodeGhost({
   language,
@@ -17,7 +17,7 @@ export function createCodeGhost({
   if (icon) preview.appendChild(icon.cloneNode(true));
 
   const label = document.createElement('span');
-  label.textContent = languageDisplayConfig[language].label;
+  label.textContent = languageMeta[language].label;
   preview.appendChild(label);
 
   return preview;

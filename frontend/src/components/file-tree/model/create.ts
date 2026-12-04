@@ -2,7 +2,7 @@ import type {
   FileTree as PierreFileTree,
   FileTreeRenameEvent,
 } from '@pierre/trees';
-import { toast } from 'sonner';
+import { toast } from '@utils/toast';
 import type { AddTreeItemVariables, TreeItemType } from '@hooks/tree-items';
 import { DEFAULT_SONNER_OPTIONS } from '@utils/general';
 import {

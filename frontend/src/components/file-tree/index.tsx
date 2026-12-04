@@ -1,6 +1,6 @@
 import { prepareFileTreeInput } from '@pierre/trees';
 import { FileTree as PierreFileTree, useFileTree } from '@pierre/trees/react';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import {
   fileSidebarOpenStateAtom,
@@ -21,7 +21,7 @@ import {
 import { useAllPaths } from '@hooks/all-paths';
 import { useMoveToTrashMutation } from '@hooks/notes';
 import { useAddTreeItemMutation, type TreeItemType } from '@hooks/tree-items';
-import { toast } from 'sonner';
+import { toast } from '@utils/toast';
 import { DEFAULT_SONNER_OPTIONS } from '@utils/general';
 import { cn } from '@utils/string-formatting';
 import {
@@ -30,7 +30,11 @@ import {
   getSelectionParentFolderPath,
   removeItemIfPresent,
 } from './model/create';
-import { FilteredFileTree } from './components/filtered-file-tree';
+const FilteredFileTree = lazy(() =>
+  import('./components/filtered-file-tree').then((module) => ({
+    default: module.FilteredFileTree,
+  }))
+);
 import { useTreeRouteFocus } from './hooks/use-tree-route-focus';
 import { useTreeEvents } from './hooks/use-tree-events';
 import { useTreeDrop } from './hooks/use-tree-drop';
@@ -49,11 +53,22 @@ import {
 import { applyTreeRename } from './model/rename';
 import { FILE_TREE_HOST_STYLE } from './styles';
 import { SHARED_TREE_OPTIONS } from './tree-options';
-import {
-  TreeBackgroundContextMenu,
-  TreeContextMenu,
-} from './components/tree-context-menu';
-import { TreeFilterSummary } from './components/tree-filter-summary';
+const TreeContextMenu = lazy(() =>
+  import('./components/tree-context-menu').then((module) => ({
+    default: module.TreeContextMenu,
+  }))
+);
+
+const TreeBackgroundContextMenu = lazy(() =>
+  import('./components/tree-context-menu').then((module) => ({
+    default: module.TreeBackgroundContextMenu,
+  }))
+);
+const TreeFilterSummary = lazy(() =>
+  import('./components/tree-filter-summary').then((module) => ({
+    default: module.TreeFilterSummary,
+  }))
+);
 import { TreeHeader } from './components/tree-header';
 import { TreeSearchInput } from './components/tree-search-input';
 import { TreeNameTooltip } from './components/tree-name-tooltip';
@@ -416,11 +431,15 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
       >
         <TreeSearchInput value={searchValue} onChange={onSearchChange} />
       </TreeHeader>
-      <TreeFilterSummary
-        query={searchValue}
-        resultCount={filteredPaths?.length ?? 0}
-        isLoading={isFilterLoading}
-      />
+      {searchValue.trim().length > 0 && (
+        <Suspense fallback={null}>
+          <TreeFilterSummary
+            query={searchValue}
+            resultCount={filteredPaths?.length ?? 0}
+            isLoading={isFilterLoading}
+          />
+        </Suspense>
+      )}
       {/* Keep tree state and sync active while filtered results are shown. */}
       <div
         className={cn('contents', isFilterMode && 'hidden')}
@@ -430,41 +449,47 @@ function FileTreeView({ initialPaths }: { initialPaths: readonly string[] }) {
         <PierreFileTree
           model={model}
           renderContextMenu={(item, context) => (
-            <TreeContextMenu
-              item={item}
-              context={context}
-              selectedPaths={model.getSelectedPaths()}
-              editing={{
-                onAddFiles: addFilesToFolder,
-                onStartRename: handleStartRename,
-                onStartCreate: handleStartCreate,
-              }}
-            />
+            <Suspense fallback={null}>
+              <TreeContextMenu
+                item={item}
+                context={context}
+                selectedPaths={model.getSelectedPaths()}
+                editing={{
+                  onAddFiles: addFilesToFolder,
+                  onStartRename: handleStartRename,
+                  onStartCreate: handleStartCreate,
+                }}
+              />
+            </Suspense>
           )}
           style={hostStyle}
         />
       </div>
       {backgroundMenuPoint && (
-        <TreeBackgroundContextMenu
-          anchorRect={{
-            top: backgroundMenuPoint.y,
-            left: backgroundMenuPoint.x,
-            width: 0,
-            height: 0,
-          }}
-          onClose={() => setBackgroundMenuPoint(null)}
-          onStartCreate={handleStartCreate}
-          onAddFiles={addFilesToFolder}
-        />
+        <Suspense fallback={null}>
+          <TreeBackgroundContextMenu
+            anchorRect={{
+              top: backgroundMenuPoint.y,
+              left: backgroundMenuPoint.x,
+              width: 0,
+              height: 0,
+            }}
+            onClose={() => setBackgroundMenuPoint(null)}
+            onStartCreate={handleStartCreate}
+            onAddFiles={addFilesToFolder}
+          />
+        </Suspense>
       )}
       {isFilterMode && (
-        <FilteredFileTree
-          paths={filteredPaths}
-          isSorted={isSorted}
-          isLoading={isFilterLoading}
-          hostStyle={hostStyle}
-          routeTargetPath={routeTargetPath}
-        />
+        <Suspense fallback={null}>
+          <FilteredFileTree
+            paths={filteredPaths}
+            isSorted={isSorted}
+            isLoading={isFilterLoading}
+            hostStyle={hostStyle}
+            routeTargetPath={routeTargetPath}
+          />
+        </Suspense>
       )}
       {!isFilterMode && <TreeNameTooltip model={model} />}
     </div>

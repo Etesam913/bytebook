@@ -13,9 +13,11 @@ function staticFiles(entry, files = new Set()) {
 
 const startup = staticFiles('index.html');
 const editor = staticFiles('src/components/editor/index.tsx');
+const lazyEditor = [...editor].filter((file) => !startup.has(file));
 const codeMirror = [
   ...staticFiles('src/components/code/codemirror-editor.tsx'),
-].filter((file) => !editor.has(file));
+].filter((file) => !editor.has(file) && !startup.has(file));
+if (lazyEditor.length === 0) throw new Error('No lazy Editor chunks found');
 if (codeMirror.length === 0) throw new Error('No lazy CodeMirror chunks found');
 
 export default [
@@ -23,12 +25,18 @@ export default [
     name: 'Startup JS',
     path: [...startup].map((file) => `dist/${file}`),
     gzip: true,
-    limit: '419 KB',
+    limit: '230 KB',
+  },
+  {
+    name: 'Lazy Editor',
+    path: lazyEditor.map((file) => `dist/${file}`),
+    gzip: true,
+    limit: '190 KB',
   },
   {
     name: 'Lazy CodeMirror',
     path: codeMirror.map((file) => `dist/${file}`),
     gzip: true,
-    limit: '140 KB',
+    limit: '115 KB',
   },
 ];

@@ -28,7 +28,7 @@ import {
   type FilePath,
   type FolderPath,
 } from '@utils/path';
-import { toast } from 'sonner';
+import { toast } from '@utils/toast';
 import {
   QueryError,
   getBackendResponseData,

@@ -4,7 +4,7 @@ import { useTagsForNotesQuery, useTagsQuery } from '@hooks/tags';
 import { MotionButton } from '@components/buttons';
 import { getDefaultButtonVariants } from '@/animations';
 import { TagPlus } from '@/icons/tag-plus';
-import { DialogErrorText } from '@components/dialog';
+import { DialogErrorText } from '@components/dialog/dialog-error-text';
 import { TagSearchInput } from './tag-search-input';
 import { SelectedTagsDisplay } from './selected-tags-display';
 import { TagSelectionList } from './tag-selection-list';

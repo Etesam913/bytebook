@@ -1,40 +1,19 @@
-import { useProjectSettingsQuery } from '@hooks/project-settings';
-import { vscodeLight, vscodeDark } from '@uiw/codemirror-theme-vscode';
-import { useAtomValue } from 'jotai/react';
-import { isDarkModeOnAtom } from '@/atoms';
-import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
-import { EditorView, tooltips } from '@codemirror/view';
-import { EditorSelection, Prec, type Extension } from '@codemirror/state';
-import { useDebouncedCallback } from '@hooks/debounce';
-import { getCodemirrorKeymap } from '@utils/codemirror';
-import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
-import type { CodeMirrorRef, CodeMirrorViewState } from './types';
-import { cn } from '@utils/string-formatting';
-import type { Languages } from '@/types';
-import { useNodeInNodeSelection } from '@hooks/lexical';
 import {
-  useEffect,
-  useState,
   type Dispatch,
   type RefObject,
   type SetStateAction,
   type WheelEvent,
 } from 'react';
+import { useAtomValue } from 'jotai/react';
+import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
 import type { LexicalEditor } from 'lexical';
-import { languageDisplayConfig } from './language-config';
-import {
-  getLoadedLanguageExtension,
-  loadLanguageExtension,
-} from './language-extensions';
-
-let vimExtensionPromise: Promise<Extension> | null = null;
-
-function loadVimExtension(): Promise<Extension> {
-  if (!vimExtensionPromise) {
-    vimExtensionPromise = import('@replit/codemirror-vim').then((m) => m.vim());
-  }
-  return vimExtensionPromise;
-}
+import { isDarkModeOnAtom } from '@/atoms';
+import type { Languages } from '@/types';
+import { useProjectSettingsQuery } from '@hooks/project-settings';
+import { cn } from '@utils/string-formatting';
+import type { CodeMirrorRef, CodeMirrorViewState } from './types';
+import { useCodeMirrorDynamicExtensions } from './hooks/use-codemirror-extensions';
+import { useCodeMirrorView } from './hooks/use-codemirror-view';
 
 export function CodeMirrorEditor({
   nodeKey,
@@ -46,6 +25,7 @@ export function CodeMirrorEditor({
   setCodeMirrorInstance,
   isExpanded,
   isCreatedNow,
+  isInNodeSelection,
   pendingCodeMirrorViewStateRef,
 }: {
   nodeKey: string;
@@ -57,16 +37,10 @@ export function CodeMirrorEditor({
   setCodeMirrorInstance: Dispatch<SetStateAction<CodeMirrorRef>>;
   isExpanded: boolean;
   isCreatedNow: boolean;
+  isInNodeSelection: boolean;
   pendingCodeMirrorViewStateRef: RefObject<CodeMirrorViewState | null>;
 }) {
   const isDarkModeOn = useAtomValue(isDarkModeOnAtom);
-
-  const debouncedSetCode = useDebouncedCallback(setCode, 300);
-  // Keep the last keystrokes if the block unmounts mid-debounce (e.g. navigation)
-  useEffect(() => {
-    return () => debouncedSetCode.flush();
-  }, [debouncedSetCode]);
-
   const {
     data: {
       code: {
@@ -77,86 +51,31 @@ export function CodeMirrorEditor({
     },
   } = useProjectSettingsQuery();
   const [, setSelected, clearSelection] = useLexicalNodeSelection(nodeKey);
-  const isInNodeSelection = useNodeInNodeSelection(lexicalEditor, nodeKey);
 
-  const [loadedLanguage, setLoadedLanguage] = useState<{
-    language: Languages;
-    extension: Extension;
-  } | null>(() => {
-    // If the grammar was already preloaded (e.g. by the markdown paste path),
-    // seed state synchronously so the very first render of CodeMirror mounts
-    // with the language extension already present — no later reconfigure
-    // dispatch that can race with the lazy `@codemirror/lang-*` import.
-    const preloaded = getLoadedLanguageExtension(language);
-    return preloaded ? { language, extension: preloaded } : null;
+  const dynamicExtensions = useCodeMirrorDynamicExtensions({
+    language,
+    isDarkModeOn,
+    isExpanded,
+    isInNodeSelection,
+    codeBlockShowLineNumbers,
+    codeBlockLineWrapping,
+    codeBlockVimMode,
+    lexicalEditor,
+    setSelected,
   });
-  const [vimExtension, setVimExtension] = useState<Extension | null>(null);
 
-  useEffect(() => {
-    if (loadedLanguage?.language === language) return;
-    const promise = loadLanguageExtension(language);
-    if (!promise) return;
-    let cancelled = false;
-    void promise.then((extension) => {
-      if (!cancelled) setLoadedLanguage({ language, extension });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [language, loadedLanguage]);
+  const { containerRef } = useCodeMirrorView({
+    code,
+    setCode,
+    dynamicExtensions,
+    isCreatedNow,
+    isInNodeSelection,
+    codeMirrorInstance,
+    setCodeMirrorInstance,
+    pendingCodeMirrorViewStateRef,
+  });
 
-  useEffect(() => {
-    if (!codeBlockVimMode) return;
-    let cancelled = false;
-    void loadVimExtension().then((ext) => {
-      if (!cancelled) setVimExtension(ext);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [codeBlockVimMode]);
-
-  function restoreCodeMirrorViewState(instance: CodeMirrorRef): boolean {
-    const pendingViewState = pendingCodeMirrorViewStateRef.current;
-    const view = instance?.view;
-    if (!pendingViewState || !view) return false;
-
-    const docLength = view.state.doc.length;
-    const clampPosition = (position: number) =>
-      Math.min(Math.max(position, 0), docLength);
-    const ranges = pendingViewState.ranges.map(({ anchor, head }) =>
-      EditorSelection.range(clampPosition(anchor), clampPosition(head))
-    );
-
-    view.dispatch({
-      selection: EditorSelection.create(
-        ranges,
-        Math.min(pendingViewState.mainIndex, ranges.length - 1)
-      ),
-    });
-
-    pendingCodeMirrorViewStateRef.current = null;
-    return true;
-  }
-
-  function handleEditorRef(instance: ReactCodeMirrorRef | null) {
-    setCodeMirrorInstance(instance);
-    const didRestoreViewState = restoreCodeMirrorViewState(instance);
-    if (instance?.view && isCreatedNow && !didRestoreViewState) {
-      instance.view.focus();
-    }
-  }
-
-  useEffect(() => {
-    if (codeMirrorInstance?.view && isInNodeSelection) {
-      codeMirrorInstance.view.focus();
-    }
-  }, [codeMirrorInstance, isInNodeSelection]);
-
-  /**
-   * Previously, the codemirror scroller would be inconsistent and get stuck
-   * This fixes it
-   */
+  // Prevent outer scroll containers from hijacking wheel events while scrolling inside the code block.
   function handleEditorWheel(event: WheelEvent<HTMLDivElement>) {
     const target = event.target;
     if (!(target instanceof Element)) return;
@@ -174,16 +93,10 @@ export function CodeMirrorEditor({
     }
   }
 
-  const runCodeKeymap = getCodemirrorKeymap({
-    isExpanded,
-    lexicalEditor,
-    setSelected,
-  });
-
   return (
     <div
       onClick={() => {
-        // Refocuses the editor when clicks happen outside of it but still inside the overall component
+        // Refocuses the editor when clicks happen outside of it but still inside the overall component.
         if (codeMirrorInstance?.view) {
           codeMirrorInstance.view.focus();
           setSelected(true);
@@ -195,41 +108,12 @@ export function CodeMirrorEditor({
       )}
       onWheelCapture={handleEditorWheel}
     >
-      <CodeMirror
-        ref={handleEditorRef}
-        value={code}
-        onChange={debouncedSetCode}
+      <div
+        ref={containerRef}
         className={cn(
-          'cm-background',
+          'cm-theme cm-background',
           isExpanded ? 'cm-background-expanded' : 'cm-background-collapsed'
         )}
-        extensions={[
-          tooltips({
-            parent: document.body,
-          }),
-          EditorView.contentAttributes.of({
-            'aria-label': `${languageDisplayConfig[language].label} code editor`,
-          }),
-          EditorView.editable.of(isInNodeSelection),
-          ...(codeBlockLineWrapping ? [EditorView.lineWrapping] : []),
-          ...(codeBlockVimMode && vimExtension ? [vimExtension] : []),
-          Prec.highest(
-            EditorView.domEventHandlers({
-              keydown(event) {
-                if (event.key === 'Backspace' || event.key === 'Delete') {
-                  // Keep Lexical from deleting the selected decorator node.
-                  event.stopPropagation();
-                }
-                return false;
-              },
-            })
-          ),
-          runCodeKeymap,
-          ...(loadedLanguage && loadedLanguage.language === language
-            ? [loadedLanguage.extension]
-            : []),
-        ]}
-        theme={isDarkModeOn ? vscodeDark : vscodeLight}
         onKeyDown={(e) => {
           // ArrowDown and ArrowUp are handled in the keybinding extension.
           if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
@@ -241,13 +125,6 @@ export function CodeMirrorEditor({
           clearSelection();
           setSelected(true);
           e.stopPropagation();
-        }}
-        basicSetup={{
-          tabSize: languageDisplayConfig[language].tabSize,
-          foldGutter: false,
-          autocompletion: false,
-          completionKeymap: false,
-          lineNumbers: codeBlockShowLineNumbers,
         }}
       />
     </div>

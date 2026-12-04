@@ -8,30 +8,24 @@ import {
   type ComponentProps,
   type ReactNode,
   type RefObject,
+  Suspense,
   createContext,
   use,
-  useEffect,
   useId,
   useRef,
+  useState,
 } from 'react';
 import { getContextMenuAnchorPosition, isContextMenuKey } from '@utils/mouse';
-import {
-  animate,
-  Reorder,
-  useDragControls,
-  useReducedMotion,
-} from 'motion/react';
 import { cn } from '@utils/string-formatting';
-import { easingFunctions } from '@/animations';
 import {
   contextMenuDataAtom,
   fileSidebarOpenStateAtom,
-  instantOpenPanelAtom,
   type SidebarFlexWeights,
   type SidebarPanelKey,
 } from '@/atoms';
 import { PanelResizeHandle } from './panel-resize-handle';
 import type { FlexWeightMVs } from './index';
+import { usePanelFlexGrow } from './hooks/use-panel-flex-grow';
 
 type SidebarPanelLayout = {
   containerRef: RefObject<HTMLElement | null>;
@@ -53,7 +47,7 @@ export function SidebarAccordionPanel({
   trigger: Pick<ComponentProps<typeof AccordionButton>, 'icon' | 'title'> & {
     'data-testid'?: string;
   };
-  children: ReactNode;
+  children: ReactNode | (() => ReactNode);
 }) {
   const layout = use(SidebarPanelLayoutContext);
   if (!layout) {
@@ -64,10 +58,18 @@ export function SidebarAccordionPanel({
     layout;
   const [openState, setOpenState] = useAtom(fileSidebarOpenStateAtom);
   const isOpen = openState[panelKey];
+  const [hasOpened, setHasOpened] = useState(isOpen);
+  if (isOpen && !hasOpened) {
+    setHasOpened(true);
+  }
   const didDragRef = useRef(false);
-  const dragControls = useDragControls();
-  const reduceMotion = useReducedMotion();
   const flexGrowMV = flexWeightMVs[panelKey];
+  const panelRef = usePanelFlexGrow({
+    panelKey,
+    isOpen,
+    flexGrowMV,
+    storedWeightsRef,
+  });
   const setContextMenuData = useSetAtom(contextMenuDataAtom);
   const { projectSettings, updateAppearance } = useProjectSettings();
   const visibilityKey = SIDEBAR_SECTION_OPTIONS.find(
@@ -105,51 +107,16 @@ export function SidebarAccordionPanel({
     });
   }
 
-  const [instantOpenPanel, setInstantOpenPanel] = useAtom(instantOpenPanelAtom);
-
-  useEffect(() => {
-    const target = isOpen ? storedWeightsRef.current[panelKey] : 0;
-    const isInstantOpen = isOpen && instantOpenPanel === panelKey;
-    if (isInstantOpen) setInstantOpenPanel(null);
-    if (reduceMotion || isInstantOpen) {
-      flexGrowMV.jump(target);
-      return;
-    }
-    animate(flexGrowMV, target, {
-      ease: easingFunctions['ease-out-cubic'],
-    });
-  }, [
-    isOpen,
-    panelKey,
-    flexGrowMV,
-    storedWeightsRef,
-    instantOpenPanel,
-    setInstantOpenPanel,
-    reduceMotion,
-  ]);
-
   return (
-    <Reorder.Item
-      as="div"
-      value={panelKey}
-      // Flex redistributes height when sections hide; scaling would distort their contents.
-      layout="position"
-      dragListener={false}
-      dragControls={dragControls}
-      // Flex-weight animations change panel sizes outside React. Bump this before
-      // dragging so reorder bounds reflect current heights, including closed panels.
-      layoutDependency={reorderOptions.layoutVersion}
-      onDragStart={() => {
-        didDragRef.current = true;
-      }}
-      onDragEnd={reorderOptions.onReorderEnd}
+    <div
+      ref={panelRef}
       data-sidebar-panel={panelKey}
       className={cn(
         'relative flex flex-col min-w-0 overflow-hidden text-sm',
         isOpen ? 'min-h-0' : ''
       )}
       style={{
-        flexGrow: flexGrowMV,
+        flexGrow: flexGrowMV.get(),
         flexShrink: isOpen ? 1 : 0,
         flexBasis: 'auto',
       }}
@@ -177,11 +144,13 @@ export function SidebarAccordionPanel({
           onPointerDown={(event) => {
             didDragRef.current = false;
             if (!reorderOptions.isSaving && event.button === 0) {
-              // Flex-weight animations and resizing can leave cached reorder
-              // bounds stale. Measure every panel before the pointer starts moving.
-              reorderOptions.onPrepareReorder();
-              // Allow small pointer movements during a click before starting a drag.
-              dragControls.start(event, { distanceThreshold: 6 });
+              reorderOptions.onStartDrag({
+                event,
+                panelKey,
+                onDragStart: () => {
+                  didDragRef.current = true;
+                },
+              });
             }
           }}
           onPress={() => {
@@ -222,9 +191,15 @@ export function SidebarAccordionPanel({
           inert={!isOpen}
           className="flex flex-1 basis-0 min-h-0 min-w-0 flex-col overflow-hidden text-sm"
         >
-          {children}
+          {typeof children === 'function' ? (
+            hasOpened ? (
+              <Suspense fallback={null}>{children()}</Suspense>
+            ) : null
+          ) : (
+            children
+          )}
         </div>
       )}
-    </Reorder.Item>
+    </div>
   );
 }

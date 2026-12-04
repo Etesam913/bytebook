@@ -1,9 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Autocomplete } from 'react-aria-components/Autocomplete';
-import {
-  SEARCH_HELP_SECTIONS,
-  SearchHelpPopover,
-} from '@components/search-help';
+import { SearchHelpPopover } from '@components/search-help';
 import { AppSearchField } from '@components/input';
 import { Loader } from '@/icons/loader';
 
@@ -73,7 +70,6 @@ export function PaletteBody({
             suffix={
               mode === 'files' && (
                 <SearchHelpPopover
-                  sections={SEARCH_HELP_SECTIONS}
                   ariaLabel="Search syntax help"
                   placement="bottom"
                 />

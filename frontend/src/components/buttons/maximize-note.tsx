@@ -1,17 +1,20 @@
-import type { LegacyAnimationControls } from 'motion/react';
 import { useAtomValue, useStore } from 'jotai';
 import { MotionIconButton } from '@components/buttons';
 import { getDefaultButtonVariants } from '@/animations';
 import { isFileMaximizedAtom } from '@/atoms';
 import { SidebarRightCollapse } from '@/icons/sidebar-right-collapse';
 import { Tooltip } from '@components/tooltip';
-import { toggleFileMaximized } from '@hooks/file-maximize';
+import {
+  toggleFileMaximized,
+  type SlideAnimationControls,
+} from '@hooks/file-maximize';
+import { cn } from '@utils/string-formatting';
 
 export function MaximizeNoteButton({
   animationControls,
   disabled,
 }: {
-  animationControls: LegacyAnimationControls;
+  animationControls: SlideAnimationControls;
   disabled?: boolean;
 }) {
   const isFileMaximized = useAtomValue(isFileMaximizedAtom);
@@ -29,12 +32,13 @@ export function MaximizeNoteButton({
         {...getDefaultButtonVariants({ disabled: disabled ?? false })}
         isDisabled={disabled ?? false}
         type="button"
-        initial={{ rotate: isFileMaximized ? 180 : 0 }}
-        animate={{ rotate: isFileMaximized ? 180 : 0 }}
       >
         <SidebarRightCollapse
           strokeWidth={1.75}
-          className="will-change-transform"
+          className={cn(
+            'will-change-transform transition-transform duration-200 ease-out motion-reduce:transition-none',
+            isFileMaximized && 'rotate-180'
+          )}
         />
       </MotionIconButton>
     </Tooltip>

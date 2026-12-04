@@ -7,7 +7,8 @@ import {
   noteSeenFileNodeKeysAtom,
 } from '@components/editor/atoms';
 import { useShowWhenInViewport } from '@hooks/observers';
-import { AnimatePresence, motion, useMotionValue } from 'motion/react';
+import { AnimatePresence, useMotionValue } from 'motion/react';
+import * as m from 'motion/react-m';
 import type { MotionValue } from 'motion/react';
 import { FileError } from '../error';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
@@ -174,7 +175,7 @@ export function MediaContainer({
               {isSelected && !isLoading && (
                 <>
                   <SelectionHighlight className="outline-4 outline-(--accent-color)" />
-                  <motion.div
+                  <m.div
                     onKeyDown={moveProps.onKeyDown}
                     onMouseDown={moveProps.onMouseDown}
                     onTouchStart={moveProps.onTouchStart}

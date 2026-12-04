@@ -1,18 +1,16 @@
-import { SidebarList } from '@components/file-sidebar/sidebar-list';
+import { lazy } from 'react';
 import { useSavedSearchesQuery } from '@hooks/search';
-
-import { SavedSearchAccordionButton } from './saved-search-accordion-button';
 import { Box2Search } from '@/icons/box-2-search';
-import { SavedSearch } from '@bindings/search/models';
 import { SidebarAccordionPanel } from '../sidebar-accordion-panel';
 
+const MySavedSearchesAccordionContent = lazy(() =>
+  import('./content').then((module) => ({
+    default: module.MySavedSearchesAccordionContent,
+  }))
+);
+
 export function MySavedSearchesAccordion() {
-  const {
-    data: savedSearches = [],
-    isError,
-    isLoading,
-    refetch,
-  } = useSavedSearchesQuery();
+  const { data: savedSearches = [] } = useSavedSearchesQuery();
   const hasSavedSearches = savedSearches.length > 0;
 
   return (
@@ -37,26 +35,7 @@ export function MySavedSearchesAccordion() {
         ),
       }}
     >
-      <SidebarList<SavedSearch>
-        errorState={{
-          isError,
-          message: 'Something went wrong when fetching your saved searches',
-          onRetry: () => void refetch(),
-        }}
-        isLoading={isLoading}
-        emptyElement={
-          <p className="text-left text-zinc-500 dark:text-zinc-300 text-xs">
-            No saved searches yet
-          </p>
-        }
-        contentType="saved-search"
-        dataItemToKey={(search) => search.name}
-        dataItemToSelectionRangeEntry={(search) => search.name}
-        renderItem={({ dataItem: savedSearch }) => (
-          <SavedSearchAccordionButton savedSearch={savedSearch} />
-        )}
-        data={savedSearches}
-      />
+      {() => <MySavedSearchesAccordionContent />}
     </SidebarAccordionPanel>
   );
 }

@@ -17,7 +17,7 @@ import { HorizontalDots } from '@/icons/horizontal-dots';
 import { Magnifier } from '@/icons/magnifier';
 import { stripTrailingSlash, type FolderPath } from '@utils/path';
 import { cn } from '@utils/string-formatting';
-import type { LegacyAnimationControls } from 'motion/react';
+import type { SlideAnimationControls } from '@hooks/file-maximize';
 import { MotionIconButton } from '@components/buttons';
 import { getDefaultButtonVariants } from '@/animations';
 
@@ -26,7 +26,7 @@ export function FolderRendererHeader({
   animationControls,
 }: {
   folderPath: FolderPath;
-  animationControls: LegacyAnimationControls;
+  animationControls: SlideAnimationControls;
 }) {
   const folderName = folderPath.folder;
   const isFileMaximized = useAtomValue(isFileMaximizedAtom);

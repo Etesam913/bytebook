@@ -1,5 +1,5 @@
 import type { IconProps } from '@/types';
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 
 export function Check3({
   width = '1.25rem',
@@ -16,7 +16,7 @@ export function Check3({
       viewBox="0 0 18 18"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <motion.path
+      <m.path
         d="M2.75,9c1.54,1.537,2.745,3.312,3.75,5.25,2.333-4.417,5.25-7.917,8.75-10.5"
         fill="none"
         stroke="currentColor"

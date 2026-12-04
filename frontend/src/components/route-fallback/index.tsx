@@ -1,5 +1,4 @@
 import { omitUndefined } from '@utils/optional';
-import { motion } from 'motion/react';
 import { Loader } from '@/icons/loader';
 
 export function RouteFallback({
@@ -12,17 +11,14 @@ export function RouteFallback({
   className?: string;
 }) {
   return (
-    <motion.div
+    <div
       role="status"
       aria-label="Loading…"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ delay: 0.5 }}
-      className="grow flex flex-1 h-full items-center justify-center"
+      className="grow flex flex-1 h-full items-center justify-center motion-safe:animate-[bb-fade-in_200ms_ease-out_500ms_both]"
     >
       <div className="motion-safe:animate-pulse text-gray-500 dark:text-zinc-400">
         <Loader {...omitUndefined({ height, width, className })} />
       </div>
-    </motion.div>
+    </div>
   );
 }

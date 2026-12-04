@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Switch, type SwitchProps } from 'react-aria-components/Switch';
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { cn } from '@utils/string-formatting';
 
 export function AppSwitch({
@@ -37,7 +37,7 @@ export function AppSwitch({
               isDisabled && 'opacity-50 cursor-not-allowed'
             )}
           >
-            <motion.div
+            <m.div
               layout
               transition={{
                 type: 'spring',

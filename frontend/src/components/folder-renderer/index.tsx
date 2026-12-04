@@ -1,3 +1,5 @@
+import { AriaRouter } from '@components/aria-router';
+import { AppMotionProvider } from '@components/motion-provider';
 import { useRef } from 'react';
 import { FOLDER_CONTENT_CLASS_NAME, FOLDER_GRID_CLASS_NAME } from './styles';
 import {
@@ -8,7 +10,10 @@ import {
 } from 'react-virtuoso';
 import { Loader } from '@/icons/loader';
 import { FolderOpen } from '@/icons/folder-open';
-import { useToggleSidebarEvent } from '@hooks/file-maximize';
+import {
+  useSlideAnimationControls,
+  useToggleSidebarEvent,
+} from '@hooks/file-maximize';
 import {
   type FolderPath,
   createFilePath,
@@ -16,11 +21,8 @@ import {
   stripTrailingSlash,
 } from '@utils/path';
 import { NotFound } from '@components/not-found';
-import {
-  AnimatePresence,
-  motion,
-  type LegacyAnimationControls,
-} from 'motion/react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { cn } from '@utils/string-formatting';
 import { useAllPaths } from '@hooks/all-paths';
 import {
@@ -105,13 +107,9 @@ function getFolderItems(
  * by `useAllPathsInvalidation` on every file-watcher event), so there is no
  * per-folder pagination or fetching to manage.
  */
-export function FolderRenderer({
-  folderPath,
-  animationControls,
-}: {
-  folderPath: FolderPath;
-  animationControls: LegacyAnimationControls;
-}) {
+export function FolderRenderer({ folderPath }: { folderPath: FolderPath }) {
+  const { ref: slideRef, controls: animationControls } =
+    useSlideAnimationControls();
   useToggleSidebarEvent(animationControls);
   const internalListRef = useRef<HTMLElement | null>(null);
   usePreventBoundaryOverscrollFlicker({ scrollElementRef: internalListRef });
@@ -162,67 +160,71 @@ export function FolderRenderer({
   };
 
   return (
-    <motion.div
-      className="@container flex h-full min-w-0 flex-1 flex-col w-full"
-      animate={animationControls}
-    >
-      <div
-        ref={containerRef}
-        id="folder-container"
-        data-file-drop-target
-        className="relative flex min-h-0 min-w-0 flex-1 flex-col"
-        {...dragProps}
-      >
-        {isLoading ? (
-          <motion.div
-            role="status"
-            aria-label="Loading folder…"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="mb-[25%] flex flex-1 items-center justify-center"
+    <AriaRouter>
+      <AppMotionProvider>
+        <div
+          ref={slideRef}
+          className="@container flex h-full min-w-0 flex-1 flex-col w-full"
+        >
+          <div
+            ref={containerRef}
+            id="folder-container"
+            data-file-drop-target
+            className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+            {...dragProps}
           >
-            <Loader width="1.25rem" height="1.25rem" />
-          </motion.div>
-        ) : (
-          <div className="min-h-0 min-w-0 flex-1">
-            <VirtuosoGrid
-              scrollerRef={(node) => {
-                const element = node instanceof HTMLElement ? node : null;
-                internalListRef.current = element;
-              }}
-              style={{ height: '100%' }}
-              data={items}
-              computeItemKey={(_, item) => item.id}
-              components={gridComponents}
-              itemContent={(_, item) => <FolderRendererCard item={item} />}
-            />
+            {isLoading ? (
+              <m.div
+                role="status"
+                aria-label="Loading folder…"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5 }}
+                className="mb-[25%] flex flex-1 items-center justify-center"
+              >
+                <Loader width="1.25rem" height="1.25rem" />
+              </m.div>
+            ) : (
+              <div className="min-h-0 min-w-0 flex-1">
+                <VirtuosoGrid
+                  scrollerRef={(node) => {
+                    const element = node instanceof HTMLElement ? node : null;
+                    internalListRef.current = element;
+                  }}
+                  style={{ height: '100%' }}
+                  data={items}
+                  computeItemKey={(_, item) => item.id}
+                  components={gridComponents}
+                  itemContent={(_, item) => <FolderRendererCard item={item} />}
+                />
+              </div>
+            )}
+            <AnimatePresence>
+              {isDropActive && (
+                <m.div
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.15 }}
+                  className="pointer-events-none absolute inset-3 z-50 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-(--accent-color) bg-zinc-50/85 backdrop-blur-xs dark:bg-zinc-850/85"
+                >
+                  <FolderOpen
+                    width="2.5rem"
+                    height="2.5rem"
+                    className="text-(--accent-color)"
+                  />
+                  <p className="mt-2.5 text-base font-semibold text-zinc-900 dark:text-zinc-50">
+                    Add to &quot;{folderPath.folder}&quot;
+                  </p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Drop files or folders to add to this folder
+                  </p>
+                </m.div>
+              )}
+            </AnimatePresence>
           </div>
-        )}
-        <AnimatePresence>
-          {isDropActive && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.15 }}
-              className="pointer-events-none absolute inset-3 z-50 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-(--accent-color) bg-zinc-50/85 backdrop-blur-xs dark:bg-zinc-850/85"
-            >
-              <FolderOpen
-                width="2.5rem"
-                height="2.5rem"
-                className="text-(--accent-color)"
-              />
-              <p className="mt-2.5 text-base font-semibold text-zinc-900 dark:text-zinc-50">
-                Add to &quot;{folderPath.folder}&quot;
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Drop files or folders to add to this folder
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </motion.div>
+        </div>
+      </AppMotionProvider>
+    </AriaRouter>
   );
 }

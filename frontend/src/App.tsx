@@ -1,13 +1,11 @@
+import { lazy, Suspense } from 'react';
 import {
   useProjectSettingsQuery,
   useProjectSettingsSync,
 } from '@hooks/project-settings';
-import { type ReactNode } from 'react';
-import { RouterProvider } from 'react-aria-components';
-import { NotFound } from '@components/not-found';
 import { useAtomValue, useSetAtom } from 'jotai/react';
-import { Toaster } from 'sonner';
-import { Route, Switch, useLocation } from 'wouter';
+import { LazyToaster } from '@components/toaster';
+import { Route, Switch } from 'wouter';
 import { contextMenuDataAtom, isFileMaximizedAtom } from '@/atoms';
 import { ContextMenu } from '@components/context-menu';
 import { CommandPalette } from '@components/command-palette';
@@ -37,15 +35,11 @@ import { useFileMenuEvents, useNoteMenuEvents } from '@hooks/menu-events';
 
 disableBackspaceNavigation();
 
-// Lets RAC Link and MenuItem href navigate through wouter instead of a full reload.
-function AriaRouter({ children }: { children: ReactNode }) {
-  const [, navigate] = useLocation();
-  return (
-    <RouterProvider navigate={(href) => navigate(href)}>
-      {children}
-    </RouterProvider>
-  );
-}
+const NotFound = lazy(() =>
+  import('@components/not-found').then((module) => ({
+    default: module.NotFound,
+  }))
+);
 
 // Root application component that sets up global event listeners, routing, sidebar, and modal/context-menu overlays.
 function App() {
@@ -74,50 +68,50 @@ function App() {
   if (settingsPending) return null;
 
   return (
-    <AriaRouter>
-      <div
-        id="App"
-        className="flex h-full w-full min-w-0 overflow-hidden relative"
-        onClick={(e) => {
-          if (isRegularMouseClick(e.nativeEvent)) {
-            setContextMenuData((prev) => ({ ...prev, isShowing: false }));
-          }
-        }}
-        onContextMenu={(e) => e.preventDefault()}
+    <div
+      id="App"
+      className="flex h-full w-full min-w-0 overflow-hidden relative"
+      onClick={(e) => {
+        if (isRegularMouseClick(e.nativeEvent)) {
+          setContextMenuData((prev) => ({ ...prev, isShowing: false }));
+        }
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:rounded-md focus:shadow-md focus:text-sm"
       >
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:rounded-md focus:shadow-md focus:text-sm"
-        >
-          Skip to main content
-        </a>
-        <ContextMenu />
-        <Dialog />
-        <CommandPalette />
-        <LoadingModal />
-        <Toaster richColors theme="system" />
-        {import.meta.env.DEV && !isE2ETestEnvironment() && <RouteDebugView />}
-        <div className={isFileMaximized ? 'hidden' : 'contents'}>
-          <FileSidebar />
-        </div>
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="flex-1 min-w-0 h-full outline-none"
-        >
-          <Switch>
-            <Route path={ROUTE_PATTERNS.ROOT} />
-            <Route path={ROUTE_PATTERNS.NOTES}>
-              <EditorWrapper />
-            </Route>
-
-            <Route path={ROUTE_PATTERNS.CATCH_ALL}>
-              <NotFound kind="note" />
-            </Route>
-          </Switch>
-        </main>
+        Skip to main content
+      </a>
+      <ContextMenu />
+      <Dialog />
+      <CommandPalette />
+      <LoadingModal />
+      <LazyToaster />
+      {import.meta.env.DEV && !isE2ETestEnvironment() && <RouteDebugView />}
+      <div className={isFileMaximized ? 'hidden' : 'contents'}>
+        <FileSidebar />
       </div>
-    </AriaRouter>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 min-w-0 h-full outline-none"
+      >
+        <Switch>
+          <Route path={ROUTE_PATTERNS.ROOT} />
+          <Route path={ROUTE_PATTERNS.NOTES}>
+            <EditorWrapper />
+          </Route>
+
+          <Route path={ROUTE_PATTERNS.CATCH_ALL}>
+            <Suspense fallback={null}>
+              <NotFound kind="note" />
+            </Suspense>
+          </Route>
+        </Switch>
+      </main>
+    </div>
   );
 }
 

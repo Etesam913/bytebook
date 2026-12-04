@@ -4,7 +4,7 @@ import { Folder } from '@/icons/folder';
 import { isFileMaximizedAtom } from '@/atoms';
 import { useProjectSettingsQuery } from '@hooks/project-settings';
 import { timeSince } from './time-since';
-import { RenderNoteIcon } from '@/icons/render-note-icon';
+import { Note } from '@/icons/page';
 import { Frontmatter } from '@/types';
 import { cn } from '@utils/string-formatting';
 import {
@@ -84,7 +84,14 @@ export function BottomBar({
         })}
         <BreadcrumbItem
           path={filePath.encodedFileUrl}
-          icon={<RenderNoteIcon filePath={filePath} size="sm" />}
+          icon={
+            <Note
+              className="pointer-events-none min-w-4 min-h-4"
+              height="1rem"
+              width="1rem"
+            />
+          }
+          isCurrent
         >
           {safeDecodeURIComponent(filePath.note)}
         </BreadcrumbItem>

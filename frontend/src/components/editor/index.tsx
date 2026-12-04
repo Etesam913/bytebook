@@ -3,7 +3,6 @@ import { RouteFallback } from '@components/route-fallback';
 import { navigate } from 'wouter/use-browser-location';
 import { ROUTE_PATTERNS } from '@utils/routes';
 import { useProjectSettingsQuery } from '@hooks/project-settings';
-import type { LegacyAnimationControls } from 'motion/react';
 import { CheckListPlugin } from '@lexical/react/LexicalCheckListPlugin';
 import { LexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
@@ -15,7 +14,7 @@ import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { TabIndentationPlugin } from '@lexical/react/LexicalTabIndentationPlugin';
 import { TablePlugin } from '@lexical/react/LexicalTablePlugin';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDebouncedCallback } from '@hooks/debounce';
 import {
@@ -38,13 +37,11 @@ import { CLOSED_FLOATING_DATA } from './utils/toolbar/toolbar';
 import { NoteTitle } from './note-title';
 import { AutosaveFlush } from './plugins/autosave-flush';
 import { CodePlugin } from './plugins/code';
-import { ComponentPickerMenuPlugin } from './plugins/component-picker';
 import { HorizontalRulePlugin } from '@lexical/react/LexicalHorizontalRulePlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { DraggableBlockPlugin } from './plugins/draggable-block';
 import { EmptyLinePlaceholderPlugin } from './plugins/empty-line-placeholder';
 import { FilesPlugin } from './plugins/file';
-import { FilePickerMenuPlugin } from './plugins/file-picker';
 import { LinkedMentions } from './linked-mentions';
 import { Tags } from './tags';
 import { AutoLinkPlugin } from '@lexical/react/LexicalAutoLinkPlugin';
@@ -52,18 +49,40 @@ import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
 import { LinkClickPlugin } from './plugins/link-click';
 import { LINK_MATCHERS } from './utils/link';
 import { SavePlugin } from './plugins/save';
-import { TableOfContentsPlugin } from './plugins/table-of-contents';
 import { Toolbar } from './toolbar';
 import { MaximizeNoteButton } from '@components/buttons/maximize-note';
-import { useToggleSidebarEvent } from '@hooks/file-maximize';
+import {
+  useToggleSidebarEvent,
+  type SlideAnimationControls,
+} from '@hooks/file-maximize';
 import { getTransformers } from './transformers';
 import { parseFrontMatter } from './utils/markdown/note-metadata';
 import { noteHandleChange } from './utils/note-commands.ts';
 import { useAutoScrollDuringDrag } from '@hooks/draggable';
 import { useObserveNoteContainer } from './hooks/intersection-observer';
 import { FilePath } from '@utils/path';
-import { TableHoverActionsPlugin } from './plugins/table/table-hover-actions';
-import { TableActionMenuPlugin } from './plugins/table/table-actions-menu';
+import { LazyTableUIPlugins } from './plugins/table/lazy-table-ui-plugins';
+
+const TableOfContentsPlugin = lazy(() =>
+  import('./plugins/table-of-contents').then((module) => ({
+    default: module.TableOfContentsPlugin,
+  }))
+);
+
+function loadComponentPickerPlugin() {
+  return import('./plugins/component-picker').then((module) => ({
+    default: module.ComponentPickerMenuPlugin,
+  }));
+}
+
+function loadFilePickerPlugin() {
+  return import('./plugins/file-picker').then((module) => ({
+    default: module.FilePickerMenuPlugin,
+  }));
+}
+
+const ComponentPickerMenuPlugin = lazy(loadComponentPickerPlugin);
+const FilePickerMenuPlugin = lazy(loadFilePickerPlugin);
 
 const LARGE_NOTE_THRESHOLD_BYTES = 512 * 1024;
 const AUTOSAVE_DELAY_MS = 150;
@@ -76,7 +95,7 @@ export function NotesEditor({
 }: {
   canReadFile: boolean;
   filePath: FilePath;
-  animationControls: LegacyAnimationControls;
+  animationControls: SlideAnimationControls;
 }) {
   const [openNote, setOpenNote] = useState<{
     filePath: FilePath;
@@ -171,6 +190,7 @@ function LoadedNotesEditor({
   const [noteContainerElement, setNoteContainerElement] =
     useState<HTMLDivElement | null>(null);
   const observeNoteContainer = useObserveNoteContainer();
+  const [hasFocusedEditor, setHasFocusedEditor] = useState(false);
   const [isFileMaximized, setIsFileMaximized] = useAtom(isFileMaximizedAtom);
   const [frontmatter, setFrontmatter] =
     useState<Frontmatter>(initialFrontmatter);
@@ -241,18 +261,24 @@ function LoadedNotesEditor({
             }}
           >
             <NoteTitle filePath={filePath} />
-            <ComponentPickerMenuPlugin folder={folder} />
-            <FilePickerMenuPlugin />
+            {hasFocusedEditor && (
+              <Suspense fallback={null}>
+                <ComponentPickerMenuPlugin folder={folder} />
+                <FilePickerMenuPlugin />
+              </Suspense>
+            )}
             <EmptyLinePlaceholderPlugin
               noteContainerElement={noteContainerElement}
             />
             <HorizontalRulePlugin />
-            <TableOfContentsPlugin
-              isVisible={isTableOfContentsVisible({
-                frontmatter,
-                projectSettings,
-              })}
-            />
+            {isTableOfContentsVisible({
+              frontmatter,
+              projectSettings,
+            }) && (
+              <Suspense fallback={null}>
+                <TableOfContentsPlugin isVisible />
+              </Suspense>
+            )}
 
             <RichTextPlugin
               placeholder={null}
@@ -260,6 +286,11 @@ function LoadedNotesEditor({
                 <div className="flex-1">
                   <ContentEditable
                     aria-label="Note content"
+                    onPointerEnter={() => {
+                      void loadComponentPickerPlugin();
+                      void loadFilePickerPlugin();
+                    }}
+                    onFocus={() => setHasFocusedEditor(true)}
                     onContextMenu={(e) => e.stopPropagation()}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape' && isFileMaximized) {
@@ -298,10 +329,7 @@ function LoadedNotesEditor({
             <TabIndentationPlugin />
             <HistoryPlugin />
             <TablePlugin hasHorizontalScroll />
-            <TableActionMenuPlugin
-              anchorElem={noteContainerElement ?? document.body}
-            />
-            <TableHoverActionsPlugin
+            <LazyTableUIPlugins
               anchorElem={noteContainerElement ?? document.body}
             />
             <SavePlugin filePath={filePath} setFrontmatter={setFrontmatter} />

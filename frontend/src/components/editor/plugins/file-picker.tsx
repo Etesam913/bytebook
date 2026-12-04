@@ -18,6 +18,7 @@ import {
   createTypeaheadSelectHandler,
   TypeaheadOption,
   FilePickerMenuItem,
+  useReevaluateTypeaheadOnMount,
 } from '@components/editor/plugins/typeahead-option';
 import type { FilePath } from '@utils/path';
 import { $createLinkNode } from '@lexical/link';
@@ -42,6 +43,7 @@ type FilePickerOption = {
  */
 export function FilePickerMenuPlugin() {
   const [editor] = useLexicalComposerContext();
+  useReevaluateTypeaheadOnMount(editor);
   const [searchQuery, setSearchQuery] = useState<string | null>(null);
   const checkForTriggerMatch = useBasicTypeaheadTriggerMatch('@', {
     minLength: 0,

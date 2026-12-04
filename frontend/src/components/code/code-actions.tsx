@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { LexicalEditor } from 'lexical';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, useReducedMotion } from 'motion/react';
+import * as m from 'motion/react-m';
 import type { Key } from 'react-aria-components';
 import { Button } from 'react-aria-components/Button';
 import { MenuTrigger } from 'react-aria-components/Menu';
-import { toast } from 'sonner';
+import { toast } from '@utils/toast';
 import { MotionIconButton } from '@components/buttons';
 import { Check3 } from '@/icons/check-3';
 import { Duplicate2 } from '@/icons/duplicate-2';
@@ -167,7 +168,7 @@ export function CodeActions({
           >
             <span aria-hidden="true" className="relative block size-4.5">
               <AnimatePresence initial={false}>
-                <motion.span
+                <m.span
                   key={showCopied ? 'copied' : 'actions'}
                   className="absolute inset-0"
                   initial={{ opacity: 0 }}
@@ -186,7 +187,7 @@ export function CodeActions({
                   ) : (
                     <HorizontalDots height="1.125rem" width="1.125rem" />
                   )}
-                </motion.span>
+                </m.span>
               </AnimatePresence>
             </span>
           </Button>

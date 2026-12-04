@@ -1,8 +1,8 @@
-import type { ReactCodeMirrorRef } from '@uiw/react-codemirror';
+import type { EditorView } from '@codemirror/view';
 
 export type CodeMirrorViewState = {
   ranges: Array<{ anchor: number; head: number }>;
   mainIndex: number;
 };
 
-export type CodeMirrorRef = ReactCodeMirrorRef | null;
+export type CodeMirrorRef = { view: EditorView } | null;

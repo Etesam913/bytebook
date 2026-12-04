@@ -27,3 +27,17 @@ test("the production server alias preserves the public static renderer", () => {
     else process.env.NODE_ENV = previous;
   }
 });
+
+// Verify the build-time @pierre/trees icon trimming stays aligned with FILE_TREE_ICONS.
+test("file tree uses the 'none' built-in icon set so unused built-in SVGs can be trimmed", async () => {
+  const { readFileSync } = await import("node:fs");
+  const iconsSource = readFileSync(
+    path.resolve(
+      import.meta.dirname,
+      "../frontend/src/components/file-tree/components/icons.tsx",
+    ),
+    "utf8",
+  );
+  expect(iconsSource).toMatch(/set:\s*['"]none['"]/);
+  expect(iconsSource).toMatch(/colored:\s*false/);
+});

@@ -3,6 +3,8 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useAtom } from 'jotai/react';
 import { type TextFormatType } from 'lexical';
 import {
+  lazy,
+  Suspense,
   type Dispatch,
   type RefObject,
   type SetStateAction,
@@ -20,13 +22,23 @@ import type { FilePath } from '@utils/path';
 import { ToolbarButtons } from '@components/buttons/toolbar';
 import { Dropdown } from '@components/dropdown';
 import { useToolbarEvents } from '../hooks/toolbar';
-import { FloatingMenuPlugin } from '../plugins/floating-menu';
 import {
   blockTypesDropdownItems,
   changeSelectedBlocksType,
 } from '../utils/toolbar/toolbar';
 import { SettingsDropdown } from './settings-dropdown';
-import { NoteFindPanel } from './note-find-panel/index';
+
+const FloatingMenuPlugin = lazy(() =>
+  import('../plugins/floating-menu').then((module) => ({
+    default: module.FloatingMenuPlugin,
+  }))
+);
+
+const NoteFindPanel = lazy(() =>
+  import('./note-find-panel/index').then((module) => ({
+    default: module.NoteFindPanel,
+  }))
+);
 
 export function Toolbar({
   filePath,
@@ -65,6 +77,15 @@ export function Toolbar({
   const openCreateTableDialog = useCreateTableDialog();
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
+  const [hasOpenedFloatingMenu, setHasOpenedFloatingMenu] = useState(false);
+
+  if (isSearchOpen && !hasOpenedSearch) {
+    setHasOpenedSearch(true);
+  }
+  if (floatingData.isOpen && !hasOpenedFloatingMenu) {
+    setHasOpenedFloatingMenu(true);
+  }
   useCurrentWindowWailsEvent(SEARCH_NOTE, () => {
     setIsSearchOpen((prev) => !prev);
   });
@@ -92,36 +113,43 @@ export function Toolbar({
 
   useNoteWriteEvent({ filePath, editor, setFrontmatter });
 
-  const FloatingPlugin = noteContainerElement
-    ? createPortal(
-        <FloatingMenuPlugin
-          floatingData={floatingData}
-          setFloatingData={setFloatingData}
-          noteContainerRef={noteContainerRef}
-        >
-          <ToolbarButtons
-            canUndo={canUndo}
-            canRedo={canRedo}
-            variant="floating"
-            disabled={disabled}
-            isNodeSelection={isNodeSelection}
-            currentBlockType={currentBlockType}
-            setCurrentBlockType={setCurrentBlockType}
-            currentSelectionFormat={currentSelectionFormat}
-            setCurrentSelectionFormat={setCurrentSelectionFormat}
-          />
-        </FloatingMenuPlugin>,
-        noteContainerElement
-      )
-    : null;
+  const FloatingPlugin =
+    noteContainerElement && hasOpenedFloatingMenu
+      ? createPortal(
+          <Suspense fallback={null}>
+            <FloatingMenuPlugin
+              floatingData={floatingData}
+              setFloatingData={setFloatingData}
+              noteContainerRef={noteContainerRef}
+            >
+              <ToolbarButtons
+                canUndo={canUndo}
+                canRedo={canRedo}
+                variant="floating"
+                disabled={disabled}
+                isNodeSelection={isNodeSelection}
+                currentBlockType={currentBlockType}
+                setCurrentBlockType={setCurrentBlockType}
+                currentSelectionFormat={currentSelectionFormat}
+                setCurrentSelectionFormat={setCurrentSelectionFormat}
+              />
+            </FloatingMenuPlugin>
+          </Suspense>,
+          noteContainerElement
+        )
+      : null;
 
   return (
     <>
       {FloatingPlugin}
-      <NoteFindPanel
-        isSearchOpen={isSearchOpen}
-        setIsSearchOpen={setIsSearchOpen}
-      />
+      {hasOpenedSearch && (
+        <Suspense fallback={null}>
+          <NoteFindPanel
+            isSearchOpen={isSearchOpen}
+            setIsSearchOpen={setIsSearchOpen}
+          />
+        </Suspense>
+      )}
       <Dropdown
         value={currentBlockType}
         onChange={({ value }) =>

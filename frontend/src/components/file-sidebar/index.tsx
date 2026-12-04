@@ -7,14 +7,6 @@ import {
   mergeSidebarOrder,
   SIDEBAR_SECTION_OPTIONS,
 } from '@utils/sidebar-panels';
-
-import {
-  type MotionValue,
-  Reorder,
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-} from 'motion/react';
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { getDefaultButtonVariants } from '@/animations';
@@ -41,6 +33,9 @@ import { MySavedSearchesAccordion } from './my-saved-searches-accordion/index';
 import { Tooltip } from '@components/tooltip/index';
 import { cn } from '@utils/string-formatting';
 import { isRecord, readStoredJson } from '@utils/validation';
+import { type ScalarValue, useScalarValue } from '@utils/scalar-value';
+import { startSidebarPanelDrag } from './panel-reorder';
+import { useSidebarWidth } from './hooks/use-sidebar-width';
 
 const SIDEBAR_ACCORDIONS = {
   files: MyFilesAccordion,
@@ -50,7 +45,7 @@ const SIDEBAR_ACCORDIONS = {
   savedSearches: MySavedSearchesAccordion,
 };
 
-export type FlexWeightMVs = Record<SidebarPanelKey, MotionValue<number>>;
+export type FlexWeightMVs = Record<SidebarPanelKey, ScalarValue>;
 
 function loadStoredWeights(): SidebarFlexWeights {
   const result = { ...DEFAULT_SIDEBAR_FLEX_WEIGHTS };
@@ -73,22 +68,16 @@ export function FileSidebar() {
   const { data: projectSettings, isSuccess: settingsLoaded } =
     useProjectSettingsQuery();
   const { sidebarWidth: savedSidebarWidth } = projectSettings.appearance;
-  const width = useMotionValue(savedSidebarWidth);
-
-  useEffect(() => {
-    width.set(savedSidebarWidth);
-  }, [width, savedSidebarWidth]);
+  const { width, asideRef } = useSidebarWidth(savedSidebarWidth);
 
   const isFullscreen = useAtomValue(isFullscreenAtom);
   const panelContainerRef = useRef<HTMLDivElement | null>(null);
-  const scaledWidth = useMotionTemplate`calc(${width}px * var(--ui-scale))`;
 
   const openState = useAtomValue(fileSidebarOpenStateAtom);
   const { mutate: updateSettings, isPending } =
     useUpdateProjectSettingsMutation();
   const isSaving = isPending || !settingsLoaded;
   const [draftOrder, setDraftOrder] = useState<SidebarPanelKey[] | null>(null);
-  const [layoutVersion, setLayoutVersion] = useState(0);
   const [reorderAnnouncement, setReorderAnnouncement] = useState<{
     id: number;
     message: string;
@@ -102,11 +91,17 @@ export function FileSidebar() {
         projectSettings.appearance.sidebarVisibility
       )
     : [];
+  const visibleOrderRef = useRef(visibleOrder);
+  useEffect(() => {
+    visibleOrderRef.current = visibleOrder;
+  }, [visibleOrder]);
 
   // Preview the move locally; the ref keeps the latest order available when dragging ends.
   function reorder(nextVisibleOrder: SidebarPanelKey[]) {
-    const nextOrder = mergeSidebarOrder(order, nextVisibleOrder);
+    const baseOrder = draftOrderRef.current ?? order;
+    const nextOrder = mergeSidebarOrder(baseOrder, nextVisibleOrder);
     draftOrderRef.current = nextOrder;
+    visibleOrderRef.current = nextVisibleOrder;
     setDraftOrder(nextOrder);
   }
 
@@ -153,24 +148,25 @@ export function FileSidebar() {
     }));
   }
 
-  const storedWeightsRef = useRef<SidebarFlexWeights>(loadStoredWeights());
-  const sw = storedWeightsRef.current;
+  const [initialWeights] = useState<SidebarFlexWeights>(loadStoredWeights);
+  const storedWeightsRef = useRef<SidebarFlexWeights>(initialWeights);
 
   const flexWeightMVs: FlexWeightMVs = {
-    files: useMotionValue(openState.files ? sw.files : 0),
-    pinned: useMotionValue(openState.pinned ? sw.pinned : 0),
-    recent: useMotionValue(openState.recent ? sw.recent : 0),
-    tags: useMotionValue(openState.tags ? sw.tags : 0),
-    savedSearches: useMotionValue(
-      openState.savedSearches ? sw.savedSearches : 0
+    files: useScalarValue(openState.files ? initialWeights.files : 0),
+    pinned: useScalarValue(openState.pinned ? initialWeights.pinned : 0),
+    recent: useScalarValue(openState.recent ? initialWeights.recent : 0),
+    tags: useScalarValue(openState.tags ? initialWeights.tags : 0),
+    savedSearches: useScalarValue(
+      openState.savedSearches ? initialWeights.savedSearches : 0
     ),
   };
 
   return (
     <>
-      <motion.aside
+      <aside
+        ref={asideRef}
         aria-label="File navigation sidebar"
-        style={{ width: scaledWidth }}
+        style={{ width: `calc(${savedSidebarWidth}px * var(--ui-scale))` }}
         className="text-md flex h-full flex-col shrink-0"
         data-testid="file-sidebar"
       >
@@ -203,11 +199,7 @@ export function FileSidebar() {
             </Tooltip>
           </span>
         </header>
-        <Reorder.Group
-          as="div"
-          axis="y"
-          values={visibleOrder}
-          onReorder={reorder}
+        <div
           ref={panelContainerRef}
           className="flex flex-1 flex-col min-h-0 pb-1"
         >
@@ -219,10 +211,17 @@ export function FileSidebar() {
               reorderOptions: {
                 visibleOrder,
                 isSaving,
-                layoutVersion,
-                onPrepareReorder: () =>
-                  setLayoutVersion((version) => version + 1),
-                onReorderEnd: finishDrag,
+                onStartDrag: ({ event, panelKey, onDragStart }) => {
+                  startSidebarPanelDrag({
+                    event,
+                    panelKey,
+                    containerRef: panelContainerRef,
+                    getVisibleOrder: () => visibleOrderRef.current,
+                    onReorder: reorder,
+                    onReorderEnd: finishDrag,
+                    onDragStart,
+                  });
+                },
                 onMovePanel: movePanel,
               },
             }}
@@ -232,7 +231,7 @@ export function FileSidebar() {
               return <Accordion key={key} />;
             })}
           </SidebarPanelLayoutContext>
-        </Reorder.Group>
+        </div>
         <BottomItems />
         <span role="status" aria-live="polite" className="sr-only">
           {reorderAnnouncement && (
@@ -241,7 +240,7 @@ export function FileSidebar() {
             </span>
           )}
         </span>
-      </motion.aside>
+      </aside>
       <Spacer width={width} />
     </>
   );

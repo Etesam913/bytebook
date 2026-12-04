@@ -3,7 +3,9 @@ import {
   TableOfContentsPlugin as LexicalTableOfContentsPlugin,
   type TableOfContentsEntry,
 } from '@lexical/react/LexicalTableOfContentsPlugin';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, useReducedMotion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { AppMotionProvider } from '@components/motion-provider';
 import { $getNodeByKey, SKIP_SCROLL_INTO_VIEW_TAG } from 'lexical';
 import { useId } from 'react';
 import { Button } from 'react-aria-components/Button';
@@ -94,31 +96,33 @@ export function TableOfContentsPlugin({ isVisible }: { isVisible: boolean }) {
   const reduceMotion = useReducedMotion();
 
   return (
-    <AnimatePresence initial={false}>
-      {isVisible && (
-        <motion.div
-          // The target stays 'auto', so heading edits resize without replaying.
-          initial={{ height: 0 }}
-          animate={{ height: 'auto' }}
-          exit={{ height: 0 }}
-          transition={
-            reduceMotion
-              ? { duration: 0 }
-              : { duration: 0.25, ease: easingFunctions['ease-out-cubic'] }
-          }
-          className="overflow-hidden shrink-0"
-        >
-          <LexicalTableOfContentsPlugin>
-            {(tableOfContentsArray) => (
-              <TableOfContentsElement
-                content={tableOfContentsArray.filter(
-                  ([, title]) => title.trim().length > 0
-                )}
-              />
-            )}
-          </LexicalTableOfContentsPlugin>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <AppMotionProvider>
+      <AnimatePresence initial={false}>
+        {isVisible && (
+          <m.div
+            // The target stays 'auto', so heading edits resize without replaying.
+            initial={{ height: 0 }}
+            animate={{ height: 'auto' }}
+            exit={{ height: 0 }}
+            transition={
+              reduceMotion
+                ? { duration: 0 }
+                : { duration: 0.25, ease: easingFunctions['ease-out-cubic'] }
+            }
+            className="overflow-hidden shrink-0"
+          >
+            <LexicalTableOfContentsPlugin>
+              {(tableOfContentsArray) => (
+                <TableOfContentsElement
+                  content={tableOfContentsArray.filter(
+                    ([, title]) => title.trim().length > 0
+                  )}
+                />
+              )}
+            </LexicalTableOfContentsPlugin>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </AppMotionProvider>
   );
 }

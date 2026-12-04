@@ -1,4 +1,3 @@
-import { useAnimationControls } from 'motion/react';
 import { lazy, Suspense, useEffect } from 'react';
 import { navigate } from 'wouter/use-browser-location';
 import { NoteRenderer } from '@components/note-renderer';
@@ -6,8 +5,13 @@ import { useFilePathFromRoute, useFolderPathFromRoute } from '@hooks/routes';
 import { useNoteExists } from '@hooks/notes';
 import { useAllPaths } from '@hooks/all-paths';
 import { RouteFallback } from '@components/route-fallback';
-import { NotFound } from '@components/not-found';
 import { ROUTE_PATTERNS } from '@utils/routes';
+
+const NotFound = lazy(() =>
+  import('@components/not-found').then((module) => ({
+    default: module.NotFound,
+  }))
+);
 
 const FolderRenderer = lazy(() =>
   import('@components/folder-renderer').then((module) => ({
@@ -18,7 +22,6 @@ const FolderRenderer = lazy(() =>
 export function EditorWrapper() {
   const filePath = useFilePathFromRoute();
   const folderPath = useFolderPathFromRoute();
-  const animationControls = useAnimationControls();
   const { isPending: isLoadingPaths } = useAllPaths();
   const {
     data: noteExists,
@@ -66,13 +69,14 @@ export function EditorWrapper() {
   if (folderPath) {
     return (
       <Suspense fallback={<RouteFallback height="2.625rem" width="2.625rem" />}>
-        <FolderRenderer
-          folderPath={folderPath}
-          animationControls={animationControls}
-        />
+        <FolderRenderer folderPath={folderPath} />
       </Suspense>
     );
   }
 
-  return <NotFound kind="note" />;
+  return (
+    <Suspense fallback={null}>
+      <NotFound kind="note" />
+    </Suspense>
+  );
 }

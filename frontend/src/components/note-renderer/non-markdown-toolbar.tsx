@@ -11,15 +11,17 @@ import { useContextMenuItems } from '@components/context-menu/items';
 import { HorizontalDots } from '@/icons/horizontal-dots';
 import { cn } from '@utils/string-formatting';
 import { FilePath } from '@utils/path';
-import type { LegacyAnimationControls } from 'motion/react';
-import { useToggleSidebarEvent } from '@hooks/file-maximize';
+import {
+  useToggleSidebarEvent,
+  type SlideAnimationControls,
+} from '@hooks/file-maximize';
 import { MediaMetadata } from '@components/note-renderer/media-metadata';
 
 export function NonMarkdownToolbar({
   animationControls,
   filePath,
 }: {
-  animationControls: LegacyAnimationControls;
+  animationControls: SlideAnimationControls;
   filePath: FilePath;
 }) {
   const isFullscreen = useAtomValue(isFullscreenAtom);

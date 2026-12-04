@@ -2,7 +2,7 @@ import {
   useProjectSettingsQuery,
   useUpdateProjectSettingsMutation,
 } from '@hooks/project-settings';
-import { type MotionValue, useMotionValueEvent } from 'motion/react';
+import { type ScalarValue } from '@utils/scalar-value';
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { useMove } from 'react-aria/useMove';
@@ -53,7 +53,7 @@ function useSidebarResizePreview() {
   return { isDragged, startResize, finishResize };
 }
 
-export function Spacer({ width }: { width: MotionValue<number> }) {
+export function Spacer({ width }: { width: ScalarValue }) {
   const { isDragged, startResize, finishResize } = useSidebarResizePreview();
 
   const { data: projectSettings, isSuccess: settingsLoaded } =
@@ -78,12 +78,16 @@ export function Spacer({ width }: { width: MotionValue<number> }) {
 
   const separatorRef = useRef<HTMLDivElement>(null);
   // Width changes bypass React renders, so update aria-valuenow directly.
-  useMotionValueEvent(width, 'change', (next) => {
-    separatorRef.current?.setAttribute(
-      'aria-valuenow',
-      String(Math.round(next))
-    );
-  });
+  useEffect(
+    () =>
+      width.on('change', (next) => {
+        separatorRef.current?.setAttribute(
+          'aria-valuenow',
+          String(Math.round(next))
+        );
+      }),
+    [width]
+  );
 
   const { moveProps } = useMove({
     onMoveStart: (e) => {

@@ -1,4 +1,4 @@
-import { AppNumberField } from '@components/input';
+import { AppNumberField } from '@components/input/number-field';
 import { ResetToDefaultButton } from './reset-to-default-button';
 
 // Number input plus reset button shared by the numeric settings rows.

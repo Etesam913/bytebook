@@ -1,13 +1,4 @@
 import {
-  autoUpdate,
-  offset,
-  flip,
-  shift,
-  useFloating,
-  useInteractions,
-  useDismiss,
-} from '@floating-ui/react';
-import {
   type Dispatch,
   type ReactNode,
   type RefObject,
@@ -19,6 +10,7 @@ import { useProjectSettingsQuery } from '@hooks/project-settings';
 import { CLOSED_FLOATING_DATA } from '../utils/toolbar/toolbar';
 import { FloatingLinkPreview } from './floating-link-preview';
 import { FloatingTextFormatMenu } from './floating-text-format';
+import { useFloatingPosition } from '../hooks/use-floating-position';
 
 export function FloatingMenuPlugin({
   floatingData,
@@ -88,71 +80,80 @@ function useFloatingMenuPosition({
   isOpen: boolean;
   closeMenu: () => void;
 }) {
-  // Floating state stores coordinates relative to the note container.
-  const virtualElement = {
-    getBoundingClientRect: () => {
-      const noteContainerBounds =
-        noteContainerRef.current?.getBoundingClientRect();
-      const containerTop = noteContainerBounds?.top ?? 0;
-      const containerLeft = noteContainerBounds?.left ?? 0;
-      const scrollY = noteContainerRef.current?.scrollTop ?? 0;
+  const placement =
+    floatingData.type === 'text-format' ||
+    (floatingData.type === 'link' && !floatingData.linkNodeKey)
+      ? 'top'
+      : 'bottom';
 
-      // Convert container-relative coordinates to viewport coordinates
-      const viewportLeft = floatingData.left + containerLeft;
-      const viewportTop = floatingData.top + containerTop - scrollY;
-
-      return {
-        width: 0,
-        height: 0,
-        x: viewportLeft,
-        y: viewportTop,
-        top: viewportTop,
-        left: viewportLeft,
-        right: viewportLeft,
-        bottom: viewportTop,
-      };
-    },
-  };
-
-  const floating = useFloating({
-    open: isOpen,
-    onOpenChange: (open) => {
-      if (!open) closeMenu();
-    },
-    placement:
-      floatingData.type === 'text-format' ||
-      (floatingData.type === 'link' && !floatingData.linkNodeKey)
-        ? 'top'
-        : 'bottom',
-    whileElementsMounted: autoUpdate,
-    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+  const floating = useFloatingPosition({
+    isOpen,
+    placement,
+    offsetPx: 6,
+    flip: true,
+    shiftPadding: 8,
+    strategy: 'absolute',
   });
 
-  const dismiss = useDismiss(floating.context, {
-    escapeKey: floatingData.type !== 'link', // Handle Escape manually for link menu
-    outsidePressEvent: 'mousedown',
-    outsidePress: () => {
-      closeMenu();
-      return true;
-    },
-  });
-
-  const { getFloatingProps } = useInteractions([dismiss]);
-
-  // Set reference element when menu opens
+  // Set reference element when menu opens or coordinates change.
   useEffect(() => {
-    if (isOpen) {
-      floating.refs.setReference(virtualElement);
-    }
-  }, [isOpen, floatingData.left, floatingData.top]);
+    if (!isOpen) return;
+    // Floating state stores coordinates relative to the note container.
+    floating.setReference({
+      getBoundingClientRect: () => {
+        const noteContainerBounds =
+          noteContainerRef.current?.getBoundingClientRect();
+        const containerTop = noteContainerBounds?.top ?? 0;
+        const containerLeft = noteContainerBounds?.left ?? 0;
+        const scrollY = noteContainerRef.current?.scrollTop ?? 0;
 
-  function setFloating(node: HTMLElement | null) {
-    floating.refs.setFloating(node);
-  }
+        // Convert container-relative coordinates to viewport coordinates.
+        const viewportLeft = floatingData.left + containerLeft;
+        const viewportTop = floatingData.top + containerTop - scrollY;
+
+        return {
+          width: 0,
+          height: 0,
+          top: viewportTop,
+          left: viewportLeft,
+          right: viewportLeft,
+          bottom: viewportTop,
+        };
+      },
+    });
+  }, [isOpen, floatingData.left, floatingData.top, noteContainerRef]);
+
+  const handleEscape = floatingData.type !== 'link';
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handleMouseDown(event: MouseEvent) {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        floating.floatingRef.current?.contains(target)
+      ) {
+        return;
+      }
+      closeMenu();
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (handleEscape && event.key === 'Escape') {
+        closeMenu();
+      }
+    }
+
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, handleEscape]);
 
   return {
     floatingStyles: floating.floatingStyles,
-    setFloating,
-    getFloatingProps,
+    setFloating: floating.setFloating,
   };
 }

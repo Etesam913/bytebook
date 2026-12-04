@@ -7,6 +7,7 @@ import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection'
 import { cn } from '@utils/string-formatting';
 import { Languages } from '@/types';
 import { AnimatePresence } from 'motion/react';
+import { AppMotionProvider } from '@components/motion-provider';
 import { CodeActions } from './code-actions';
 import { languageDisplayConfig } from './language-config';
 import { useNodeInNodeSelection } from '@hooks/lexical';
@@ -107,6 +108,7 @@ export function Code({
         setCodeMirrorInstance={setCodeMirrorInstance}
         isExpanded={isExpanded}
         isCreatedNow={isCreatedNow}
+        isInNodeSelection={isInNodeSelection}
         pendingCodeMirrorViewStateRef={pendingCodeMirrorViewStateRef}
       />
       {!isExpanded && (
@@ -145,54 +147,56 @@ export function Code({
   );
 
   return (
-    <div className="group flex gap-2 items-center relative">
-      <AppModal
-        isOpen={isExpanded}
-        isDismissable
-        onOpenChange={(open) => {
-          if (!open && isExpanded) {
-            collapseCodeBlock();
-          }
-        }}
-      >
-        <AriaDialog
-          data-drag-ghost-exclude
-          aria-label={`${languageDisplay.label} code block`}
-          className="outline-none h-[calc(100vh-5rem)] w-[calc(100vw-5rem)]"
+    <AppMotionProvider>
+      <div className="group flex gap-2 items-center relative">
+        <AppModal
+          isOpen={isExpanded}
+          isDismissable
+          onOpenChange={(open) => {
+            if (!open && isExpanded) {
+              collapseCodeBlock();
+            }
+          }}
         >
+          <AriaDialog
+            data-drag-ghost-exclude
+            aria-label={`${languageDisplay.label} code block`}
+            className="outline-none h-[calc(100vh-5rem)] w-[calc(100vw-5rem)]"
+          >
+            <div
+              data-interactable="true"
+              data-node-key={nodeKey}
+              className={cn(
+                'relative w-full h-full rounded-md border-2 cm-background border-zinc-150 dark:border-zinc-750 flex flex-col',
+                isSelected && 'cm-background-selected border-(--accent-color)!'
+              )}
+            >
+              {expandedCodeContent}
+            </div>
+          </AriaDialog>
+        </AppModal>
+        <AnimatePresence>
+          {isSelected && !isInNodeSelection && (
+            <SelectionHighlight
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: 0.15 } }}
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            />
+          )}
+        </AnimatePresence>
+        {!isExpanded && (
           <div
             data-interactable="true"
             data-node-key={nodeKey}
             className={cn(
-              'relative w-full h-full rounded-md border-2 cm-background border-zinc-150 dark:border-zinc-750 flex flex-col',
+              'relative w-full rounded-md border-2 cm-background border-zinc-150 dark:border-zinc-750',
               isSelected && 'cm-background-selected border-(--accent-color)!'
             )}
           >
-            {expandedCodeContent}
+            {codeContent}
           </div>
-        </AriaDialog>
-      </AppModal>
-      <AnimatePresence>
-        {isSelected && !isInNodeSelection && (
-          <SelectionHighlight
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: 0.15 } }}
-            exit={{ opacity: 0, transition: { duration: 0.15 } }}
-          />
         )}
-      </AnimatePresence>
-      {!isExpanded && (
-        <div
-          data-interactable="true"
-          data-node-key={nodeKey}
-          className={cn(
-            'relative w-full rounded-md border-2 cm-background border-zinc-150 dark:border-zinc-750',
-            isSelected && 'cm-background-selected border-(--accent-color)!'
-          )}
-        >
-          {codeContent}
-        </div>
-      )}
-    </div>
+      </div>
+    </AppMotionProvider>
   );
 }

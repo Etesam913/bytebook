@@ -1,15 +1,17 @@
-import { motion, useAnimationControls } from 'motion/react';
-import { FileBan } from '@/icons/file-ban';
-import { IMAGE_FILE_EXTENSIONS, VIDEO_FILE_EXTENSIONS } from '@/types';
 import { FilePath } from '@utils/path';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { RouteFallback } from '@components/route-fallback';
-import { MediaRenderer } from './media-renderer';
-import { NonMarkdownToolbar } from '@components/note-renderer/non-markdown-toolbar';
+import { useSlideAnimationControls } from '@hooks/file-maximize';
 
 const NotesEditor = lazy(() =>
   import('@components/editor').then((module) => ({
     default: module.NotesEditor,
+  }))
+);
+
+const NonMarkdownView = lazy(() =>
+  import('./non-markdown-view').then((module) => ({
+    default: module.NonMarkdownView,
   }))
 );
 
@@ -21,14 +23,8 @@ export function NoteRenderer({
   canReadFile: boolean;
 }) {
   const { extension } = filePath;
-  const animationControls = useAnimationControls();
-
-  const toolbar = (
-    <NonMarkdownToolbar
-      animationControls={animationControls}
-      filePath={filePath}
-    />
-  );
+  const { ref: containerRef, controls: animationControls } =
+    useSlideAnimationControls();
 
   let content: ReactNode;
   if (extension === 'pdf') {
@@ -55,50 +51,29 @@ export function NoteRenderer({
         />
       </Suspense>
     );
-  } else if (extension && IMAGE_FILE_EXTENSIONS.includes(extension)) {
-    content = (
-      <>
-        {toolbar}
-        <MediaRenderer
-          key={filePath.fullPath}
-          filePath={filePath}
-          kind="image"
-        />
-      </>
-    );
-  } else if (extension && VIDEO_FILE_EXTENSIONS.includes(extension)) {
-    content = (
-      <>
-        {toolbar}
-        <div className="w-full min-h-0 min-w-0 flex-1 flex flex-col items-center justify-center bg-black">
-          <MediaRenderer
-            key={filePath.fullPath}
-            filePath={filePath}
-            kind="video"
-          />
-        </div>
-      </>
-    );
   } else {
     content = (
-      <>
-        {toolbar}
-        <div className="flex flex-1 flex-col items-center justify-center gap-2">
-          <FileBan width="3rem" height="3rem" />
-          <h1 className="text-2xl font-bold">
-            This file type is not supported.
-          </h1>
-        </div>
-      </>
+      <Suspense
+        fallback={
+          <div className="flex h-full items-center justify-center">
+            <RouteFallback height="1.75rem" width="1.75rem" />
+          </div>
+        }
+      >
+        <NonMarkdownView
+          filePath={filePath}
+          animationControls={animationControls}
+        />
+      </Suspense>
     );
   }
 
   return (
-    <motion.div
+    <div
+      ref={containerRef}
       className="w-full h-full min-h-0 min-w-0 flex flex-1 flex-col"
-      animate={animationControls}
     >
       {content}
-    </motion.div>
+    </div>
   );
 }

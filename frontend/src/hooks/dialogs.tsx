@@ -4,17 +4,20 @@ import { useSetAtom } from 'jotai/react';
 import { getDefaultButtonVariants } from '@/animations';
 import { openDialogAtom } from '@/atoms';
 import { MotionButton } from '@components/buttons';
-import { DialogErrorText } from '@components/dialog';
-import { AppTextField } from '@components/input';
 import { useSaveSearchMutation } from './search';
 import { useEditTagsFormMutation } from './tags';
-import { BookBookmark } from '@/icons/book-bookmark';
 import {
   AUTH_DIALOG_TITLES,
   getAuthErrorMessage,
   loadFirebaseAuth,
   validateCredentials,
 } from '@utils/auth';
+
+const SaveSearchDialogChildren = lazy(() =>
+  import('@components/dialog/save-search-dialog').then((module) => ({
+    default: module.SaveSearchDialogChildren,
+  }))
+);
 
 const EditTagDialogChildren = lazy(() =>
   import('@components/edit-tags-dialog').then((module) => ({
@@ -72,29 +75,18 @@ export function useSaveSearchDialog(): (searchQuery: string) => void {
     openDialog({
       title: 'Save Search',
       children: (errorText) => (
-        <>
-          <fieldset className="flex flex-col">
-            <AppTextField
-              label="Search Name"
-              id="search-name"
-              name="search-name"
-              placeholder="Grocery Lists"
-              autoFocus
-              autoCapitalize="off"
-              autoComplete="off"
-              spellCheck="false"
-              type="text"
-            />
-            <div className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
-              Query name: <span className="font-mono">{searchQuery}</span>
+        <Suspense
+          fallback={
+            <div className="flex h-36 items-center justify-center">
+              <Loader />
             </div>
-            <DialogErrorText errorText={errorText} />
-          </fieldset>
-          <DialogSubmitButton>
-            <span>Save Search</span>
-            <BookBookmark height="1.25rem" width="1.25rem" />
-          </DialogSubmitButton>
-        </>
+          }
+        >
+          <SaveSearchDialogChildren
+            searchQuery={searchQuery}
+            errorText={errorText}
+          />
+        </Suspense>
       ),
       onSubmit: async (formData, setErrorText) => {
         const name = formData.get('search-name');
