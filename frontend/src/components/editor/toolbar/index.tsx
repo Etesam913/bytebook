@@ -20,7 +20,6 @@ import type { FilePath } from '@utils/path';
 import { ToolbarButtons } from '@components/buttons/toolbar';
 import { Dropdown } from '@components/dropdown';
 import { useToolbarEvents } from '../hooks/toolbar';
-import { useRefState } from '../hooks/ref-state';
 import { FloatingMenuPlugin } from '../plugins/floating-menu';
 import {
   blockTypesDropdownItems,
@@ -34,6 +33,7 @@ export function Toolbar({
   floatingData,
   setFloatingData,
   noteContainerRef,
+  noteContainerElement,
   frontmatter,
   setFrontmatter,
 }: {
@@ -41,6 +41,7 @@ export function Toolbar({
   floatingData: FloatingDataType;
   setFloatingData: Dispatch<SetStateAction<FloatingDataType>>;
   noteContainerRef: RefObject<HTMLDivElement | null>;
+  noteContainerElement: HTMLDivElement | null;
   frontmatter: Frontmatter;
   setFrontmatter: Dispatch<SetStateAction<Frontmatter>>;
 }) {
@@ -67,8 +68,6 @@ export function Toolbar({
   useCurrentWindowWailsEvent(SEARCH_NOTE, () => {
     setIsSearchOpen((prev) => !prev);
   });
-  const noteContainerElement = useRefState(noteContainerRef);
-
   useNotePaletteCommands({
     filePath,
     frontmatter,

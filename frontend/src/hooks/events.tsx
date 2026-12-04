@@ -1,28 +1,16 @@
 import { Events as WailsEvents, Window } from '@wailsio/runtime';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { FILE_RENAME, FOLDER_RENAME } from '@bindings/util/event-names';
 import type { PathRename } from '@utils/path';
 
-/** Helper to do something when a wails event is emitted from the backend */
 export function useWailsEvent<E extends WailsEvents.WailsEventName>(
   eventName: E,
   callback: (res: WailsEvents.WailsEvent<E>) => void
 ) {
-  // Latest-ref pattern: callers commonly pass inline arrow functions, so the
-  // `callback` identity changes every render. Holding it in a ref lets the
-  // effect register the Wails listener once per `eventName` while still
-  // dispatching to the freshest closure — avoiding a cleanup/re-register
-  // churn that could drop events fired during the gap.
-  const callbackRef = useRef(callback);
+  const onEvent = useEffectEvent(callback);
 
   useEffect(() => {
-    callbackRef.current = callback;
-  });
-
-  useEffect(() => {
-    return WailsEvents.On(eventName, (res) => {
-      callbackRef.current(res);
-    });
+    return WailsEvents.On(eventName, (event) => onEvent(event));
   }, [eventName]);
 }
 

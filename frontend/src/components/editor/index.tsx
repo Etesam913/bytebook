@@ -60,7 +60,7 @@ import { getTransformers } from './transformers';
 import { parseFrontMatter } from './utils/markdown/note-metadata';
 import { noteHandleChange } from './utils/note-commands.ts';
 import { useAutoScrollDuringDrag } from '@hooks/draggable';
-import { useNoteIntersectionObserver } from './hooks/intersection-observer';
+import { useObserveNoteContainer } from './hooks/intersection-observer';
 import { FilePath } from '@utils/path';
 import { TableHoverActionsPlugin } from './plugins/table/table-hover-actions';
 import { TableActionMenuPlugin } from './plugins/table/table-actions-menu';
@@ -168,9 +168,9 @@ function LoadedNotesEditor({
   }, [markdown, setPreviousMarkdown]);
 
   const noteContainerRef = useRef<HTMLDivElement | null>(null);
-  const [editorAnchorElem, setEditorAnchorElem] = useState<HTMLElement | null>(
-    null
-  );
+  const [noteContainerElement, setNoteContainerElement] =
+    useState<HTMLDivElement | null>(null);
+  const observeNoteContainer = useObserveNoteContainer();
   const [isFileMaximized, setIsFileMaximized] = useAtom(isFileMaximizedAtom);
   const [frontmatter, setFrontmatter] =
     useState<Frontmatter>(initialFrontmatter);
@@ -189,13 +189,12 @@ function LoadedNotesEditor({
     return () => setNoteContainerRef(null);
   }, [setNoteContainerRef]);
 
-  useNoteIntersectionObserver(noteContainerRef);
-
   return (
     <LexicalComposerContext value={composer}>
       {createPortal(
         <Toolbar
           noteContainerRef={noteContainerRef}
+          noteContainerElement={noteContainerElement}
           filePath={filePath}
           floatingData={floatingData}
           setFloatingData={setFloatingData}
@@ -221,8 +220,16 @@ function LoadedNotesEditor({
         >
           <div
             ref={(node) => {
+              if (!node) return;
               noteContainerRef.current = node;
-              setEditorAnchorElem(node);
+              setNoteContainerElement(node);
+              const stopObserving = observeNoteContainer(node);
+
+              return () => {
+                stopObserving();
+                noteContainerRef.current = null;
+                setNoteContainerElement(null);
+              };
             }}
             id="note-container"
             data-file-drop-target
@@ -236,7 +243,9 @@ function LoadedNotesEditor({
             <NoteTitle filePath={filePath} />
             <ComponentPickerMenuPlugin folder={folder} />
             <FilePickerMenuPlugin />
-            <EmptyLinePlaceholderPlugin noteContainerRef={noteContainerRef} />
+            <EmptyLinePlaceholderPlugin
+              noteContainerElement={noteContainerElement}
+            />
             <HorizontalRulePlugin />
             <TableOfContentsPlugin
               isVisible={isTableOfContentsVisible({
@@ -290,10 +299,10 @@ function LoadedNotesEditor({
             <HistoryPlugin />
             <TablePlugin hasHorizontalScroll />
             <TableActionMenuPlugin
-              anchorElem={editorAnchorElem ?? document.body}
+              anchorElem={noteContainerElement ?? document.body}
             />
             <TableHoverActionsPlugin
-              anchorElem={editorAnchorElem ?? document.body}
+              anchorElem={noteContainerElement ?? document.body}
             />
             <SavePlugin filePath={filePath} setFrontmatter={setFrontmatter} />
             <FilesPlugin />
@@ -301,6 +310,7 @@ function LoadedNotesEditor({
             <DraggableBlockPlugin
               overflowContainerRef={overflowContainerRef}
               filePath={filePath}
+              noteContainerElement={noteContainerElement}
             />
             <AutoLinkPlugin matchers={LINK_MATCHERS} />
             <LinkClickPlugin />

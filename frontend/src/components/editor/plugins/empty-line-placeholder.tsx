@@ -8,9 +8,8 @@ import {
   type ElementNode,
   type LexicalEditor,
 } from 'lexical';
-import { type RefObject, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useRefState } from '../hooks/ref-state';
 import { $isNodeInsideTable } from '../utils/table/table';
 
 type PlaceholderLineData = {
@@ -71,9 +70,9 @@ function readPlaceholderLine(
 
 // Shows a hint when the caret is on an empty line with a collapsed selection.
 export function EmptyLinePlaceholderPlugin({
-  noteContainerRef,
+  noteContainerElement,
 }: {
-  noteContainerRef: RefObject<HTMLDivElement | null>;
+  noteContainerElement: HTMLDivElement | null;
 }) {
   const [editor] = useLexicalComposerContext();
   const [placeholderLineData, setPlaceholderLineData] =
@@ -83,18 +82,17 @@ export function EmptyLinePlaceholderPlugin({
       appearance: { showEmptyLinePlaceholder, editorFontFamily },
     },
   } = useProjectSettingsQuery();
-  const noteContainerElement = useRefState(noteContainerRef);
-
   // Read DOM geometry after Lexical reconciles the current selection.
   useEffect(() => {
+    if (!noteContainerElement) return;
     return editor.registerUpdateListener(() => {
-      const next = readPlaceholderLine(editor, noteContainerRef.current);
+      const next = readPlaceholderLine(editor, noteContainerElement);
       setPlaceholderLineData((prev) => {
         if (next) return next;
         return prev.show ? HIDDEN_PLACEHOLDER_LINE : prev;
       });
     });
-  }, [editor, noteContainerRef]);
+  }, [editor, noteContainerElement]);
 
   function updatePlaceholderPosition() {
     const { parentKey } = placeholderLineData;

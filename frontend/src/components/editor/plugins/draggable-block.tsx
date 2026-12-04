@@ -26,7 +26,6 @@ import {
   setHandlePosition,
   type DragAndDropCaretMotionValues,
 } from '../utils/drag';
-import { useRefState } from '../hooks/ref-state';
 import type { FilePath } from '@utils/path';
 
 function useDragAndDropCaret(): DragAndDropCaretMotionValues {
@@ -40,14 +39,15 @@ function useDragAndDropCaret(): DragAndDropCaretMotionValues {
 export function DraggableBlockPlugin({
   overflowContainerRef,
   filePath,
+  noteContainerElement,
 }: {
   overflowContainerRef: RefObject<HTMLDivElement | null>;
   filePath: FilePath;
+  noteContainerElement: HTMLDivElement | null;
 }) {
   const [editor] = useLexicalComposerContext();
   const draggableBlockElement = useDraggableBlock(overflowContainerRef);
   const noteContainerRef = useAtomValue(noteContainerRefAtom);
-  const noteContainerElement = useRefState(noteContainerRef);
 
   const [isDragHandleShowing, setIsDragHandleShowing] = useState(false);
   const [isDragging, setIsDragging] = useState(false);

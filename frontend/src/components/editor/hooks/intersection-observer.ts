@@ -1,19 +1,14 @@
-import { useEffect } from 'react';
 import { useSetAtom } from 'jotai';
 import {
   noteIntersectionObserverAtom,
   noteSeenFileNodeKeysAtom,
 } from '../atoms';
 
-export function useNoteIntersectionObserver(
-  noteContainerRef: React.RefObject<HTMLDivElement | null>
-) {
+export function useObserveNoteContainer() {
   const setNoteIntersectionObserver = useSetAtom(noteIntersectionObserverAtom);
   const setSeenFileNodeKeys = useSetAtom(noteSeenFileNodeKeysAtom);
 
-  useEffect(() => {
-    setSeenFileNodeKeys(new Set());
-
+  return function observeNoteContainer(noteContainer: HTMLDivElement) {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -27,7 +22,7 @@ export function useNoteIntersectionObserver(
         });
       },
       {
-        root: noteContainerRef.current,
+        root: noteContainer,
         rootMargin: '0px 0px 100px 0px',
         threshold: 0.3,
       }
@@ -36,8 +31,9 @@ export function useNoteIntersectionObserver(
 
     return () => {
       observer.disconnect();
+      observer.takeRecords();
       setNoteIntersectionObserver(null);
       setSeenFileNodeKeys(new Set());
     };
-  }, [noteContainerRef, setNoteIntersectionObserver, setSeenFileNodeKeys]);
+  };
 }
