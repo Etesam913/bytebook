@@ -115,54 +115,38 @@ func TestGetTags(t *testing.T) {
 	})
 }
 
-func TestAddTags(t *testing.T) {
-	t.Run("adds new tags to existing", func(t *testing.T) {
+func TestUpdateTags(t *testing.T) {
+	t.Run("edits tags and preserves other metadata", func(t *testing.T) {
 		projectPath := setupTestDir(t)
-		err := WriteTags(projectPath, "testfolder", "photo.jpg", []string{"existing"})
-		require.NoError(t, err)
+		filePath := filepath.Join(projectPath, "notes", "testfolder", "photo.jpg")
+		path := PathFor(filePath)
+		require.NoError(t, os.WriteFile(path, []byte(`{"tags":[" first ", "remove"],"other":{"value":"keep"}}`), 0644))
 
-		tags, err := AddTags(projectPath, "testfolder/photo.jpg", []string{"new1", "new2"})
+		tags, err := UpdateTags(filePath, func(existing []string) []string {
+			assert.Equal(t, []string{"first", "remove"}, existing)
+			return []string{existing[0], "next"}
+		})
+
 		require.NoError(t, err)
-		assert.Equal(t, []string{"existing", "new1", "new2"}, tags)
+		assert.Equal(t, []string{"first", "next"}, tags)
+		data, err := os.ReadFile(path)
+		require.NoError(t, err)
+		assert.JSONEq(t, `{"tags":["first","next"],"other":{"value":"keep"}}`, string(data))
 	})
 
-	t.Run("creates sidecar if missing", func(t *testing.T) {
+	t.Run("leaves malformed tags untouched", func(t *testing.T) {
 		projectPath := setupTestDir(t)
-		tags, err := AddTags(projectPath, "testfolder/photo.jpg", []string{"tag1"})
-		require.NoError(t, err)
-		assert.Equal(t, []string{"tag1"}, tags)
-	})
+		filePath := filepath.Join(projectPath, "notes", "testfolder", "photo.jpg")
+		path := PathFor(filePath)
+		original := `{"tags":true,"other":{"value":"keep"}}`
+		require.NoError(t, os.WriteFile(path, []byte(original), 0644))
 
-	t.Run("deduplicates tags", func(t *testing.T) {
-		projectPath := setupTestDir(t)
-		err := WriteTags(projectPath, "testfolder", "photo.jpg", []string{"tag1"})
-		require.NoError(t, err)
+		_, err := UpdateTags(filePath, func([]string) []string { return []string{"added"} })
 
-		tags, err := AddTags(projectPath, "testfolder/photo.jpg", []string{"tag1", "tag2"})
+		require.Error(t, err)
+		data, err := os.ReadFile(path)
 		require.NoError(t, err)
-		assert.Equal(t, []string{"tag1", "tag2"}, tags)
-	})
-}
-
-func TestDeleteTags(t *testing.T) {
-	t.Run("removes specified tags", func(t *testing.T) {
-		projectPath := setupTestDir(t)
-		err := WriteTags(projectPath, "testfolder", "photo.jpg", []string{"tag1", "tag2", "tag3"})
-		require.NoError(t, err)
-
-		tags, err := DeleteTags(projectPath, "testfolder/photo.jpg", []string{"tag1", "tag3"})
-		require.NoError(t, err)
-		assert.Equal(t, []string{"tag2"}, tags)
-	})
-
-	t.Run("handles deleting non-existent tags", func(t *testing.T) {
-		projectPath := setupTestDir(t)
-		err := WriteTags(projectPath, "testfolder", "photo.jpg", []string{"tag1"})
-		require.NoError(t, err)
-
-		tags, err := DeleteTags(projectPath, "testfolder/photo.jpg", []string{"nonexistent"})
-		require.NoError(t, err)
-		assert.Equal(t, []string{"tag1"}, tags)
+		assert.Equal(t, original, string(data))
 	})
 }
 

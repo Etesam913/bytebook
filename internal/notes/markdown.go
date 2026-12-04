@@ -1,14 +1,13 @@
 package notes
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 
-	"github.com/etesam913/bytebook/internal/util"
 	"gopkg.in/yaml.v3"
 )
 
@@ -120,11 +119,14 @@ func getTagsFromFrontmatter(markdown string) ([]string, bool) {
 	return tagsFromFrontmatter(frontmatter)
 }
 
-// updateFrontmatterWithTags updates the frontmatter in markdown with the provided tags.
-// If no frontmatter exists, it creates new frontmatter with the tags.
-// Returns the updated markdown content.
-func updateFrontmatterWithTags(markdown string, tags []string) string {
+// updateFrontmatterTags applies a tag edit to Markdown and returns the updated content and tags.
+func updateFrontmatterTags(markdown string, update func([]string) []string) (string, []string, error) {
 	frontmatter, hasFrontmatter := parseFrontmatter(markdown)
+	existing, hasTags := tagsFromFrontmatter(frontmatter)
+	tags := update(existing)
+	if !hasTags && len(tags) == 0 {
+		return markdown, tags, nil
+	}
 	if frontmatter == nil {
 		frontmatter = make(map[string]interface{})
 	}
@@ -138,20 +140,15 @@ func updateFrontmatterWithTags(markdown string, tags []string) string {
 
 	yamlBytes, err := yaml.Marshal(frontmatter)
 	if err != nil {
-		return markdown
+		return "", nil, fmt.Errorf("encode tag frontmatter: %w", err)
 	}
 	yamlContent := strings.TrimSpace(string(yamlBytes))
 
 	if hasFrontmatter {
 		// Replace existing frontmatter
-		return frontmatterRegex.ReplaceAllLiteralString(markdown, "---\n"+yamlContent+"\n---\n")
-	} else {
-		// Add new frontmatter at the beginning
-		if len(tags) > 0 {
-			return "---\n" + yamlContent + "\n---\n\n" + markdown
-		}
-		return markdown
+		return frontmatterRegex.ReplaceAllLiteralString(markdown, "---\n"+yamlContent+"\n---\n"), tags, nil
 	}
+	return "---\n" + yamlContent + "\n---\n\n" + markdown, tags, nil
 }
 
 // Text Content Functions
@@ -258,70 +255,26 @@ func GetTagsFromNote(projectPath string, folderAndNoteName string) ([]string, bo
 	return tags, exists, nil
 }
 
-// AddTagsToNote adds the specified tags to a note's frontmatter.
-// It reads the existing tags from the frontmatter, adds new tags while removing duplicates, and writes the file back.
-// The folderAndNoteName parameter should be in format "folderName/noteName.md".
-// Returns the updated tags and an error if the file cannot be read, parsed, or written.
-func AddTagsToNote(projectPath string, folderAndNoteName string, newTags []string) ([]string, error) {
-	// Construct the full file path
-	noteFilePath := filepath.Join(projectPath, "notes", folderAndNoteName)
-
-	// Read the existing file content
+func updateMarkdownTags(notePath string, update func([]string) []string) ([]string, error) {
 	markdownIO.Lock()
 	defer markdownIO.Unlock()
-	content, err := os.ReadFile(noteFilePath)
+	content, err := os.ReadFile(notePath)
 	if err != nil {
 		return nil, err
 	}
 
 	markdown := string(content)
-
-	existingTags, _ := getTagsFromFrontmatter(markdown)
-
-	finalTags := util.UniqueTrimmed(append(existingTags, newTags...))
-
-	updatedMarkdown := updateFrontmatterWithTags(markdown, finalTags)
-
-	if err := os.WriteFile(noteFilePath, []byte(updatedMarkdown), 0644); err != nil {
-		return nil, err
-	}
-	return finalTags, nil
-}
-
-// DeleteTagsFromNote removes the specified tags from a note's frontmatter.
-// It reads the existing tags from the frontmatter, removes the specified tags, and writes the file back.
-// The folderAndNoteName parameter should be in format "folderName/noteName.md".
-// Returns the updated tags and an error if the file cannot be read, parsed, or written.
-func DeleteTagsFromNote(projectPath string, folderAndNoteName string, tagsToDelete []string) ([]string, error) {
-	// Construct the full file path
-	noteFilePath := filepath.Join(projectPath, "notes", folderAndNoteName)
-
-	markdownIO.Lock()
-	defer markdownIO.Unlock()
-	content, err := os.ReadFile(noteFilePath)
+	updatedMarkdown, tags, err := updateFrontmatterTags(markdown, update)
 	if err != nil {
 		return nil, err
 	}
-
-	markdown := string(content)
-
-	existingTags, hasTags := getTagsFromFrontmatter(markdown)
-	if !hasTags {
-		return []string{}, nil
+	if updatedMarkdown == markdown {
+		return tags, nil
 	}
-
-	finalTags := slices.DeleteFunc(existingTags, func(tag string) bool {
-		return slices.Contains(tagsToDelete, tag)
-	})
-
-	updatedMarkdown := updateFrontmatterWithTags(markdown, finalTags)
-
-	err = os.WriteFile(noteFilePath, []byte(updatedMarkdown), 0644)
-	if err != nil {
+	if err := os.WriteFile(notePath, []byte(updatedMarkdown), 0644); err != nil {
 		return nil, err
 	}
-
-	return finalTags, nil
+	return tags, nil
 }
 
 // Search Metadata

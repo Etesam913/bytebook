@@ -2,8 +2,11 @@ package notes
 
 import (
 	"path/filepath"
+	"slices"
 
+	"github.com/etesam913/bytebook/internal/config"
 	"github.com/etesam913/bytebook/internal/notes/sidecar"
+	"github.com/etesam913/bytebook/internal/util"
 )
 
 // Tags live in frontmatter for notes and in the JSON sidecar for
@@ -22,18 +25,41 @@ func GetTags(projectPath, folderAndFileName string) ([]string, error) {
 	return sidecar.GetTags(projectPath, folderAndFileName)
 }
 
-// AddTags merges newTags into the file's tags and returns the resulting set.
-func AddTags(projectPath, folderAndFileName string, newTags []string) ([]string, error) {
-	if isMarkdownFile(folderAndFileName) {
-		return AddTagsToNote(projectPath, folderAndFileName, newTags)
-	}
-	return sidecar.AddTags(projectPath, folderAndFileName, newTags)
+// TagChanges describes the additions and removals for one tag edit.
+type TagChanges struct {
+	Add    []string
+	Remove []string
 }
 
-// DeleteTags removes tagsToDelete from the file's tags and returns the resulting set.
-func DeleteTags(projectPath, folderAndFileName string, tagsToDelete []string) ([]string, error) {
-	if isMarkdownFile(folderAndFileName) {
-		return DeleteTagsFromNote(projectPath, folderAndFileName, tagsToDelete)
+// UpdateTags applies both changes in one update and returns the resulting tags.
+// A tag listed in both Add and Remove is removed.
+func UpdateTags(projectPath, relativePath string, changes TagChanges) ([]string, error) {
+	return updateTags(projectPath, relativePath, func(existing []string) []string {
+		tags := util.UniqueTrimmed(append(existing, changes.Add...))
+		return removeTags(tags, changes.Remove)
+	})
+}
+
+// DeleteTags removes exact matches for tags already in the search index.
+func DeleteTags(projectPath, relativePath string, tagsToDelete []string) ([]string, error) {
+	return updateTags(projectPath, relativePath, func(existing []string) []string {
+		return removeTags(existing, tagsToDelete)
+	})
+}
+
+func removeTags(tags, toRemove []string) []string {
+	return slices.DeleteFunc(tags, func(tag string) bool {
+		return slices.Contains(toRemove, tag)
+	})
+}
+
+func updateTags(projectPath, relativePath string, update func([]string) []string) ([]string, error) {
+	path, err := config.NotesPath(projectPath, relativePath)
+	if err != nil {
+		return nil, err
 	}
-	return sidecar.DeleteTags(projectPath, folderAndFileName, tagsToDelete)
+	if isMarkdownFile(path) {
+		return updateMarkdownTags(path, update)
+	}
+	return sidecar.UpdateTags(path, update)
 }

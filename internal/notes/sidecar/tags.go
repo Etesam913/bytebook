@@ -6,9 +6,13 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 
 	"github.com/etesam913/bytebook/internal/util"
 )
+
+// Serialize sidecar read-modify-write operations for tag edits.
+var tagsIO sync.Mutex
 
 // sanitizeTags trims, de-duplicates, and removes empty tags.
 func sanitizeTags(tags []string) []string {
@@ -26,16 +30,29 @@ func ReadTags(projectPath, folder, fileName string) ([]string, error) {
 
 // WriteTags updates tags while preserving other sidecar metadata.
 func WriteTags(projectPath, folder, fileName string, tags []string) error {
+	tagsIO.Lock()
+	defer tagsIO.Unlock()
 	sidecarPath := PathForFile(projectPath, folder, fileName)
-	data := map[string]json.RawMessage{}
-	if err := util.ReadJsonFromPath(sidecarPath, &data); err != nil && !errors.Is(err, os.ErrNotExist) {
+	data, err := readTagMetadata(sidecarPath)
+	if err != nil {
 		return err
+	}
+	return writeTags(sidecarPath, data, sanitizeTags(tags))
+}
+
+func readTagMetadata(sidecarPath string) (map[string]json.RawMessage, error) {
+	var data map[string]json.RawMessage
+	if err := util.ReadJsonFromPath(sidecarPath, &data); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
 	}
 	if data == nil {
 		data = map[string]json.RawMessage{}
 	}
+	return data, nil
+}
 
-	encoded, err := json.Marshal(sanitizeTags(tags))
+func writeTags(sidecarPath string, data map[string]json.RawMessage, tags []string) error {
+	encoded, err := json.Marshal(tags)
 	if err != nil {
 		return err
 	}
@@ -53,35 +70,28 @@ func GetTags(projectPath, folderAndFileName string) ([]string, error) {
 	return ReadTags(projectPath, folder, fileName)
 }
 
-// AddTags merges newTags into the file's sidecar tags and returns the resulting set.
-func AddTags(projectPath, folderAndFileName string, newTags []string) ([]string, error) {
-	folder, fileName := util.SplitFolderAndFile(folderAndFileName)
-	existing, err := ReadTags(projectPath, folder, fileName)
+// UpdateTags edits the tags in a file's sidecar while preserving its other metadata.
+func UpdateTags(filePath string, update func([]string) []string) ([]string, error) {
+	tagsIO.Lock()
+	defer tagsIO.Unlock()
+	sidecarPath := PathFor(filePath)
+	data, err := readTagMetadata(sidecarPath)
 	if err != nil {
 		return nil, err
 	}
 
-	finalTags := sanitizeTags(append(existing, newTags...))
-	if err := WriteTags(projectPath, folder, fileName, finalTags); err != nil {
+	var existing []string
+	if encoded, ok := data["tags"]; ok {
+		if err := json.Unmarshal(encoded, &existing); err != nil {
+			return nil, err
+		}
+	}
+	tags := sanitizeTags(update(sanitizeTags(existing)))
+	if slices.Equal(existing, tags) {
+		return tags, nil
+	}
+	if err := writeTags(sidecarPath, data, tags); err != nil {
 		return nil, err
 	}
-	return finalTags, nil
-}
-
-// DeleteTags removes tagsToDelete from the file's sidecar tags and returns the resulting set.
-func DeleteTags(projectPath, folderAndFileName string, tagsToDelete []string) ([]string, error) {
-	folder, fileName := util.SplitFolderAndFile(folderAndFileName)
-	existing, err := ReadTags(projectPath, folder, fileName)
-	if err != nil {
-		return nil, err
-	}
-
-	finalTags := sanitizeTags(slices.DeleteFunc(existing, func(tag string) bool {
-		return slices.Contains(tagsToDelete, tag)
-	}))
-
-	if err := WriteTags(projectPath, folder, fileName, finalTags); err != nil {
-		return nil, err
-	}
-	return finalTags, nil
+	return tags, nil
 }

@@ -56,6 +56,8 @@ func write(sidecarPath string, data Data) error {
 
 // Ensure creates an empty sidecar for the file if one does not already exist.
 func Ensure(projectPath, folder, fileName string) error {
+	tagsIO.Lock()
+	defer tagsIO.Unlock()
 	sidecarPath := PathForFile(projectPath, folder, fileName)
 	if _, err := os.Stat(sidecarPath); err == nil {
 		return nil

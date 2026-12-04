@@ -8,6 +8,7 @@ import (
 
 	"github.com/etesam913/bytebook/internal/notes"
 	"github.com/etesam913/bytebook/internal/search"
+	"github.com/etesam913/bytebook/internal/util"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -22,13 +23,13 @@ func TestSetTagsOnNotes(t *testing.T) {
 
 		for _, path := range paths {
 			writeTestNote(t, project, path, "original content")
-			_, err := notes.AddTags(project, path, []string{"keep", "remove"})
+			_, err := notes.UpdateTags(project, path, notes.TagChanges{Add: []string{"keep", "remove"}})
 			require.NoError(t, err)
 		}
 
 		response := service.SetTagsOnNotes(SetTagsRequest{
 			NotePaths:    paths,
-			TagsToAdd:    []string{"added", "keep", "remove"},
+			TagsToAdd:    []string{" added ", " keep ", "remove", "last", "added"},
 			TagsToRemove: []string{"remove"},
 		})
 
@@ -37,7 +38,7 @@ func TestSetTagsOnNotes(t *testing.T) {
 		for _, path := range paths {
 			tags, err := notes.GetTags(project, path)
 			require.NoError(t, err)
-			assert.ElementsMatch(t, []string{"keep", "added"}, tags, path)
+			assert.Equal(t, []string{"keep", "added", "last"}, tags, path)
 			content, err := os.ReadFile(filepath.Join(project, "notes", path))
 			require.NoError(t, err)
 			assert.Contains(t, string(content), "original content")
@@ -64,6 +65,27 @@ func TestSetTagsOnNotes(t *testing.T) {
 
 		assert.True(t, response.Success)
 	})
+
+	t.Run("Keeps successful updates for reindexing when a later edit fails", func(t *testing.T) {
+		project := t.TempDir()
+		writeTestNote(t, project, "image.png", "image")
+		writeTestNote(t, project, "later.md", "# Later")
+		service := TagsService{ProjectPath: project}
+
+		updated, err := service.updateTagsOnNotes(SetTagsRequest{
+			NotePaths: []string{"image.png", "missing.md", "later.md"},
+			TagsToAdd: []string{"added"},
+		})
+
+		require.ErrorIs(t, err, os.ErrNotExist)
+		assert.Equal(t, util.TagsUpdateEventData{"image.png": {"added"}}, updated)
+		tags, err := notes.GetTags(project, "image.png")
+		require.NoError(t, err)
+		assert.Equal(t, []string{"added"}, tags)
+		tags, err = notes.GetTags(project, "later.md")
+		require.NoError(t, err)
+		assert.Empty(t, tags)
+	})
 }
 
 func TestGetTagsForNotes(t *testing.T) {
@@ -74,7 +96,7 @@ func TestGetTagsForNotes(t *testing.T) {
 		writeTestNote(t, project, "root.md", "---\ntags:\n  - root\n---\n# Root")
 		writeTestNote(t, project, "nested/note.md", "# Untagged")
 		writeTestNote(t, project, "nested/image.png", "image")
-		_, err := notes.AddTags(project, "nested/image.png", []string{"image"})
+		_, err := notes.UpdateTags(project, "nested/image.png", notes.TagChanges{Add: []string{"image"}})
 		require.NoError(t, err)
 		service := TagsService{ProjectPath: project}
 
@@ -132,7 +154,7 @@ func TestDeleteTags(t *testing.T) {
 		}
 
 		writeTestNote(t, project, "image.png", "original image")
-		_, err := notes.AddTags(project, "image.png", []string{"remove-a", "remove-b", "keep"})
+		_, err := notes.UpdateTags(project, "image.png", notes.TagChanges{Add: []string{"remove-a", "remove-b", "keep"}})
 		require.NoError(t, err)
 		paths = append(paths, "image.png")
 		writeTestNote(t, project, "unrelated.md", "---\ntags:\n  - unrelated\n---\n# Unchanged")

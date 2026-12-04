@@ -7,6 +7,7 @@ import (
 	"github.com/etesam913/bytebook/internal/testutil"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestExcludeMediaTags(t *testing.T) {
@@ -301,11 +302,18 @@ func TestGetTagsFromFrontmatter(t *testing.T) {
 	})
 }
 
-func TestUpdateFrontmatterWithTags(t *testing.T) {
+func TestUpdateFrontmatterTags(t *testing.T) {
+	replaceTags := func(t *testing.T, markdown string, tags []string) string {
+		t.Helper()
+		result, _, err := updateFrontmatterTags(markdown, func([]string) []string { return tags })
+		require.NoError(t, err)
+		return result
+	}
+
 	t.Run("adds tags to empty frontmatter", func(t *testing.T) {
 		markdown := "---\n---\n# Content"
 
-		result := updateFrontmatterWithTags(markdown, []string{"new-tag"})
+		result := replaceTags(t, markdown, []string{"new-tag"})
 
 		assert.Equal(t, "---\ntags:\n    - new-tag\n---\n# Content", result)
 	})
@@ -313,7 +321,7 @@ func TestUpdateFrontmatterWithTags(t *testing.T) {
 	t.Run("should handle frontmatter updates", func(t *testing.T) {
 		// Add tags to markdown without frontmatter
 		markdown := "# Test Note\n\nContent."
-		result := updateFrontmatterWithTags(markdown, []string{"golang", "testing"})
+		result := replaceTags(t, markdown, []string{"golang", "testing"})
 		assert.Contains(t, result, "---")
 		assert.Contains(t, result, "tags:")
 		assert.Contains(t, result, "- golang")
@@ -321,13 +329,13 @@ func TestUpdateFrontmatterWithTags(t *testing.T) {
 
 		// Update existing frontmatter
 		markdown = "---\ntitle: Test\n---\n# Content"
-		result = updateFrontmatterWithTags(markdown, []string{"new-tag"})
+		result = replaceTags(t, markdown, []string{"new-tag"})
 		assert.Contains(t, result, "title: Test")
 		assert.Contains(t, result, "- new-tag")
 
 		// Replace existing tags
 		markdown = "---\ntags:\n  - old-tag\ntitle: Test\n---\n# Content"
-		result = updateFrontmatterWithTags(markdown, []string{"new-tag"})
+		result = replaceTags(t, markdown, []string{"new-tag"})
 		assert.Contains(t, result, "- new-tag")
 		assert.NotContains(t, result, "- old-tag")
 	})
@@ -336,7 +344,7 @@ func TestUpdateFrontmatterWithTags(t *testing.T) {
 		markdown := "---\ntags:\n  - old-tag\ntitle: $HOME\n---\n# Content"
 		tags := []string{"$HOME", "${tag}", "$1", "$$"}
 
-		result := updateFrontmatterWithTags(markdown, tags)
+		result := replaceTags(t, markdown, tags)
 
 		actualTags, exists := getTagsFromFrontmatter(result)
 		assert.True(t, exists)
@@ -348,13 +356,13 @@ func TestUpdateFrontmatterWithTags(t *testing.T) {
 	t.Run("should handle empty tags", func(t *testing.T) {
 		// Remove tags field when empty tags provided
 		markdown := "---\ntags:\n  - old-tag\ntitle: Test\n---\n# Content"
-		result := updateFrontmatterWithTags(markdown, []string{})
+		result := replaceTags(t, markdown, []string{})
 		assert.Contains(t, result, "title: Test")
 		assert.NotContains(t, result, "tags:")
 
 		// No change when no tags and no existing frontmatter
 		markdown = "# Test Note"
-		result = updateFrontmatterWithTags(markdown, []string{})
+		result = replaceTags(t, markdown, []string{})
 		assert.Equal(t, markdown, result)
 	})
 }
@@ -390,14 +398,14 @@ func TestGetTagsFromNote(t *testing.T) {
 	})
 }
 
-func TestAddTagsToNote(t *testing.T) {
+func TestAddMarkdownTags(t *testing.T) {
 	tmpDir, folderPath := setupNotesFolder(t)
 
 	t.Run("should add tags to notes", func(t *testing.T) {
 		// Test without existing frontmatter
 		testFile1 := testutil.WriteFile(t, folderPath, "test1.md", []byte("# Test Note"))
 
-		_, err := AddTagsToNote(tmpDir, "test-folder/test1.md", []string{"golang", "testing"})
+		_, err := UpdateTags(tmpDir, "test-folder/test1.md", TagChanges{Add: []string{"golang", "testing"}})
 		assert.NoError(t, err)
 
 		content, _ := os.ReadFile(testFile1)
@@ -409,7 +417,7 @@ func TestAddTagsToNote(t *testing.T) {
 		initialContent := "---\ntags:\n  - existing\ntitle: Test\n---\n# Content"
 		testFile2 := testutil.WriteFile(t, folderPath, "test2.md", []byte(initialContent))
 
-		_, err = AddTagsToNote(tmpDir, "test-folder/test2.md", []string{"existing", "new", "", "  "})
+		_, err = UpdateTags(tmpDir, "test-folder/test2.md", TagChanges{Add: []string{"existing", "new", "", "  "}})
 		assert.NoError(t, err)
 
 		content, _ = os.ReadFile(testFile2)
@@ -420,16 +428,16 @@ func TestAddTagsToNote(t *testing.T) {
 
 	t.Run("should handle errors", func(t *testing.T) {
 		// Non-existent file
-		_, err := AddTagsToNote(tmpDir, "test-folder/nonexistent.md", []string{"tag"})
+		_, err := UpdateTags(tmpDir, "test-folder/nonexistent.md", TagChanges{Add: []string{"tag"}})
 		assert.Error(t, err)
 
 		// Invalid folder path
-		_, err = AddTagsToNote(tmpDir, "nonexistent-folder/test.md", []string{"tag"})
+		_, err = UpdateTags(tmpDir, "nonexistent-folder/test.md", TagChanges{Add: []string{"tag"}})
 		assert.Error(t, err)
 	})
 }
 
-func TestDeleteTagsFromNote(t *testing.T) {
+func TestDeleteMarkdownTags(t *testing.T) {
 	tmpDir, folderPath := setupNotesFolder(t)
 
 	t.Run("should delete tags from notes", func(t *testing.T) {
@@ -437,7 +445,7 @@ func TestDeleteTagsFromNote(t *testing.T) {
 		content1 := "---\ntags:\n  - golang\n  - testing\n  - keep\n---\n# Test Note"
 		testFile1 := testutil.WriteFile(t, folderPath, "test1.md", []byte(content1))
 
-		updatedTags, err := DeleteTagsFromNote(tmpDir, "test-folder/test1.md", []string{"testing", "golang"})
+		updatedTags, err := DeleteTags(tmpDir, "test-folder/test1.md", []string{"testing", "golang"})
 		assert.NoError(t, err)
 		assert.Len(t, updatedTags, 1)
 		assert.Contains(t, updatedTags, "keep")
@@ -452,7 +460,7 @@ func TestDeleteTagsFromNote(t *testing.T) {
 		content2 := "---\ntags:\n  - tag1\n  - tag2\ntitle: Test\n---\n# Content"
 		testFile2 := testutil.WriteFile(t, folderPath, "test2.md", []byte(content2))
 
-		updatedTags, err = DeleteTagsFromNote(tmpDir, "test-folder/test2.md", []string{"tag1", "tag2"})
+		updatedTags, err = DeleteTags(tmpDir, "test-folder/test2.md", []string{"tag1", "tag2"})
 		assert.NoError(t, err)
 		assert.Len(t, updatedTags, 0)
 
@@ -466,7 +474,7 @@ func TestDeleteTagsFromNote(t *testing.T) {
 		content := "---\ntitle: Test\n---\n# Content"
 		testFile := testutil.WriteFile(t, folderPath, "test3.md", []byte(content))
 
-		updatedTags, err := DeleteTagsFromNote(tmpDir, "test-folder/test3.md", []string{"nonexistent"})
+		updatedTags, err := DeleteTags(tmpDir, "test-folder/test3.md", []string{"nonexistent"})
 		assert.NoError(t, err)
 		assert.Len(t, updatedTags, 0)
 
@@ -477,7 +485,7 @@ func TestDeleteTagsFromNote(t *testing.T) {
 		content2 := "---\ntags:\n  - existing\n---\n# Content"
 		testutil.WriteFile(t, folderPath, "test4.md", []byte(content2))
 
-		updatedTags, err = DeleteTagsFromNote(tmpDir, "test-folder/test4.md", []string{"missing"})
+		updatedTags, err = DeleteTags(tmpDir, "test-folder/test4.md", []string{"missing"})
 		assert.NoError(t, err)
 		assert.Len(t, updatedTags, 1)
 		assert.Contains(t, updatedTags, "existing")
@@ -489,12 +497,12 @@ func TestDeleteTagsFromNote(t *testing.T) {
 
 	t.Run("should handle errors", func(t *testing.T) {
 		// Non-existent file
-		updatedTags, err := DeleteTagsFromNote(tmpDir, "test-folder/nonexistent.md", []string{"tag"})
+		updatedTags, err := DeleteTags(tmpDir, "test-folder/nonexistent.md", []string{"tag"})
 		assert.Error(t, err)
 		assert.Nil(t, updatedTags)
 
 		// Invalid folder path
-		updatedTags, err = DeleteTagsFromNote(tmpDir, "nonexistent-folder/test.md", []string{"tag"})
+		updatedTags, err = DeleteTags(tmpDir, "nonexistent-folder/test.md", []string{"tag"})
 		assert.Error(t, err)
 		assert.Nil(t, updatedTags)
 	})

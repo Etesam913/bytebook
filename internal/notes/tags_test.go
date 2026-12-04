@@ -19,11 +19,11 @@ func TestTagsFacadeDispatch(t *testing.T) {
 		notePath := filepath.Join(folder, "note.md")
 		require.NoError(t, os.WriteFile(notePath, []byte("# Note"), 0644))
 
-		added, err := AddTags(projectPath, "docs/note.md", []string{"b", "a"})
+		added, err := UpdateTags(projectPath, "docs/note.md", TagChanges{Add: []string{"b", "a"}})
 		require.NoError(t, err)
 		assert.Equal(t, []string{"b", "a"}, added)
 
-		repeated, err := AddTags(projectPath, "docs/note.md", []string{" a ", "b", ""})
+		repeated, err := UpdateTags(projectPath, "docs/note.md", TagChanges{Add: []string{" a ", "b", ""}})
 		require.NoError(t, err)
 
 		assert.Equal(t, []string{"b", "a"}, repeated)
@@ -53,14 +53,14 @@ func TestTagsFacadeDispatch(t *testing.T) {
 		imagePath := filepath.Join(folder, "image.png")
 		require.NoError(t, os.WriteFile(imagePath, []byte("png"), 0644))
 
-		added, err := AddTags(projectPath, "docs/image.png", []string{"b", "a"})
+		added, err := UpdateTags(projectPath, "docs/image.png", TagChanges{Add: []string{"b", "a"}})
 		require.NoError(t, err)
 		assert.Equal(t, []string{"b", "a"}, added)
 
 		before, err := os.ReadFile(sidecar.PathFor(imagePath))
 		require.NoError(t, err)
 
-		repeated, err := AddTags(projectPath, "docs/image.png", []string{" a ", "b", ""})
+		repeated, err := UpdateTags(projectPath, "docs/image.png", TagChanges{Add: []string{" a ", "b", ""}})
 		require.NoError(t, err)
 
 		assert.Equal(t, []string{"b", "a"}, repeated)

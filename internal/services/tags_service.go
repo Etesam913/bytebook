@@ -1,6 +1,7 @@
 package services
 
 import (
+	"fmt"
 	"log"
 
 	"github.com/blevesearch/bleve/v2"
@@ -26,40 +27,36 @@ type SetTagsRequest struct {
 }
 
 func (t *TagsService) SetTagsOnNotes(request SetTagsRequest) config.BackendResponseWithoutData {
-	eventData := util.TagsUpdateEventData{}
-
-	for _, folderAndNoteName := range request.NotePaths {
-		if _, err := notes.AddTags(t.ProjectPath, folderAndNoteName, request.TagsToAdd); err != nil {
-			return config.BackendResponseWithoutData{
-				Success: false,
-				Message: "Failed to fully update tags",
-			}
+	eventData, err := t.updateTagsOnNotes(request)
+	// Reindex completed edits even if a later file failed.
+	emitTagsUpdate(eventData)
+	if err != nil {
+		log.Print(err)
+		return config.BackendResponseWithoutData{
+			Success: false,
+			Message: "Failed to fully update tags",
 		}
-
-		// The delete result is the final tag set after both operations.
-		tags, err := notes.DeleteTags(t.ProjectPath, folderAndNoteName, request.TagsToRemove)
-		if err != nil {
-			return config.BackendResponseWithoutData{
-				Success: false,
-				Message: "Failed to fully update tags",
-			}
-		}
-
-		eventData[folderAndNoteName] = tags
-	}
-
-	app := application.Get()
-	if app != nil {
-		// Updates Bleve; the index update event then refreshes the frontend.
-		app.Event.EmitEvent(&application.CustomEvent{
-			Name: util.EventTagsUpdate,
-			Data: eventData,
-		})
 	}
 
 	return config.BackendResponseWithoutData{
 		Success: true,
 	}
+}
+
+func (t *TagsService) updateTagsOnNotes(request SetTagsRequest) (util.TagsUpdateEventData, error) {
+	eventData := util.TagsUpdateEventData{}
+	changes := notes.TagChanges{Add: request.TagsToAdd, Remove: request.TagsToRemove}
+	for _, path := range request.NotePaths {
+		if _, updated := eventData[path]; updated {
+			continue
+		}
+		tags, err := notes.UpdateTags(t.ProjectPath, path, changes)
+		if err != nil {
+			return eventData, fmt.Errorf("update tags for %q: %w", path, err)
+		}
+		eventData[path] = tags
+	}
+	return eventData, nil
 }
 
 func (t *TagsService) GetTagsForNotes(
@@ -173,16 +170,19 @@ func (t *TagsService) DeleteTags(tagsToDelete []string) config.BackendResponseWi
 		eventData[hit.ID] = updatedTags
 	}
 
-	// Update Bleve; the index update event then refreshes the frontend.
+	emitTagsUpdate(eventData)
+	return config.BackendResponseWithoutData{
+		Success: true,
+	}
+}
+
+// emitTagsUpdate queues reindexing so the index update event refreshes the frontend.
+func emitTagsUpdate(eventData util.TagsUpdateEventData) {
 	app := application.Get()
 	if app != nil && len(eventData) > 0 {
 		app.Event.EmitEvent(&application.CustomEvent{
 			Name: util.EventTagsUpdate,
 			Data: eventData,
 		})
-	}
-
-	return config.BackendResponseWithoutData{
-		Success: true,
 	}
 }
