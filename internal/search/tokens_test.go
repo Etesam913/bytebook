@@ -65,7 +65,7 @@ func TestAppendToken(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := appendToken(tt.tokens, tt.text, tt.isExact, tt.isNegated)
+			result := appendToken(tt.tokens, searchToken{Text: tt.text, IsExact: tt.isExact, IsNegated: tt.isNegated})
 			assert.Equal(t, tt.expected, result)
 		})
 	}

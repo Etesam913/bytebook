@@ -42,33 +42,40 @@ func splitNotePath(pathToNote string) (folder string, note string, ok bool) {
 	return trimmed[:slashIdx], trimmed[slashIdx+1:], true
 }
 
+type FullTextSearchRequest struct {
+	SearchQuery    string `json:"searchQuery"`
+	PageSize       int    `json:"pageSize"`
+	IncludeFolders bool   `json:"includeFolders"`
+}
+
 // FullTextSearch returns the first pageSize matches for a user query.
 // Returns HasMore when further matches exist beyond the page.
-func (s *SearchService) FullTextSearch(searchQuery string, pageSize int, includeFolders bool) config.BackendResponseWithData[search.FullTextSearchPage] {
-	totalQuery, sortOption := search.BuildBooleanQueryFromUserInput(searchQuery)
+func (s *SearchService) FullTextSearch(request FullTextSearchRequest) config.BackendResponseWithData[search.FullTextSearchPage] {
+	pageSize := request.PageSize
+	totalQuery, sortOption := search.BuildBooleanQueryFromUserInput(request.SearchQuery)
 
 	// One extra hit reveals whether more results exist.
-	request := search.CreateSearchRequest(search.ScopeSearchQuery(totalQuery, includeFolders), pageSize+1, sortOption)
+	queryRequest := search.CreateSearchRequest(search.ScopeSearchQuery(totalQuery, request.IncludeFolders), pageSize+1, sortOption)
 
 	// Small picker pages already bound highlight work; avoid a second search.
 	if pageSize <= search.FULL_TEXT_HIGHLIGHT_LIMIT {
-		request.Highlight = bleve.NewHighlightWithStyle("html")
-		request.Highlight.Fields = search.HIGHLIGHT_FIELDS
+		queryRequest.Highlight = bleve.NewHighlightWithStyle("html")
+		queryRequest.Highlight.Fields = search.HIGHLIGHT_FIELDS
 	}
 
 	res, err := func() (*bleve.SearchResult, error) {
 		idx := s.Index.RLock()
 		defer s.Index.RUnlock()
-		res, err := idx.Search(request)
+		res, err := idx.Search(queryRequest)
 		if err != nil {
 			return nil, err
 		}
 
-		if request.Highlight == nil {
+		if queryRequest.Highlight == nil {
 			// The extra hit only signals HasMore and never needs a snippet.
 			page := *res
 			page.Hits = res.Hits[:min(len(res.Hits), pageSize)]
-			if err := search.HighlightSearchResults(idx, request.Query, &page); err != nil {
+			if err := search.HighlightSearchResults(idx, queryRequest.Query, &page); err != nil {
 				return nil, err
 			}
 		}
@@ -168,7 +175,7 @@ func (s *SearchService) GetAllSavedSearches() config.BackendResponseWithData[[]s
 
 // AddSavedSearch adds a new saved search to the project
 func (s *SearchService) AddSavedSearch(name, query string) config.BackendResponseWithoutData {
-	err := search.AddSavedSearch(s.ProjectPath, name, query)
+	err := search.AddSavedSearch(s.ProjectPath, search.SavedSearch{Name: name, Query: query})
 	if err != nil {
 		return config.BackendResponseWithoutData{
 			Success: false,

@@ -135,7 +135,11 @@ function useInsertFilesOnEditorDrop({
 
       editor.update(() => {
         if (typeof data.x === 'number' && typeof data.y === 'number') {
-          setSelectionFromPointerInNoteEditor(editor, data.x, data.y);
+          setSelectionFromPointerInNoteEditor({
+            editor,
+            clientX: data.x,
+            clientY: data.y,
+          });
         }
         editor.dispatchCommand(INSERT_FILES_COMMAND, filePayloads);
       });
@@ -212,7 +216,7 @@ export function useNodeDragEvents({
     // Wails bridges OS-level file drags through `window._wails` globals since
     // DOM `dragover` never fires on macOS/Linux. Wrap them to drive our caret.
     const restoreWailsHooks = installWailsDragHandlers({
-      onDragOver: (x, y) => externalFiles.wailsDragOver(x, y, ctx),
+      onDragOver: (x, y) => externalFiles.wailsDragOver({ x, y, ctx }),
     });
 
     const unregisterLexical = mergeRegister(

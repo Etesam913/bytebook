@@ -6,22 +6,46 @@ import { BINDINGS } from './service-files';
 export const test = base.extend<{ app: void }>({
   app: [
     async ({ context }, use) => {
-      await mockBinding(context, BINDINGS.ALL_PATHS, ok([]));
-      await mockBinding(
+      await mockBinding({
         context,
-        BINDINGS.PROJECT_SETTINGS,
-        MOCK_PROJECT_SETTINGS_RESPONSE
-      );
-      await mockBinding(context, BINDINGS.FONT_FAMILIES, ok([]));
-      await mockBinding(context, BINDINGS.TAGS, ok([]));
-      await mockBinding(context, BINDINGS.TAGS_FOR_NOTES, ok({}));
-      await mockBinding(context, BINDINGS.SAVED_SEARCHES, ok([]));
-      await mockBinding(context, BINDINGS.LINKED_MENTIONS, ok([]));
-      await mockBinding(
+        identifier: BINDINGS.ALL_PATHS,
+        response: ok([]),
+      });
+      await mockBinding({
         context,
-        BINDINGS.FULL_TEXT_SEARCH,
-        ok({ results: [], total: 0, hasMore: false })
-      );
+        identifier: BINDINGS.PROJECT_SETTINGS,
+        response: MOCK_PROJECT_SETTINGS_RESPONSE,
+      });
+      await mockBinding({
+        context,
+        identifier: BINDINGS.FONT_FAMILIES,
+        response: ok([]),
+      });
+      await mockBinding({
+        context,
+        identifier: BINDINGS.TAGS,
+        response: ok([]),
+      });
+      await mockBinding({
+        context,
+        identifier: BINDINGS.TAGS_FOR_NOTES,
+        response: ok({}),
+      });
+      await mockBinding({
+        context,
+        identifier: BINDINGS.SAVED_SEARCHES,
+        response: ok([]),
+      });
+      await mockBinding({
+        context,
+        identifier: BINDINGS.LINKED_MENTIONS,
+        response: ok([]),
+      });
+      await mockBinding({
+        context,
+        identifier: BINDINGS.FULL_TEXT_SEARCH,
+        response: ok({ results: [], total: 0, hasMore: false }),
+      });
 
       await use();
     },

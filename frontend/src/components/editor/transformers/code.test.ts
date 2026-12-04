@@ -32,65 +32,74 @@ function roundTrip(markdown: string) {
 
 describe('extractCodeContent', () => {
   it('returns an empty string when there are no lines between fences', () => {
-    const code = extractCodeContent(['```python', 'python'], ['```'], null);
+    const code = extractCodeContent({
+      startMatch: ['```python', 'python'],
+      endMatch: ['```'],
+      linesInBetween: null,
+    });
 
     expect(code).toBe('');
   });
 
   it('keeps same-line fenced code after the parsed language', () => {
-    const code = extractCodeContent(
-      ['```python print("Hello")```', 'python'],
-      ['```'],
-      [' print("Hello")']
-    );
+    const code = extractCodeContent({
+      startMatch: ['```python print("Hello")```', 'python'],
+      endMatch: ['```'],
+      linesInBetween: [' print("Hello")'],
+    });
 
     expect(code).toBe('python print("Hello")');
   });
 
   it('removes the markdown shortcut spacer for unfinished single-line blocks', () => {
-    const code = extractCodeContent(['```python', 'python'], null, [
-      ' print("Hello")',
-    ]);
+    const code = extractCodeContent({
+      startMatch: ['```python', 'python'],
+      endMatch: null,
+      linesInBetween: [' print("Hello")'],
+    });
 
     expect(code).toBe('print("Hello")');
   });
 
   it('removes one spacer before the first content line in multi-line blocks', () => {
-    const code = extractCodeContent(
-      ['```python', 'python'],
-      ['```'],
-      [' print("Hello")', 'print("Goodbye")', '']
-    );
+    const code = extractCodeContent({
+      startMatch: ['```python', 'python'],
+      endMatch: ['```'],
+      linesInBetween: [' print("Hello")', 'print("Goodbye")', ''],
+    });
 
     expect(code).toBe('print("Hello")\nprint("Goodbye")');
   });
 
   it('preserves leading blank lines in fenced code blocks', () => {
-    const code = extractCodeContent(
-      ['```python id="b1a159bf-675b-49d5-b9f2-6afb4b69fb6f"', 'python'],
-      ['```'],
-      ['', '', '', 'print("Hello, World!")', '', '', '']
-    );
+    const code = extractCodeContent({
+      startMatch: [
+        '```python id="b1a159bf-675b-49d5-b9f2-6afb4b69fb6f"',
+        'python',
+      ],
+      endMatch: ['```'],
+      linesInBetween: ['', '', '', 'print("Hello, World!")', '', '', ''],
+    });
 
     expect(code).toBe('\n\nprint("Hello, World!")\n\n');
   });
 
   it('drops the empty remainders of the opening and closing fence lines', () => {
-    const code = extractCodeContent(
-      ['```python id="abc"', 'python', 'id="abc"'],
-      ['```'],
-      ['', 'print(1)', '']
-    );
+    const code = extractCodeContent({
+      startMatch: ['```python id="abc"', 'python', 'id="abc"'],
+      endMatch: ['```'],
+      linesInBetween: ['', 'print(1)', ''],
+    });
 
     expect(code).toBe('print(1)');
   });
 
   it('keeps the last line of an unterminated block', () => {
-    const code = extractCodeContent(['```python', 'python'], null, [
-      '',
-      'print(1)',
-      '',
-    ]);
+    const code = extractCodeContent({
+      startMatch: ['```python', 'python'],
+      endMatch: null,
+      linesInBetween: ['', 'print(1)', ''],
+    });
 
     expect(code).toBe('print(1)\n');
   });

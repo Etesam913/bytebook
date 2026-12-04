@@ -259,10 +259,15 @@ func TestIndexDiscoveredFilesSkipsHiddenSidecars(t *testing.T) {
 		filepath.Join("folder", ".note.md.json"): `{"metadata":"secret"}`,
 	})
 
-	require.NoError(t, IndexDiscoveredFiles(projectDir, []string{
-		filepath.Join(notesDir, "folder", "note.md"),
-		filepath.Join(notesDir, "folder", ".note.md.json"),
-	}, index, 1))
+	require.NoError(t, IndexDiscoveredFiles(DiscoveredFilesOptions{
+		ProjectPath: projectDir,
+		FilePaths: []string{
+			filepath.Join(notesDir, "folder", "note.md"),
+			filepath.Join(notesDir, "folder", ".note.md.json"),
+		},
+		Index:       index,
+		WorkerCount: 1,
+	}))
 
 	noteDoc, err := index.Document(filepath.Join("folder", "note.md"))
 	require.NoError(t, err)
@@ -304,7 +309,12 @@ func TestIndexDiscoveredFilesPipeline(t *testing.T) {
 			paths = append(paths, path)
 		}
 
-		err := indexDiscoveredFiles(projectDir, paths, index, 0, batchSize)
+		err := indexDiscoveredFiles(DiscoveredFilesOptions{
+			ProjectPath: projectDir,
+			FilePaths:   paths,
+			Index:       index,
+			WorkerCount: 0,
+		}, batchSize)
 
 		require.NoError(t, err)
 		count, err := index.DocCount()
@@ -321,7 +331,12 @@ func TestIndexDiscoveredFilesPipeline(t *testing.T) {
 		original := createNoteBleveDocument("Original content", "", "note.md")
 		require.NoError(t, index.Index("note.md", original))
 
-		err := IndexDiscoveredFiles(projectDir, []string{path, filepath.Join(notesDir, "missing.md")}, index, 2)
+		err := IndexDiscoveredFiles(DiscoveredFilesOptions{
+			ProjectPath: projectDir,
+			FilePaths:   []string{path, filepath.Join(notesDir, "missing.md")},
+			Index:       index,
+			WorkerCount: 2,
+		})
 
 		require.Error(t, err)
 		result, err := index.Search(bleve.NewSearchRequest(bleve.NewMatchQuery("Original")))
@@ -341,7 +356,12 @@ func TestIndexDiscoveredFilesPipeline(t *testing.T) {
 		batchErr := errors.New("batch failed")
 		failingIndex := &failingBatchIndex{testBatchIndex: index, err: batchErr}
 
-		err := IndexDiscoveredFiles(projectDir, []string{path}, failingIndex, 1)
+		err := IndexDiscoveredFiles(DiscoveredFilesOptions{
+			ProjectPath: projectDir,
+			FilePaths:   []string{path},
+			Index:       failingIndex,
+			WorkerCount: 1,
+		})
 
 		assert.ErrorIs(t, err, batchErr)
 	})
@@ -371,7 +391,13 @@ func TestIndexingPipelineFailure(t *testing.T) {
 			}
 		}
 
-		err := indexFiles(projectDir, failingIndex, 2, 3, discover)
+		err := indexFiles(fileIndexingOptions{
+			projectPath: projectDir,
+			index:       failingIndex,
+			workerCount: 2,
+			batchSize:   3,
+			discover:    discover,
+		})
 
 		assert.ErrorIs(t, err, batchErr)
 		select {
@@ -388,7 +414,13 @@ func TestIndexingPipelineFailure(t *testing.T) {
 		discoveryErr := errors.New("directory disappeared")
 		discover := func(context.Context, chan<- documentJob) error { return discoveryErr }
 
-		err := indexFiles(projectDir, index, 2, DEFAULT_BATCH_SIZE, discover)
+		err := indexFiles(fileIndexingOptions{
+			projectPath: projectDir,
+			index:       index,
+			workerCount: 2,
+			batchSize:   DEFAULT_BATCH_SIZE,
+			discover:    discover,
+		})
 
 		assert.ErrorIs(t, err, discoveryErr)
 	})
@@ -437,7 +469,12 @@ func TestIndexFolderTreeSubtree(t *testing.T) {
 			env.createFile(folder, fmt.Sprintf("attachment-%04d.bin", i), "data")
 		}
 
-		require.NoError(t, indexFolderTree(env.TmpDir, "large", env.Index, batchSize))
+		require.NoError(t, indexFolderTree(FolderIndexOptions{
+			ProjectPath: env.TmpDir,
+			Folder:      "large",
+			Index:       env.Index,
+			BatchSize:   batchSize,
+		}))
 
 		count, err := env.Index.DocCount()
 		require.NoError(t, err)

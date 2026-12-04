@@ -172,11 +172,6 @@ func (s *session) content(c change) ([]byte, error) {
 	return s.readContent(c.path)
 }
 
-// liveEntry is the synced state of a note that exists on both sides.
-func liveEntry(hash string, rev, modTime, size int64) Entry {
-	return Entry{Hash: hash, Rev: rev, ModTime: modTime, Size: size}
-}
-
 // deletedEntry is the synced state of a note whose document is a tombstone.
 func deletedEntry(rev int64) Entry {
 	return Entry{Rev: rev, Deleted: true}
@@ -257,7 +252,7 @@ func (s *session) apply(action Action, c change) {
 	switch {
 	case err == nil:
 		s.logAction(action, c.path)
-		s.setOutcome(c.path, false, false)
+		s.setOutcome(c.path, noteOutcome{})
 	case errors.Is(err, ErrStale):
 		// The server is ahead of what this device knew, so look at what is there.
 		log.Printf("[sync] server has a newer version, catching up: %s", c.path)
@@ -266,7 +261,7 @@ func (s *session) apply(action Action, c change) {
 		if !s.reconciling.Load() {
 			log.Printf("[sync] skipped, too large to sync: %s", c.path)
 		}
-		s.setOutcome(c.path, false, true)
+		s.setOutcome(c.path, noteOutcome{tooLarge: true})
 	default:
 		s.fail(c.path, err)
 	}
@@ -322,7 +317,7 @@ func (s *session) upload(c change) error {
 		return err
 	}
 
-	return s.state.Put(c.path, liveEntry(doc.Hash, doc.Rev, c.local.modTime, c.local.size))
+	return s.state.Put(c.path, Entry{Hash: doc.Hash, Rev: doc.Rev, ModTime: c.local.modTime, Size: c.local.size})
 }
 
 func (s *session) download(c change) error {
@@ -347,7 +342,12 @@ func (s *session) download(c change) error {
 
 	// The watcher reports this write next; the entry recorded here is what
 	// makes that event a no-op instead of an upload.
-	return s.state.Put(c.path, liveEntry(hashContent(content), c.doc.Rev, info.ModTime().UnixNano(), info.Size()))
+	return s.state.Put(c.path, Entry{
+		Hash:    hashContent(content),
+		Rev:     c.doc.Rev,
+		ModTime: info.ModTime().UnixNano(),
+		Size:    info.Size(),
+	})
 }
 
 // tombstone replaces the note's document with a tombstone after a local delete.
@@ -383,7 +383,7 @@ func (s *session) recordOnly(c change) error {
 		return s.state.Put(c.path, deletedEntry(c.doc.Rev))
 	}
 
-	return s.state.Put(c.path, liveEntry(c.local.hash, c.doc.Rev, c.local.modTime, c.local.size))
+	return s.state.Put(c.path, Entry{Hash: c.local.hash, Rev: c.doc.Rev, ModTime: c.local.modTime, Size: c.local.size})
 }
 
 // keepBoth resolves two differing edits: the local version is saved beside the
@@ -430,7 +430,7 @@ func (s *session) fail(notePath string, err error) {
 		return
 	}
 	log.Printf("Error syncing %s: %v", notePath, err)
-	s.setOutcome(notePath, true, false)
+	s.setOutcome(notePath, noteOutcome{failed: true})
 	s.schedule(notePath, RETRY_DELAY)
 }
 
@@ -448,12 +448,17 @@ func (s *session) retryFailed() {
 	}
 }
 
+type noteOutcome struct {
+	failed   bool
+	tooLarge bool
+}
+
 // setOutcome records how the latest attempt at a note ended.
-func (s *session) setOutcome(notePath string, failed, tooLarge bool) {
+func (s *session) setOutcome(notePath string, outcome noteOutcome) {
 	s.outcomesMu.Lock()
 	defer s.outcomesMu.Unlock()
-	setMembership(s.failed, notePath, failed)
-	setMembership(s.tooLarge, notePath, tooLarge)
+	setMembership(s.failed, notePath, outcome.failed)
+	setMembership(s.tooLarge, notePath, outcome.tooLarge)
 }
 
 func setMembership(set util.Set[string], value string, member bool) {

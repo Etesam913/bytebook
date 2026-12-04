@@ -88,7 +88,11 @@ export function useEditTagsFormMutation() {
       );
 
       await getBackendResponseData(
-        SetTagsOnNotes(filePaths, tagNamesToAdd, tagNamesToRemove)
+        SetTagsOnNotes({
+          notePaths: filePaths,
+          tagsToAdd: tagNamesToAdd,
+          tagsToRemove: tagNamesToRemove,
+        })
       );
       return true;
     },
@@ -104,7 +108,11 @@ export function useDeleteTagFromNoteMutation(filePath: string) {
   return useMutation({
     mutationFn: async ({ tagToDelete }: { tagToDelete: string }) => {
       await getBackendResponseData(
-        SetTagsOnNotes([filePath], [], [tagToDelete])
+        SetTagsOnNotes({
+          notePaths: [filePath],
+          tagsToAdd: [],
+          tagsToRemove: [tagToDelete],
+        })
       );
       return true;
     },

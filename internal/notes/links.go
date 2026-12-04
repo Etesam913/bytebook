@@ -91,25 +91,32 @@ func RelativeLinkURL(fromFolder, target string) string {
 	return strings.Join(segments, "/")
 }
 
+type LinkRewriteOptions struct {
+	Markdown  string
+	OldFolder string
+	NewFolder string
+	Remap     func(target string) string
+}
+
 // RewriteLinks re-expresses every internal link and image in markdown for a note that
 // was written in oldFolder and now lives in newFolder. Each target goes through remap
 // so links to files that moved in the same operation follow them.
 // Returns the updated markdown and whether anything changed.
-func RewriteLinks(markdown, oldFolder, newFolder string, remap func(target string) string) (string, bool) {
+func RewriteLinks(options LinkRewriteOptions) (string, bool) {
 	updated := false
-	markdown = LINK_OR_IMAGE_REGEX.ReplaceAllStringFunc(markdown, func(match string) string {
+	markdown := LINK_OR_IMAGE_REGEX.ReplaceAllStringFunc(options.Markdown, func(match string) string {
 		submatches := LINK_OR_IMAGE_REGEX.FindStringSubmatch(match)
 		bang, text, rawURL := submatches[1], submatches[2], submatches[3]
 		if bang == "" && text == "" {
 			return match
 		}
 
-		target, suffix, ok := ResolveLinkTarget(oldFolder, rawURL)
+		target, suffix, ok := ResolveLinkTarget(options.OldFolder, rawURL)
 		if !ok {
 			return match
 		}
 
-		newURL := RelativeLinkURL(newFolder, remap(target)) + suffix
+		newURL := RelativeLinkURL(options.NewFolder, options.Remap(target)) + suffix
 		if newURL == strings.TrimSpace(rawURL) {
 			return match
 		}

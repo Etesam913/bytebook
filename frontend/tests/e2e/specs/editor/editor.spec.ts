@@ -19,18 +19,32 @@ test('authors a formatted note with a linked note and reopens its saved content'
   page,
   context,
 }) => {
-  await mockBinding(context, BINDINGS.ALL_PATHS, MOCK_ALL_PATHS_RESPONSE);
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.SETTINGS_SERVICE, method: 'GetProjectSettings' },
-    MOCK_PROJECT_SETTINGS_RESPONSE
-  );
-  await mockBinding(
+    identifier: BINDINGS.ALL_PATHS,
+    response: MOCK_ALL_PATHS_RESPONSE,
+  });
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.SEARCH_SERVICE, method: 'FullTextSearch' },
-    MOCK_FULL_TEXT_SEARCH_RESPONSE
-  );
-  await mockBinding(context, SAVE_NOTE_BINDING, MOCK_SUCCESS_RESPONSE);
+    identifier: {
+      file: SERVICE_FILES.SETTINGS_SERVICE,
+      method: 'GetProjectSettings',
+    },
+    response: MOCK_PROJECT_SETTINGS_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: {
+      file: SERVICE_FILES.SEARCH_SERVICE,
+      method: 'FullTextSearch',
+    },
+    response: MOCK_FULL_TEXT_SEARCH_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: SAVE_NOTE_BINDING,
+    response: MOCK_SUCCESS_RESPONSE,
+  });
   await mockNote(context, '');
   await page.goto(NOTE_URL);
   const editor = getEditor(page);

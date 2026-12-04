@@ -36,24 +36,43 @@ test('tags a note, saves an edit, then removes the tag and reopens the updated n
   context,
 }) => {
   await setupWailsEvents(context);
-  await mockBinding(context, BINDINGS.ALL_PATHS, MOCK_ALL_PATHS_RESPONSE);
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.SETTINGS_SERVICE, method: 'GetProjectSettings' },
-    MOCK_PROJECT_SETTINGS_RESPONSE
-  );
-  await mockBinding(
-    context,
-    { file: SERVICE_FILES.TAGS_SERVICE, method: 'GetTags' },
-    MOCK_TAGS_RESPONSE
-  );
-  await mockBinding(context, getTags, {
-    success: true,
-    message: '',
-    data: { [notePath]: [] },
+    identifier: BINDINGS.ALL_PATHS,
+    response: MOCK_ALL_PATHS_RESPONSE,
   });
-  await mockBinding(context, setTags, MOCK_SUCCESS_RESPONSE);
-  await mockBinding(context, SAVE_NOTE_BINDING, MOCK_SUCCESS_RESPONSE);
+  await mockBinding({
+    context,
+    identifier: {
+      file: SERVICE_FILES.SETTINGS_SERVICE,
+      method: 'GetProjectSettings',
+    },
+    response: MOCK_PROJECT_SETTINGS_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: { file: SERVICE_FILES.TAGS_SERVICE, method: 'GetTags' },
+    response: MOCK_TAGS_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: getTags,
+    response: {
+      success: true,
+      message: '',
+      data: { [notePath]: [] },
+    },
+  });
+  await mockBinding({
+    context,
+    identifier: setTags,
+    response: MOCK_SUCCESS_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: SAVE_NOTE_BINDING,
+    response: MOCK_SUCCESS_RESPONSE,
+  });
   await mockNote(context, 'Original content');
   await page.goto(NOTE_URL);
 
@@ -66,14 +85,16 @@ test('tags a note, saves an edit, then removes the tag and reopens the updated n
   await dialog.getByRole('option', { name: /dev tag/ }).click();
 
   const tagged = { success: true, message: '', data: { [notePath]: ['dev'] } };
-  await setMockResponse(page, getTags, tagged);
+  await setMockResponse({ page, identifier: getTags, response: tagged });
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect
     .poll(() => getMockBindingCalls(page, setTags))
-    .toEqual([[[notePath], ['dev'], []]]);
+    .toEqual([
+      [{ notePaths: [notePath], tagsToAdd: ['dev'], tagsToRemove: [] }],
+    ]);
 
-  await emitWailsEvent(page, EVENTS.SEARCH_INDEX_UPDATE, undefined);
+  await emitWailsEvent({ page, eventName: EVENTS.SEARCH_INDEX_UPDATE });
   await expect(
     tags.getByRole('button', { name: 'Tags (1)', exact: true })
   ).toBeVisible();
@@ -91,7 +112,7 @@ test('tags a note, saves an edit, then removes the tag and reopens the updated n
 
   await toggle.click();
   const untagged = { success: true, message: '', data: { [notePath]: [] } };
-  await setMockResponse(page, getTags, untagged);
+  await setMockResponse({ page, identifier: getTags, response: untagged });
 
   await tags.getByRole('button', { name: 'Remove tag dev' }).click();
   await expect(

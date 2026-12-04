@@ -46,7 +46,7 @@ func GetAllSavedSearches(projectPath string) ([]SavedSearch, error) {
 }
 
 // AddSavedSearch adds a new saved search to the JSON file
-func AddSavedSearch(projectPath, name, query string) error {
+func AddSavedSearch(projectPath string, newSearch SavedSearch) error {
 	path := getSavedSearchesPath(projectPath)
 
 	// Read existing searches
@@ -57,13 +57,12 @@ func AddSavedSearch(projectPath, name, query string) error {
 
 	// Check if search with this name already exists
 	for _, search := range searches {
-		if search.Name == name {
-			return apperr.Userf("saved search with name '%s' already exists", name)
+		if search.Name == newSearch.Name {
+			return apperr.Userf("saved search with name '%s' already exists", newSearch.Name)
 		}
 	}
 
 	// Add new search
-	newSearch := SavedSearch{Name: name, Query: query}
 	savedSearches := savedSearches{Searches: append(searches, newSearch)}
 
 	// Write back to file

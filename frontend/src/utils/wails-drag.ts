@@ -20,7 +20,11 @@ type WailsDragHandlers = {
   onDragEnter?: () => void;
   onDragOver?: (x: number, y: number) => void;
   onDragLeave?: () => void;
-  onPlatformFileDrop?: (filenames: string[], x: number, y: number) => void;
+  onPlatformFileDrop?: (drop: {
+    filenames: string[];
+    x: number;
+    y: number;
+  }) => void;
 };
 
 const registrations = new WeakMap<
@@ -89,7 +93,7 @@ function createRegistration(globals: WailsDragGlobals) {
   };
   globals.handlePlatformFileDrop = (filenames, x, y) => {
     for (const subscriber of handlers)
-      subscriber.onPlatformFileDrop?.(filenames, x, y);
+      subscriber.onPlatformFileDrop?.({ filenames, x, y });
     originalDrop?.(filenames, x, y);
   };
 

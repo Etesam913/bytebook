@@ -103,7 +103,7 @@ describe('Rect', () => {
 
   describe('static factories', () => {
     it('fromLWTH constructs from left/width/top/height', () => {
-      const r = Rect.fromLWTH(10, 20, 30, 40);
+      const r = Rect.fromLWTH({ left: 10, width: 20, top: 30, height: 40 });
 
       expect(r.left).toBe(10);
       expect(r.right).toBe(30);

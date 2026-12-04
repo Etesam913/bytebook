@@ -158,35 +158,46 @@ func OpenOrCreateIndex(projectPath string) (bleve.Index, error) {
 	return index, nil
 }
 
+type IndexFileOptions struct {
+	ProjectPath string
+	Folder      string
+	FileName    string
+	// Markdown is nil when the content needs to be read from disk.
+	Markdown *string
+}
+
 // buildDocument uses supplied Markdown when non-nil, including an empty string.
 // Otherwise notes are read from disk; attachments always use filesystem metadata.
-func buildDocument(projectPath, folder, fileName string, markdown *string) (any, error) {
-	if filepath.Ext(fileName) != ".md" {
-		return createAttachmentBleveDocument(projectPath, folder, fileName, filepath.Ext(fileName))
+func buildDocument(options IndexFileOptions) (any, error) {
+	extension := filepath.Ext(options.FileName)
+	if extension != ".md" {
+		return createAttachmentBleveDocument(options.ProjectPath, options.Folder, options.FileName, extension)
 	}
+	markdown := options.Markdown
 	if markdown == nil {
-		content, err := notes.ReadMarkdown(filepath.Join(projectPath, "notes", folder, fileName))
+		content, err := notes.ReadMarkdown(filepath.Join(options.ProjectPath, "notes", options.Folder, options.FileName))
 		if err != nil {
-			return nil, fmt.Errorf("read note %s: %w", filepath.Join(folder, fileName), err)
+			return nil, fmt.Errorf("read note %s: %w", filepath.Join(options.Folder, options.FileName), err)
 		}
 
 		text := string(content)
 		markdown = &text
 	}
 
-	return createNoteBleveDocument(*markdown, folder, fileName), nil
+	return createNoteBleveDocument(*markdown, options.Folder, options.FileName), nil
 }
 
 // IndexFile upserts a note or attachment in batch. A nil Markdown payload reads notes from disk.
 // Returns a document-building or batch-indexing error.
-func IndexFile(batch *bleve.Batch, projectPath, folder, fileName string, markdown *string) error {
-	document, err := buildDocument(projectPath, folder, fileName, markdown)
+func IndexFile(batch *bleve.Batch, options IndexFileOptions) error {
+	document, err := buildDocument(options)
 	if err != nil {
 		return err
 	}
 
-	if err := batch.Index(filepath.Join(folder, fileName), document); err != nil {
-		return fmt.Errorf("index file %s: %w", filepath.Join(folder, fileName), err)
+	path := filepath.Join(options.Folder, options.FileName)
+	if err := batch.Index(path, document); err != nil {
+		return fmt.Errorf("index file %s: %w", path, err)
 	}
 
 	return nil

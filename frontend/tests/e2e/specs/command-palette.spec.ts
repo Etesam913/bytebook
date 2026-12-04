@@ -38,27 +38,45 @@ async function openPalette(
     exact: true,
   });
   await expect(page.getByTestId('file-sidebar')).toBeVisible();
-  await emitWailsEvent(page, event, undefined, 'test');
+  await emitWailsEvent({ page, eventName: event });
   await expect(dialog).toBeVisible();
   return dialog;
 }
 
 test.beforeEach(async ({ context }) => {
   await setupWailsEvents(context);
-  await mockBinding(context, BINDINGS.ALL_PATHS, MOCK_ALL_PATHS_RESPONSE);
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.SETTINGS_SERVICE, method: 'GetProjectSettings' },
-    MOCK_PROJECT_SETTINGS_RESPONSE
-  );
-  await mockBinding(context, searchBinding, MOCK_FULL_TEXT_SEARCH_RESPONSE);
-  await mockBinding(
+    identifier: BINDINGS.ALL_PATHS,
+    response: MOCK_ALL_PATHS_RESPONSE,
+  });
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.SEARCH_SERVICE, method: 'GetAllSavedSearches' },
-    MOCK_SAVED_SEARCHES_RESPONSE
-  );
+    identifier: {
+      file: SERVICE_FILES.SETTINGS_SERVICE,
+      method: 'GetProjectSettings',
+    },
+    response: MOCK_PROJECT_SETTINGS_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: searchBinding,
+    response: MOCK_FULL_TEXT_SEARCH_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: {
+      file: SERVICE_FILES.SEARCH_SERVICE,
+      method: 'GetAllSavedSearches',
+    },
+    response: MOCK_SAVED_SEARCHES_RESPONSE,
+  });
   await mockNote(context, 'Current note');
-  await mockBinding(context, SAVE_NOTE_BINDING, { success: true, message: '' });
+  await mockBinding({
+    context,
+    identifier: SAVE_NOTE_BINDING,
+    response: { success: true, message: '' },
+  });
 });
 
 test('hands a search from the command palette to Quick Open while offline', async ({
@@ -88,7 +106,9 @@ test('hands a search from the command palette to Quick Open while offline', asyn
   await expect(input).toBeFocused();
   await expect
     .poll(
-      async () => (await getMockBindingCalls(page, searchBinding)).at(-1)?.[0]
+      async () =>
+        (await getMockBindingCalls(page, searchBinding)).at(-1)?.[0]
+          ?.searchQuery
     )
     .toBe(query);
   await quickOpen.getByRole('menuitem', { name: /Quantum Physics.md/ }).click();
@@ -101,9 +121,13 @@ test('recovers from a failed search and opens an indexed folder', async ({
 }) => {
   await page.goto('/');
   await expect(page.getByTestId('file-sidebar')).toBeVisible();
-  await updateMockBindingResponse(page, searchBinding, {
-    success: false,
-    message: 'Search failed',
+  await updateMockBindingResponse({
+    page,
+    identifier: searchBinding,
+    response: {
+      success: false,
+      message: 'Search failed',
+    },
   });
   const dialog = await openPalette(page);
 
@@ -114,23 +138,27 @@ test('recovers from a failed search and opens an indexed folder', async ({
   await expect(dialog).toBeVisible();
   await expect(page).toHaveURL('/');
 
-  await updateMockBindingResponse(page, searchBinding, {
-    ...MOCK_FULL_TEXT_SEARCH_RESPONSE,
-    data: {
-      ...MOCK_FULL_TEXT_SEARCH_RESPONSE.data,
-      results: [
-        {
-          type: 'folder',
-          name: 'Research Notes',
-          folder: '',
-          tags: [],
-          lastUpdated: '',
-          created: '',
-          highlights: [],
-        },
-        ...MOCK_FULL_TEXT_SEARCH_RESPONSE.data.results,
-      ],
-      total: 4,
+  await updateMockBindingResponse({
+    page,
+    identifier: searchBinding,
+    response: {
+      ...MOCK_FULL_TEXT_SEARCH_RESPONSE,
+      data: {
+        ...MOCK_FULL_TEXT_SEARCH_RESPONSE.data,
+        results: [
+          {
+            type: 'folder',
+            name: 'Research Notes',
+            folder: '',
+            tags: [],
+            lastUpdated: '',
+            created: '',
+            highlights: [],
+          },
+          ...MOCK_FULL_TEXT_SEARCH_RESPONSE.data.results,
+        ],
+        total: 4,
+      },
     },
   });
   await dialog.getByRole('button', { name: 'Retry' }).click();
@@ -140,7 +168,9 @@ test('recovers from a failed search and opens an indexed folder', async ({
   );
   await expect
     .poll(
-      async () => (await getMockBindingCalls(page, searchBinding)).at(-1)?.[2]
+      async () =>
+        (await getMockBindingCalls(page, searchBinding)).at(-1)?.[0]
+          ?.includeFolders
     )
     .toBe(true);
   await dialog.getByRole('menuitem').first().click();
@@ -158,7 +188,11 @@ test('creates a note from the palette, writes content, and reopens it', async ({
     file: SERVICE_FILES.NOTE_SERVICE,
     method: 'AddNoteToFolder',
   } as const;
-  await mockBinding(context, addNote, { success: true, message: '' });
+  await mockBinding({
+    context,
+    identifier: addNote,
+    response: { success: true, message: '' },
+  });
   await mockNote(context, '');
   await page.goto('/notes/Economics%20Notes/Inflation.md');
   await expect(getEditor(page)).toBeVisible();
@@ -178,9 +212,13 @@ test('creates a note from the palette, writes content, and reopens it', async ({
   await nameInput.fill('Groceries');
 
   // The watcher may fire as soon as the mutation completes.
-  await updateMockBindingResponse(page, BINDINGS.ALL_PATHS, {
-    ...MOCK_ALL_PATHS_RESPONSE,
-    data: [...MOCK_ALL_PATHS_RESPONSE.data, 'Economics Notes/Groceries.md'],
+  await updateMockBindingResponse({
+    page,
+    identifier: BINDINGS.ALL_PATHS,
+    response: {
+      ...MOCK_ALL_PATHS_RESPONSE,
+      data: [...MOCK_ALL_PATHS_RESPONSE.data, 'Economics Notes/Groceries.md'],
+    },
   });
   await nameInput.press('Enter');
 

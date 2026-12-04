@@ -128,11 +128,11 @@ export function MediaContainer({
       )
     )
       return;
-    writeMediaDimensionsOnLoad(
+    writeMediaDimensionsOnLoad({
       element,
       dimensionsWrittenToNode,
-      writeDimensionsToNode
-    );
+      writeDimensionsToNode,
+    });
   }
 
   return (

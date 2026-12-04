@@ -40,9 +40,7 @@ function useSyncSessionMutation() {
   return useMutation({
     mutationFn: async (session: AuthSession | null) => {
       await getBackendResponseData(
-        session
-          ? SetAuthSession(session.uid, session.idToken, session.expiresAtMs)
-          : ClearAuthSession()
+        session ? SetAuthSession(session) : ClearAuthSession()
       );
     },
   });

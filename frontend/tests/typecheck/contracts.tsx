@@ -69,27 +69,27 @@ export function checkContracts(context: BrowserContext, page: Page) {
   );
 
   // @ts-expect-error Event payloads must match the generated backend contract.
-  void emitWailsEvent(page, 'window:fullscreen', 'yes');
+  void emitWailsEvent({ page, eventName: 'window:fullscreen', data: 'yes' });
 
-  void mockBinding(
+  void mockBinding({
     context,
     // @ts-expect-error Misspelled RPC methods are rejected.
-    { file: SERVICE_FILES.NOTE_SERVICE, method: 'GetNoteMarkdon' },
-    {}
-  );
+    identifier: { file: SERVICE_FILES.NOTE_SERVICE, method: 'GetNoteMarkdon' },
+    response: { success: true, message: '', data: 'Markdown' },
+  });
 
-  void mockBinding(
+  void mockBinding({
     context,
-    { file: SERVICE_FILES.NOTE_SERVICE, method: 'GetNoteMarkdown' },
+    identifier: { file: SERVICE_FILES.NOTE_SERVICE, method: 'GetNoteMarkdown' },
     // @ts-expect-error A markdown read must return a string payload.
-    { success: true, message: '', data: 42 }
-  );
+    response: { success: true, message: '', data: 42 },
+  });
 
   // Malformed responses are intentional only through this explicit escape hatch.
-  void mockInvalidBindingResponse(
+  void mockInvalidBindingResponse({
     context,
-    { file: SERVICE_FILES.NOTE_SERVICE, method: 'GetNoteMarkdown' },
-    { data: 42 }
-  );
+    identifier: { file: SERVICE_FILES.NOTE_SERVICE, method: 'GetNoteMarkdown' },
+    response: { data: 42 },
+  });
   void [totalTags, rawPath, block, input, dropdown];
 }

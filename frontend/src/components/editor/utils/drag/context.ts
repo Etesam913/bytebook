@@ -29,18 +29,22 @@ export type DragContext = {
 };
 
 /** Syncs the custom vertical caret to the pointer. */
-export function updateFileTreeDropCaret(
-  clientX: number,
-  clientY: number,
-  ctx: DragContext
-): void {
+export function updateFileTreeDropCaret({
+  clientX,
+  clientY,
+  ctx,
+}: {
+  clientX: number;
+  clientY: number;
+  ctx: DragContext;
+}): void {
   const container = ctx.noteContainerRef?.current;
   if (!container) return;
-  const layout = getFileTreeDropCaretLayoutInNoteContainer(
+  const layout = getFileTreeDropCaretLayoutInNoteContainer({
     clientX,
     clientY,
-    container
-  );
+    noteContainer: container,
+  });
   if (!layout) return;
   ctx.dragAndDropCaretMotionValues.x.set(layout.left);
   ctx.dragAndDropCaretMotionValues.y.set(layout.top);
@@ -54,11 +58,15 @@ export function updateFileTreeDropCaret(
  * `setSelectionFromPointerInNoteEditor` can't place a caret (e.g. dropping on
  * an image or code block).
  */
-export function placeSelectionAtBlockEdge(
-  event: DragEvent,
-  mouseY: number,
-  ctx: DragContext
-): void {
+export function placeSelectionAtBlockEdge({
+  event,
+  zoomAdjustedY,
+  ctx,
+}: {
+  event: DragEvent;
+  zoomAdjustedY: number;
+  ctx: DragContext;
+}): void {
   const { editor } = ctx;
   const noteContainer = ctx.noteContainerRef?.current;
   if (!noteContainer) return;
@@ -72,6 +80,6 @@ export function placeSelectionAtBlockEdge(
   const targetNode = $getNearestNodeFromDOMNode(targetBlockElem);
   if (!targetNode || !$isElementNode(targetNode)) return;
   const targetTop = targetBlockElem.getBoundingClientRect().top;
-  if (mouseY >= targetTop) targetNode.selectEnd();
+  if (zoomAdjustedY >= targetTop) targetNode.selectEnd();
   else targetNode.selectStart();
 }

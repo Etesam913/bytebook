@@ -83,7 +83,12 @@ func TestRewriteLinks(t *testing.T) {
 	identity := func(target string) string { return target }
 
 	t.Run("re-relativizes links when the note moves", func(t *testing.T) {
-		markdown, changed := RewriteLinks("See [b](../ideas/b.md).", "projects", "archive/2024", identity)
+		markdown, changed := RewriteLinks(LinkRewriteOptions{
+			Markdown:  "See [b](../ideas/b.md).",
+			OldFolder: "projects",
+			NewFolder: "archive/2024",
+			Remap:     identity,
+		})
 		assert.True(t, changed)
 		assert.Equal(t, "See [b](../../ideas/b.md).", markdown)
 	})
@@ -96,33 +101,58 @@ func TestRewriteLinks(t *testing.T) {
 			return target
 		}
 
-		markdown, changed := RewriteLinks("[b](../ideas/b.md) [d](../ideas/d.md)", "projects", "projects", remap)
+		markdown, changed := RewriteLinks(LinkRewriteOptions{
+			Markdown:  "[b](../ideas/b.md) [d](../ideas/d.md)",
+			OldFolder: "projects",
+			NewFolder: "projects",
+			Remap:     remap,
+		})
 		assert.True(t, changed)
 		assert.Equal(t, "[b](../ideas/c.md) [d](../ideas/d.md)", markdown)
 	})
 
 	t.Run("rewrites images and keeps their alt text", func(t *testing.T) {
-		markdown, changed := RewriteLinks("![a?width=10](img.png)", "projects", "projects/sub", identity)
+		markdown, changed := RewriteLinks(LinkRewriteOptions{
+			Markdown:  "![a?width=10](img.png)",
+			OldFolder: "projects",
+			NewFolder: "projects/sub",
+			Remap:     identity,
+		})
 		assert.True(t, changed)
 		assert.Equal(t, "![a?width=10](../img.png)", markdown)
 	})
 
 	t.Run("keeps fragments", func(t *testing.T) {
-		markdown, changed := RewriteLinks("[b](b.md#intro)", "projects", "", identity)
+		markdown, changed := RewriteLinks(LinkRewriteOptions{
+			Markdown:  "[b](b.md#intro)",
+			OldFolder: "projects",
+			NewFolder: "",
+			Remap:     identity,
+		})
 		assert.True(t, changed)
 		assert.Equal(t, "[b](projects/b.md#intro)", markdown)
 	})
 
 	t.Run("leaves external and root-relative links alone", func(t *testing.T) {
 		original := "[x](https://x.com) [y](https%3A%2F%2Fy.com) [old](/notes/ideas/b.md)"
-		markdown, changed := RewriteLinks(original, "projects", "archive", identity)
+		markdown, changed := RewriteLinks(LinkRewriteOptions{
+			Markdown:  original,
+			OldFolder: "projects",
+			NewFolder: "archive",
+			Remap:     identity,
+		})
 		assert.False(t, changed)
 		assert.Equal(t, original, markdown)
 	})
 
 	t.Run("reports no change when nothing moves", func(t *testing.T) {
 		original := "[b](../ideas/b.md) ![i](img%20one.png)"
-		markdown, changed := RewriteLinks(original, "projects", "projects", identity)
+		markdown, changed := RewriteLinks(LinkRewriteOptions{
+			Markdown:  original,
+			OldFolder: "projects",
+			NewFolder: "projects",
+			Remap:     identity,
+		})
 		assert.False(t, changed)
 		assert.Equal(t, original, markdown)
 	})

@@ -41,8 +41,8 @@ describe('installWailsDragHandlers', () => {
           onDragEnter: () => calls.push(`${name} enter`),
           onDragOver: (x, y) => calls.push(`${name} over ${x},${y}`),
           onDragLeave: () => calls.push(`${name} leave`),
-          onPlatformFileDrop: (files, x, y) =>
-            calls.push(`${name} drop ${files.join(',')} ${x},${y}`),
+          onPlatformFileDrop: ({ filenames, x, y }) =>
+            calls.push(`${name} drop ${filenames.join(',')} ${x},${y}`),
         });
       const globals = {
         handleDragEnter: () => calls.push('native enter'),

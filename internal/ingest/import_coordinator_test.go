@@ -354,7 +354,7 @@ func TestFolderIndexLifecycle(t *testing.T) {
 	batch = index.NewBatch()
 	require.NoError(t, search.AddFolderToBatch(batch, "Later"))
 	require.NoError(t, index.Batch(batch))
-	require.NoError(t, search.ReconcileDocuments(project, nil, nil, index))
+	require.NoError(t, search.ReconcileDocuments(search.ReconcileDocumentsOptions{ProjectPath: project, Index: index}))
 	doc, err = index.Document("Later/")
 	require.NoError(t, err)
 	assert.NotNil(t, doc)

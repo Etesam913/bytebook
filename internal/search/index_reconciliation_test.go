@@ -28,7 +28,12 @@ func TestReconcileDocuments(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(env.NotesDir, "replaced-by-file"), []byte("attachment"), 0o644))
 
 		// Act
-		err := ReconcileDocuments(env.TmpDir, []string{discovered}, []string{filepath.Join(env.NotesDir, "note.md")}, env.Index)
+		err := ReconcileDocuments(ReconcileDocumentsOptions{
+			ProjectPath: env.TmpDir,
+			Directories: []string{discovered},
+			FilePaths:   []string{filepath.Join(env.NotesDir, "note.md")},
+			Index:       env.Index,
+		})
 
 		// Assert
 		require.NoError(t, err)
@@ -71,7 +76,11 @@ func TestReconcileFiles(t *testing.T) {
 		require.NoError(t, os.Mkdir(filepath.Join(root, "replaced.md"), 0755))
 
 		// Act
-		err := reconcileDocuments(project, nil, []string{filepath.Join(root, "discovered.md")}, index, 3)
+		err := reconcileDocuments(ReconcileDocumentsOptions{
+			ProjectPath: project,
+			FilePaths:   []string{filepath.Join(root, "discovered.md")},
+			Index:       index,
+		}, 3)
 
 		// Assert
 		require.NoError(t, err)
@@ -96,7 +105,7 @@ func TestReconcileFiles(t *testing.T) {
 		require.NoError(t, os.Symlink("loop.md", filepath.Join(root, "loop.md")))
 
 		// Act
-		err := ReconcileDocuments(project, nil, nil, index)
+		err := ReconcileDocuments(ReconcileDocumentsOptions{ProjectPath: project, Index: index})
 
 		// Assert
 		require.ErrorContains(t, err, "stat indexed path")

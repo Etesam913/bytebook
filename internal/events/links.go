@@ -30,9 +30,12 @@ func rewriteNoteLinks(projectPath string, sources map[string]string, remap func(
 			}
 
 			newFolder, _ := util.SplitFolderAndFile(notePath)
-			markdown, changed := notes.RewriteLinks(
-				string(content), filepath.ToSlash(oldFolder), filepath.ToSlash(newFolder), remap,
-			)
+			markdown, changed := notes.RewriteLinks(notes.LinkRewriteOptions{
+				Markdown:  string(content),
+				OldFolder: filepath.ToSlash(oldFolder),
+				NewFolder: filepath.ToSlash(newFolder),
+				Remap:     remap,
+			})
 
 			if !changed {
 				return nil

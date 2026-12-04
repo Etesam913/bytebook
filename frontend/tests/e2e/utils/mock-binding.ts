@@ -48,6 +48,15 @@ type BindingIdentifier<
   File extends ServiceFile,
   Method extends ServiceMethod<File>,
 > = { file: File; method: Method };
+type BindingMock<
+  File extends ServiceFile,
+  Method extends ServiceMethod<File>,
+> = {
+  identifier: BindingIdentifier<File, Method>;
+  response: NoInfer<
+    MockResponse<Awaited<ReturnType<BindingFunction<File, Method>>>>
+  >;
+};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const bindingsRoot = path.resolve(__dirname, '../../../bindings');
@@ -61,25 +70,27 @@ const patchedContexts = new WeakSet<BrowserContext>();
 export async function mockBinding<
   File extends ServiceFile,
   Method extends ServiceMethod<File>,
->(
-  context: BrowserContext,
-  identifier: BindingIdentifier<File, Method>,
-  response: NoInfer<
-    MockResponse<Awaited<ReturnType<BindingFunction<File, Method>>>>
-  >
-) {
-  return mockInvalidBindingResponse(context, identifier, response);
+>({
+  context,
+  identifier,
+  response,
+}: BindingMock<File, Method> & { context: BrowserContext }) {
+  return mockInvalidBindingResponse({ context, identifier, response });
 }
 
 // Explicit escape hatch for tests of malformed backend responses.
 export async function mockInvalidBindingResponse<
   File extends ServiceFile,
   Method extends ServiceMethod<File>,
->(
-  context: BrowserContext,
-  identifier: BindingIdentifier<File, Method>,
-  response: unknown
-) {
+>({
+  context,
+  identifier,
+  response,
+}: {
+  context: BrowserContext;
+  identifier: BindingIdentifier<File, Method>;
+  response: unknown;
+}) {
   await ensureFetchIsPatched(context);
   const methodId = getMethodId(identifier);
 
@@ -99,13 +110,7 @@ export async function mockInvalidBindingResponse<
 export async function updateMockBindingResponse<
   File extends ServiceFile,
   Method extends ServiceMethod<File>,
->(
-  page: Page,
-  identifier: BindingIdentifier<File, Method>,
-  response: NoInfer<
-    MockResponse<Awaited<ReturnType<BindingFunction<File, Method>>>>
-  >
-) {
+>({ page, identifier, response }: BindingMock<File, Method> & { page: Page }) {
   await ensureFetchIsPatched(page.context());
   const methodId = getMethodId(identifier);
 
@@ -121,14 +126,8 @@ export async function updateMockBindingResponse<
 export async function setMockResponse<
   File extends ServiceFile,
   Method extends ServiceMethod<File>,
->(
-  page: Page,
-  identifier: BindingIdentifier<File, Method>,
-  response: NoInfer<
-    MockResponse<Awaited<ReturnType<BindingFunction<File, Method>>>>
-  >
-) {
-  await updateMockBindingResponse(page, identifier, response);
+>({ page, identifier, response }: BindingMock<File, Method> & { page: Page }) {
+  await updateMockBindingResponse({ page, identifier, response });
   const methodId = getMethodId(identifier);
   await page.addInitScript(
     ({ methodId, response }) => {

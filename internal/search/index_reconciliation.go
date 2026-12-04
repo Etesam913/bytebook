@@ -11,26 +11,34 @@ import (
 	"github.com/blevesearch/bleve/v2"
 )
 
+type ReconcileDocumentsOptions struct {
+	ProjectPath string
+	Directories []string
+	FilePaths   []string
+	Index       bleve.Index
+}
+
 // ReconcileDocuments removes missing notes, attachments, and folders after a successful full scan.
 // Rechecking disk preserves entries created after discovery. Callers must not use this for partial or failed scans.
 // Returns an error without deleting entries whose filesystem state cannot be determined.
-func ReconcileDocuments(projectPath string, directories, filePaths []string, index bleve.Index) error {
-	return reconcileDocuments(projectPath, directories, filePaths, index, DEFAULT_BATCH_SIZE)
+func ReconcileDocuments(options ReconcileDocumentsOptions) error {
+	return reconcileDocuments(options, DEFAULT_BATCH_SIZE)
 }
 
-func reconcileDocuments(projectPath string, directories, filePaths []string, index bleve.Index, batchSize int) error {
-	seen := make(map[string]bool, len(directories)+len(filePaths))
+func reconcileDocuments(options ReconcileDocumentsOptions, batchSize int) error {
+	seen := make(map[string]bool, len(options.Directories)+len(options.FilePaths))
+	notesRoot := filepath.Join(options.ProjectPath, "notes")
 
-	for _, directory := range directories {
-		relative, err := filepath.Rel(filepath.Join(projectPath, "notes"), directory)
+	for _, directory := range options.Directories {
+		relative, err := filepath.Rel(notesRoot, directory)
 		if err != nil {
 			return fmt.Errorf("relative discovered folder path: %w", err)
 		}
 		seen[filepath.ToSlash(relative)+"/"] = true
 	}
 
-	for _, filePath := range filePaths {
-		relative, err := filepath.Rel(filepath.Join(projectPath, "notes"), filePath)
+	for _, filePath := range options.FilePaths {
+		relative, err := filepath.Rel(notesRoot, filePath)
 		if err != nil {
 			return fmt.Errorf("relative discovered file path: %w", err)
 		}
@@ -44,7 +52,7 @@ func reconcileDocuments(projectPath string, directories, filePaths []string, ind
 	request.SortBy([]string{"_id"})
 
 	for {
-		result, err := index.Search(request)
+		result, err := options.Index.Search(request)
 		if err != nil {
 			return fmt.Errorf("find stale documents: %w", err)
 		}
@@ -53,14 +61,14 @@ func reconcileDocuments(projectPath string, directories, filePaths []string, ind
 			return nil
 		}
 
-		batch := index.NewBatch()
+		batch := options.Index.NewBatch()
 
 		for _, hit := range result.Hits {
 			if seen[hit.ID] {
 				continue
 			}
 
-			stale, err := isStaleDocument(projectPath, hit.ID)
+			stale, err := isStaleDocument(options.ProjectPath, hit.ID)
 			if err != nil {
 				return err
 			}
@@ -70,7 +78,7 @@ func reconcileDocuments(projectPath string, directories, filePaths []string, ind
 			}
 		}
 
-		if err := flushBatch(index, batch); err != nil {
+		if err := flushBatch(options.Index, batch); err != nil {
 			return err
 		}
 

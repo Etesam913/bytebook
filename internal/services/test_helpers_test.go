@@ -35,7 +35,12 @@ func indexTestNotes(t *testing.T, projectPath string, index bleve.Index, relativ
 		discoveredPaths = append(discoveredPaths, filepath.Join(projectPath, "notes", relativePath))
 	}
 
-	require.NoError(t, search.IndexDiscoveredFiles(projectPath, discoveredPaths, index, 1))
+	require.NoError(t, search.IndexDiscoveredFiles(search.DiscoveredFilesOptions{
+		ProjectPath: projectPath,
+		FilePaths:   discoveredPaths,
+		Index:       index,
+		WorkerCount: 1,
+	}))
 }
 
 func writeServiceTestSidecar(t *testing.T, notePath string) {

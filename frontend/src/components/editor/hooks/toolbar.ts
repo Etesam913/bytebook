@@ -139,11 +139,11 @@ export function useToolbarEvents({
       editor.registerCommand(
         CONTROLLED_TEXT_INSERTION_COMMAND,
         (e) => {
-          return overrideControlledTextInsertion(
-            e,
+          return overrideControlledTextInsertion({
+            event: e,
             editor,
-            draggedGhostElement
-          );
+            draggedGhostElement,
+          });
         },
         COMMAND_PRIORITY_HIGH
       ),

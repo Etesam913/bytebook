@@ -118,7 +118,11 @@ func handleFolderRenameEvent(params EventParams, data []util.FolderRenameEventDa
 			continue
 		}
 
-		if err := config.RenamePinnedPath(params.ProjectPath, oldFolderPath, newFolderPath); err != nil {
+		if err := config.RenamePinnedPath(config.PinnedPathRename{
+			ProjectPath: params.ProjectPath,
+			OldPath:     oldFolderPath,
+			NewPath:     newFolderPath,
+		}); err != nil {
 			log.Printf("Error updating pinned notes for folder rename %s -> %s: %v", oldFolderPath, newFolderPath, err)
 		}
 
@@ -135,7 +139,12 @@ func renameFolderInIndex(params EventParams, oldFolderPath, newFolderPath string
 			return
 		}
 
-		if err := search.IndexFolderTreeToBatch(params.ProjectPath, newFolderPath, idx, batch, params.effectiveBatchSize()); err != nil {
+		if err := search.IndexFolderTreeToBatch(batch, search.FolderIndexOptions{
+			ProjectPath: params.ProjectPath,
+			Folder:      newFolderPath,
+			Index:       idx,
+			BatchSize:   params.effectiveBatchSize(),
+		}); err != nil {
 			batch.Reset()
 			log.Printf("Error re-indexing folder %s: %v", newFolderPath, err)
 		}

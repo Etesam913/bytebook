@@ -101,17 +101,21 @@ export class Rect {
     return new Rect({ left, top, right, bottom });
   }
 
-  static fromLWTH(
-    left: number,
-    width: number,
-    top: number,
-    height: number
-  ): Rect {
+  static fromLWTH({
+    left,
+    top,
+    width,
+    height,
+  }: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  }): Rect {
     return new Rect({ left, top, right: left + width, bottom: top + height });
   }
 
   static fromDOM(dom: HTMLElement): Rect {
-    const { top, width, left, height } = dom.getBoundingClientRect();
-    return Rect.fromLWTH(left, width, top, height);
+    return Rect.fromLWTH(dom.getBoundingClientRect());
   }
 }

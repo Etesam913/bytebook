@@ -16,7 +16,12 @@ func TestBuildDocument(t *testing.T) {
 		writeFilesRelative(t, notesPath, map[string]string{"note.md": "disk content"})
 		markdown := "watcher content"
 
-		document, err := buildDocument(projectPath, "", "note.md", &markdown)
+		document, err := buildDocument(IndexFileOptions{
+			ProjectPath: projectPath,
+			Folder:      "",
+			FileName:    "note.md",
+			Markdown:    &markdown,
+		})
 
 		require.NoError(t, err)
 		assert.Equal(t, createNoteBleveDocument(markdown, "", "note.md"), document)
@@ -25,7 +30,12 @@ func TestBuildDocument(t *testing.T) {
 	t.Run("explicit empty Markdown does not require a file", func(t *testing.T) {
 		markdown := ""
 
-		document, err := buildDocument(t.TempDir(), "", "note.md", &markdown)
+		document, err := buildDocument(IndexFileOptions{
+			ProjectPath: t.TempDir(),
+			Folder:      "",
+			FileName:    "note.md",
+			Markdown:    &markdown,
+		})
 
 		require.NoError(t, err)
 		assert.Equal(t, createNoteBleveDocument("", "", "note.md"), document)
@@ -35,14 +45,14 @@ func TestBuildDocument(t *testing.T) {
 		env := setupTestEnv(t)
 		batch := env.Index.NewBatch()
 
-		err := IndexFile(batch, env.TmpDir, "", "missing.png", nil)
+		err := IndexFile(batch, IndexFileOptions{ProjectPath: env.TmpDir, Folder: "", FileName: "missing.png"})
 
 		assert.ErrorIs(t, err, os.ErrNotExist)
 		assert.Zero(t, batch.Size())
 
 		env.createFile(env.NotesDir, "missing.png", "attachment")
 
-		require.NoError(t, IndexFile(batch, env.TmpDir, "", "missing.png", nil))
+		require.NoError(t, IndexFile(batch, IndexFileOptions{ProjectPath: env.TmpDir, Folder: "", FileName: "missing.png"}))
 		require.NoError(t, env.Index.Batch(batch))
 		env.verifyDocumentExists("missing.png")
 	})

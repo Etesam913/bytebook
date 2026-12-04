@@ -19,7 +19,7 @@ func TestNoteServiceSidecar(t *testing.T) {
 		writeTestNote(t, projectPath, "folder/note.md", "# Note")
 		require.NoError(t, sidecar.WriteTags(projectPath, "folder", "note.md", []string{"keep"}))
 		service := NoteService{ProjectPath: projectPath}
-		res := service.SetNoteMarkdown("folder", "note", "# Updated")
+		res := service.SetNoteMarkdown(SetNoteMarkdownRequest{FolderName: "folder", NoteTitle: "note", Markdown: "# Updated"})
 		require.True(t, res.Success, res.Message)
 		got := service.GetNoteMarkdown("folder/note.md")
 		require.True(t, got.Success, got.Message)

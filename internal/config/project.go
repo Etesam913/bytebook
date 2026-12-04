@@ -189,19 +189,37 @@ func GetProjectSettings(projectPath string) (ProjectSettingsJson, error) {
 	return SaveProjectSettings(projectPath, defaultSettings)
 }
 
+type numericSettingBounds[T ~int | ~float64] struct {
+	minimum  T
+	maximum  T
+	fallback T
+}
+
 // Non-positive values represent missing settings and use the default in Go and TypeScript.
-func clampOrDefault[T ~int | ~float64](value, minimum, maximum, fallback T) T {
+func clampOrDefault[T ~int | ~float64](value T, bounds numericSettingBounds[T]) T {
 	if value <= 0 || math.IsNaN(float64(value)) || math.IsInf(float64(value), 0) {
-		return fallback
+		return bounds.fallback
 	}
-	return min(maximum, max(minimum, value))
+	return min(bounds.maximum, max(bounds.minimum, value))
 }
 
 // NormalizeProjectSettings applies numeric bounds, language defaults, valid pins, and the system accent color.
 func NormalizeProjectSettings(projectPath string, projectSettings ProjectSettingsJson) ProjectSettingsJson {
-	projectSettings.Appearance.EditorFontSize = clampOrDefault(projectSettings.Appearance.EditorFontSize, MinEditorFontSize, MaxEditorFontSize, DefaultEditorFontSize)
-	projectSettings.Appearance.EditorLineHeight = clampOrDefault(projectSettings.Appearance.EditorLineHeight, MinEditorLineHeight, MaxEditorLineHeight, DefaultEditorLineHeight)
-	projectSettings.Code.CodeBlockFontSize = clampOrDefault(projectSettings.Code.CodeBlockFontSize, MinCodeBlockFontSize, MaxCodeBlockFontSize, DefaultCodeBlockFontSize)
+	projectSettings.Appearance.EditorFontSize = clampOrDefault(projectSettings.Appearance.EditorFontSize, numericSettingBounds[int]{
+		minimum:  MinEditorFontSize,
+		maximum:  MaxEditorFontSize,
+		fallback: DefaultEditorFontSize,
+	})
+	projectSettings.Appearance.EditorLineHeight = clampOrDefault(projectSettings.Appearance.EditorLineHeight, numericSettingBounds[float64]{
+		minimum:  MinEditorLineHeight,
+		maximum:  MaxEditorLineHeight,
+		fallback: DefaultEditorLineHeight,
+	})
+	projectSettings.Code.CodeBlockFontSize = clampOrDefault(projectSettings.Code.CodeBlockFontSize, numericSettingBounds[int]{
+		minimum:  MinCodeBlockFontSize,
+		maximum:  MaxCodeBlockFontSize,
+		fallback: DefaultCodeBlockFontSize,
+	})
 
 	if !slices.Contains(ValidCodeBlockLanguages, projectSettings.Code.CodeBlockDefaultLanguage) {
 		projectSettings.Code.CodeBlockDefaultLanguage = DefaultCodeBlockLanguage
@@ -262,16 +280,23 @@ func updatePinnedNotesOnDisk(projectPath string, transform func([]string) []stri
 	return util.WriteJsonToPath(settingsPath, cfg)
 }
 
+type PinnedPathRename struct {
+	ProjectPath string
+	OldPath     string
+	NewPath     string
+}
+
 // RenamePinnedPath rewrites pinned entries where path == oldPath OR
 // path starts with oldPath + "/" to use newPath instead.
-func RenamePinnedPath(projectPath, oldPath, newPath string) error {
+func RenamePinnedPath(rename PinnedPathRename) error {
+	oldPath, newPath := rename.OldPath, rename.NewPath
 	if oldPath == "" || newPath == "" || oldPath == newPath {
 		return nil
 	}
 
 	prefix := oldPath + "/"
 
-	return updatePinnedNotesOnDisk(projectPath, func(pinned []string) []string {
+	return updatePinnedNotesOnDisk(rename.ProjectPath, func(pinned []string) []string {
 		next := make([]string, len(pinned))
 		for i, p := range pinned {
 			switch {

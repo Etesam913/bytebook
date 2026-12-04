@@ -26,16 +26,27 @@ test('authors a table and reopens its saved content', async ({
   page,
   context,
 }) => {
-  await mockBinding(context, BINDINGS.ALL_PATHS, MOCK_ALL_PATHS_RESPONSE);
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.SETTINGS_SERVICE, method: 'GetProjectSettings' },
-    MOCK_PROJECT_SETTINGS_RESPONSE
-  );
+    identifier: BINDINGS.ALL_PATHS,
+    response: MOCK_ALL_PATHS_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: {
+      file: SERVICE_FILES.SETTINGS_SERVICE,
+      method: 'GetProjectSettings',
+    },
+    response: MOCK_PROJECT_SETTINGS_RESPONSE,
+  });
 
   // Start with an empty document for the table authoring workflow.
   await mockNote(context, '');
-  await mockBinding(context, SAVE_NOTE_BINDING, { success: true, message: '' });
+  await mockBinding({
+    context,
+    identifier: SAVE_NOTE_BINDING,
+    response: { success: true, message: '' },
+  });
 
   const dialog = await openTableDialog(page);
   await dialog.getByRole('button', { name: 'Create Table' }).click();

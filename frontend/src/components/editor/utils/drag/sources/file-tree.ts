@@ -13,7 +13,11 @@ import {
 /** File-tree drag: user dragged a file/folder node from the sidebar. */
 export const fileTreeInternal = {
   dragOver(event: DragEvent, ctx: DragContext): boolean {
-    updateFileTreeDropCaret(event.clientX, event.clientY, ctx);
+    updateFileTreeDropCaret({
+      clientX: event.clientX,
+      clientY: event.clientY,
+      ctx,
+    });
     return true;
   },
 
@@ -24,21 +28,21 @@ export const fileTreeInternal = {
     if (!target || !isHTMLElement(target)) return false;
 
     editor.update(() => {
-      const placedAtPointer = setSelectionFromPointerInNoteEditor(
+      const placedAtPointer = setSelectionFromPointerInNoteEditor({
         editor,
         clientX,
-        clientY
-      );
+        clientY,
+      });
       if (!placedAtPointer) {
         // Dropping on an image or code block: fall back to the nearest block
         // edge instead of inserting at the top of the note.
-        placeSelectionAtBlockEdge(
+        placeSelectionAtBlockEdge({
           event,
-          pageY / calculateZoomLevel(target),
-          ctx
-        );
+          zoomAdjustedY: pageY / calculateZoomLevel(target),
+          ctx,
+        });
       }
-      overrideControlledTextInsertion(event, editor, draggedGhostElement);
+      overrideControlledTextInsertion({ event, editor, draggedGhostElement });
     });
     return true;
   },

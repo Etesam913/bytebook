@@ -81,7 +81,7 @@ func TestAddSavedSearch(t *testing.T) {
 	t.Run("should create a missing saved searches file", func(t *testing.T) {
 		projectDir, _, _ := setupTempSearchDir(t)
 
-		err := AddSavedSearch(projectDir, "new search", "new query")
+		err := AddSavedSearch(projectDir, SavedSearch{Name: "new search", Query: "new query"})
 
 		require.NoError(t, err)
 		searches, err := GetAllSavedSearches(projectDir)
@@ -94,7 +94,7 @@ func TestAddSavedSearch(t *testing.T) {
 		original := []byte(`{"searches":[{"name":"existing search","query":"existing query"}]`)
 		require.NoError(t, os.WriteFile(savedSearchesPath, original, 0644))
 
-		err := AddSavedSearch(projectDir, "new search", "new query")
+		err := AddSavedSearch(projectDir, SavedSearch{Name: "new search", Query: "new query"})
 
 		assert.Error(t, err)
 		contents, readErr := os.ReadFile(savedSearchesPath)
@@ -106,7 +106,7 @@ func TestAddSavedSearch(t *testing.T) {
 		projectDir, _, savedSearchesPath := setupTempSearchDir(t)
 		require.NoError(t, os.WriteFile(savedSearchesPath, nil, 0644))
 
-		err := AddSavedSearch(projectDir, "new search", "new query")
+		err := AddSavedSearch(projectDir, SavedSearch{Name: "new search", Query: "new query"})
 
 		assert.Error(t, err)
 		contents, readErr := os.ReadFile(savedSearchesPath)
@@ -121,7 +121,7 @@ func TestAddSavedSearch(t *testing.T) {
 		err := os.WriteFile(savedSearchesPath, []byte("{}"), 0644)
 		require.NoError(t, err)
 
-		err = AddSavedSearch(projectDir, "test search", "test query")
+		err = AddSavedSearch(projectDir, SavedSearch{Name: "test search", Query: "test query"})
 		assert.NoError(t, err)
 
 		searches, err := GetAllSavedSearches(projectDir)
@@ -139,11 +139,11 @@ func TestAddSavedSearch(t *testing.T) {
 		require.NoError(t, err)
 
 		// Add first search
-		err = AddSavedSearch(projectDir, "first search", "first query")
+		err = AddSavedSearch(projectDir, SavedSearch{Name: "first search", Query: "first query"})
 		require.NoError(t, err)
 
 		// Add second search
-		err = AddSavedSearch(projectDir, "second search", "second query")
+		err = AddSavedSearch(projectDir, SavedSearch{Name: "second search", Query: "second query"})
 		assert.NoError(t, err)
 
 		searches, err := GetAllSavedSearches(projectDir)
@@ -161,11 +161,11 @@ func TestAddSavedSearch(t *testing.T) {
 		require.NoError(t, err)
 
 		// Add first search
-		err = AddSavedSearch(projectDir, "duplicate search", "first query")
+		err = AddSavedSearch(projectDir, SavedSearch{Name: "duplicate search", Query: "first query"})
 		require.NoError(t, err)
 
 		// Try to add search with same name
-		err = AddSavedSearch(projectDir, "duplicate search", "second query")
+		err = AddSavedSearch(projectDir, SavedSearch{Name: "duplicate search", Query: "second query"})
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "already exists")
 
@@ -199,9 +199,9 @@ func TestRemoveSavedSearch(t *testing.T) {
 		require.NoError(t, err)
 
 		// Add test searches
-		err = AddSavedSearch(projectDir, "search to remove", "query")
+		err = AddSavedSearch(projectDir, SavedSearch{Name: "search to remove", Query: "query"})
 		require.NoError(t, err)
-		err = AddSavedSearch(projectDir, "search to keep", "query")
+		err = AddSavedSearch(projectDir, SavedSearch{Name: "search to keep", Query: "query"})
 		require.NoError(t, err)
 
 		// Remove one search

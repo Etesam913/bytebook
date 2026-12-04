@@ -156,15 +156,21 @@ func listen[T any](app *application.App, name string, handle func(T)) {
 	})
 }
 
+type SessionCredentials struct {
+	UID     string
+	IDToken string
+	Expiry  time.Time
+}
+
 // SetSession starts syncing for uid, or just replaces the token when uid is
 // already syncing. Returns an error when the session could not be started.
-func (e *Engine) SetSession(uid, idToken string, expiry time.Time) error {
+func (e *Engine) SetSession(credentials SessionCredentials) error {
 	e.lifecycle.Lock()
 	defer e.lifecycle.Unlock()
 
-	if current := e.currentSession(); current != nil && current.uid == uid {
-		current.tokens.set(idToken, expiry)
-		log.Printf("[sync] sign-in token refreshed, valid until %s", expiry.Local().Format(time.TimeOnly))
+	if current := e.currentSession(); current != nil && current.uid == credentials.UID {
+		current.tokens.set(credentials.IDToken, credentials.Expiry)
+		log.Printf("[sync] sign-in token refreshed, valid until %s", credentials.Expiry.Local().Format(time.TimeOnly))
 
 		if current.refused.Swap(false) {
 			// Access may have been granted since; a full pass finds out.
@@ -178,7 +184,7 @@ func (e *Engine) SetSession(uid, idToken string, expiry time.Time) error {
 	}
 
 	e.stop()
-	started, err := e.startSession(uid, idToken, expiry)
+	started, err := e.startSession(credentials)
 	if err != nil {
 		e.setStatus(Status{State: StateError, Message: "Could not start sync"})
 		return err
@@ -333,8 +339,8 @@ type session struct {
 	actionCounts [ActionConflictCopy + 1]atomic.Int64
 }
 
-func (e *Engine) startSession(uid, idToken string, expiry time.Time) (*session, error) {
-	state, err := OpenState(e.projectPath, uid)
+func (e *Engine) startSession(credentials SessionCredentials) (*session, error) {
+	state, err := OpenState(e.projectPath, credentials.UID)
 	if err != nil {
 		return nil, err
 	}
@@ -342,7 +348,7 @@ func (e *Engine) startSession(uid, idToken string, expiry time.Time) (*session, 
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &session{
 		engine:     e,
-		uid:        uid,
+		uid:        credentials.UID,
 		state:      state,
 		ctx:        ctx,
 		cancel:     cancel,
@@ -354,9 +360,9 @@ func (e *Engine) startSession(uid, idToken string, expiry time.Time) (*session, 
 	}
 
 	s.tokens = &tokenHolder{onExpired: s.tokenExpired}
-	s.tokens.set(idToken, expiry)
+	s.tokens.set(credentials.IDToken, credentials.Expiry)
 
-	s.remote, err = e.connect(ctx, uid, s.tokens)
+	s.remote, err = e.connect(ctx, credentials.UID, s.tokens)
 	if err != nil {
 		cancel()
 		if s.remote != nil {
@@ -371,7 +377,7 @@ func (e *Engine) startSession(uid, idToken string, expiry time.Time) (*session, 
 		s.queue.run()
 	}()
 
-	log.Printf("[sync] session started for user %s", uid)
+	log.Printf("[sync] session started for user %s", credentials.UID)
 	return s, nil
 }
 

@@ -31,13 +31,22 @@ export async function setupWailsEvents(context: BrowserContext): Promise<void> {
   });
 }
 
+type EventWithoutData = {
+  [E in WailsEvents.WailsEventName]: undefined extends WailsEvents.WailsEventData<E>
+    ? E
+    : never;
+}[WailsEvents.WailsEventName];
+
 // Dispatch through the same Wails runtime used by the application listeners.
-export async function emitWailsEvent<E extends WailsEvents.WailsEventName>(
-  page: Page,
-  eventName: E,
-  data: NoInfer<WailsEvents.WailsEventData<E>>,
-  sender = 'test'
-): Promise<void> {
+export async function emitWailsEvent<E extends WailsEvents.WailsEventName>({
+  page,
+  eventName,
+  data,
+  sender = 'test',
+}: { page: Page; eventName: E; sender?: string } & (
+  | { data: NoInfer<WailsEvents.WailsEventData<E>> }
+  | { eventName: EventWithoutData; data?: undefined }
+)): Promise<void> {
   await page.evaluate(
     ({ eventName, data, sender }) => {
       const globalWindow = window as typeof window & {

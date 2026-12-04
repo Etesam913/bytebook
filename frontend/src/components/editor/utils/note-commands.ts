@@ -25,11 +25,15 @@ import { caretPositionFromPointInEditor } from './drag';
  * Call only inside `editor.update()`. Returns false if the point is outside
  * the note contenteditable or mapping fails.
  */
-export function setSelectionFromPointerInNoteEditor(
-  editor: LexicalEditor,
-  clientX: number,
-  clientY: number
-): boolean {
+export function setSelectionFromPointerInNoteEditor({
+  editor,
+  clientX,
+  clientY,
+}: {
+  editor: LexicalEditor;
+  clientX: number;
+  clientY: number;
+}): boolean {
   const caret = caretPositionFromPointInEditor(clientX, clientY);
   if (!caret) return false;
 
@@ -189,11 +193,15 @@ export function overrideEscapeKeyCommand() {
 /**
  * Inserts link and file nodes into the editor
  */
-function insertNodesIntoEditor(
-  editor: LexicalEditor,
-  linkPayloads: { url: string; title: string }[],
-  filePayloads: FilePayload[]
-) {
+function insertNodesIntoEditor({
+  editor,
+  linkPayloads,
+  filePayloads,
+}: {
+  editor: LexicalEditor;
+  linkPayloads: { url: string; title: string }[];
+  filePayloads: FilePayload[];
+}) {
   const selection = $getSelection();
   if (!$isRangeSelection(selection)) return;
 
@@ -212,15 +220,19 @@ function insertNodesIntoEditor(
 /**
  * This function handles when you drag files or links from one note to another
  */
-export function overrideControlledTextInsertion(
-  e: string | InputEvent | DragEvent,
-  editor: LexicalEditor,
-  draggedGhostElement: HTMLElement | null
-) {
+export function overrideControlledTextInsertion({
+  event,
+  editor,
+  draggedGhostElement,
+}: {
+  event: string | InputEvent | DragEvent;
+  editor: LexicalEditor;
+  draggedGhostElement: HTMLElement | null;
+}) {
   const dataTransfer =
-    typeof e === 'string'
+    typeof event === 'string'
       ? null
-      : ((e as InputEvent & { dataTransfer?: DataTransfer }).dataTransfer ??
+      : ((event as InputEvent & { dataTransfer?: DataTransfer }).dataTransfer ??
         null);
   if (!dataTransfer || !draggedGhostElement) return false;
 
@@ -249,6 +261,6 @@ export function overrideControlledTextInsertion(
     }
   }
 
-  insertNodesIntoEditor(editor, linkPayloads, filePayloads);
+  insertNodesIntoEditor({ editor, linkPayloads, filePayloads });
   return true;
 }

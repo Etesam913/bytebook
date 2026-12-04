@@ -26,7 +26,11 @@ func TestSetTagsOnNotes(t *testing.T) {
 			require.NoError(t, err)
 		}
 
-		response := service.SetTagsOnNotes(paths, []string{"added", "keep", "remove"}, []string{"remove"})
+		response := service.SetTagsOnNotes(SetTagsRequest{
+			NotePaths:    paths,
+			TagsToAdd:    []string{"added", "keep", "remove"},
+			TagsToRemove: []string{"remove"},
+		})
 
 		require.True(t, response.Success, response.Message)
 		// Read from disk independently of GetTagsForNotes to check persistence.
@@ -43,7 +47,11 @@ func TestSetTagsOnNotes(t *testing.T) {
 	t.Run("Reports failure for a missing note", func(t *testing.T) {
 		service := TagsService{ProjectPath: t.TempDir()}
 
-		response := service.SetTagsOnNotes([]string{"missing.md"}, []string{"added"}, nil)
+		response := service.SetTagsOnNotes(SetTagsRequest{
+			NotePaths:    []string{"missing.md"},
+			TagsToAdd:    []string{"added"},
+			TagsToRemove: nil,
+		})
 
 		assert.False(t, response.Success)
 		assert.NotEmpty(t, response.Message)
@@ -52,7 +60,7 @@ func TestSetTagsOnNotes(t *testing.T) {
 	t.Run("Accepts an empty selection", func(t *testing.T) {
 		service := TagsService{ProjectPath: t.TempDir()}
 
-		response := service.SetTagsOnNotes(nil, []string{"added"}, nil)
+		response := service.SetTagsOnNotes(SetTagsRequest{NotePaths: nil, TagsToAdd: []string{"added"}, TagsToRemove: nil})
 
 		assert.True(t, response.Success)
 	})

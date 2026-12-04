@@ -12,7 +12,15 @@ type LogLevel = keyof typeof LOG_STYLES;
  * Logs a message with styled output.
  * Objects are logged separately to allow browser's native expansion.
  */
-function logWithStyle(level: LogLevel, message: string, args: unknown[]): void {
+function logWithStyle({
+  level,
+  message,
+  args,
+}: {
+  level: LogLevel;
+  message: string;
+  args: unknown[];
+}): void {
   if (!import.meta.env.DEV) return;
   const style = LOG_STYLES[level];
   console.log(`%c ${level} %c ${message}`, style, 'color: inherit;', ...args);
@@ -28,7 +36,7 @@ class CustomLogger {
    * Use this for logging Wails events and application events.
    */
   event(message: string, ...args: unknown[]): void {
-    logWithStyle('EVENT', message, args);
+    logWithStyle({ level: 'EVENT', message, args });
   }
 }
 

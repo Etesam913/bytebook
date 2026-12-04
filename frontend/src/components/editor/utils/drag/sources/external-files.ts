@@ -8,16 +8,28 @@ import { updateFileTreeDropCaret, type DragContext } from '../context';
  * Windows/Chromium path where real DOM events still fire.
  */
 export const externalFiles = {
-  wailsDragOver(x: number, y: number, ctx: DragContext): void {
+  wailsDragOver({
+    x,
+    y,
+    ctx,
+  }: {
+    x: number;
+    y: number;
+    ctx: DragContext;
+  }): void {
     const container = ctx.noteContainerRef?.current;
     if (!container) return;
     const hoverTarget = document.elementFromPoint(x, y);
     if (!hoverTarget || !container.contains(hoverTarget)) return;
-    updateFileTreeDropCaret(x, y, ctx);
+    updateFileTreeDropCaret({ clientX: x, clientY: y, ctx });
   },
 
   domDragOver(event: DragEvent, ctx: DragContext): boolean {
-    updateFileTreeDropCaret(event.clientX, event.clientY, ctx);
+    updateFileTreeDropCaret({
+      clientX: event.clientX,
+      clientY: event.clientY,
+      ctx,
+    });
     return true;
   },
 
@@ -28,11 +40,11 @@ export const externalFiles = {
    */
   drop(event: DragEvent, ctx: DragContext): boolean {
     ctx.editor.update(() => {
-      setSelectionFromPointerInNoteEditor(
-        ctx.editor,
-        event.clientX,
-        event.clientY
-      );
+      setSelectionFromPointerInNoteEditor({
+        editor: ctx.editor,
+        clientX: event.clientX,
+        clientY: event.clientY,
+      });
     });
     return false;
   },

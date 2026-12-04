@@ -35,12 +35,12 @@ async function openAttachmentPicker(page: Page) {
 
 async function publishImportedNotes(page: Page, names: string[]) {
   const paths = names.map((name) => `Economics Notes/${name}`);
-  await simulateWatcherChange(
+  await simulateWatcherChange({
     page,
-    [...MOCK_ALL_PATHS_RESPONSE.data, ...paths],
-    EVENTS.FILE_CREATE,
-    paths.map((filePath) => ({ filePath }))
-  );
+    paths: [...MOCK_ALL_PATHS_RESPONSE.data, ...paths],
+    event: EVENTS.FILE_CREATE,
+    data: paths.map((filePath) => ({ filePath })),
+  });
 
   const folder = page
     .getByTestId('file-sidebar')
@@ -52,25 +52,35 @@ async function publishImportedNotes(page: Page, names: string[]) {
 
 test.beforeEach(async ({ context }) => {
   await setupWailsEvents(context);
-  await mockBinding(context, BINDINGS.ALL_PATHS, MOCK_ALL_PATHS_RESPONSE);
-
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.SETTINGS_SERVICE, method: 'GetProjectSettings' },
-    MOCK_PROJECT_SETTINGS_RESPONSE
-  );
+    identifier: BINDINGS.ALL_PATHS,
+    response: MOCK_ALL_PATHS_RESPONSE,
+  });
 
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.TAGS_SERVICE, method: 'GetTags' },
-    MOCK_TAGS_RESPONSE
-  );
+    identifier: {
+      file: SERVICE_FILES.SETTINGS_SERVICE,
+      method: 'GetProjectSettings',
+    },
+    response: MOCK_PROJECT_SETTINGS_RESPONSE,
+  });
 
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.SEARCH_SERVICE, method: 'GetAllSavedSearches' },
-    MOCK_SAVED_SEARCHES_RESPONSE
-  );
+    identifier: { file: SERVICE_FILES.TAGS_SERVICE, method: 'GetTags' },
+    response: MOCK_TAGS_RESPONSE,
+  });
+
+  await mockBinding({
+    context,
+    identifier: {
+      file: SERVICE_FILES.SEARCH_SERVICE,
+      method: 'GetAllSavedSearches',
+    },
+    response: MOCK_SAVED_SEARCHES_RESPONSE,
+  });
 });
 
 test('creates a folder beside the selected note and opens it', async ({
@@ -81,7 +91,11 @@ test('creates a folder beside the selected note and opens it', async ({
     file: SERVICE_FILES.FOLDER_SERVICE,
     method: 'AddFolder',
   } as const;
-  await mockBinding(context, addFolder, MOCK_SUCCESS_RESPONSE);
+  await mockBinding({
+    context,
+    identifier: addFolder,
+    response: MOCK_SUCCESS_RESPONSE,
+  });
   await mockNote(context, SAMPLE_NOTE_MARKDOWN);
   await page.goto('/notes/Economics%20Notes/Inflation.md');
   await expect(getEditor(page)).toBeVisible();
@@ -98,9 +112,13 @@ test('creates a folder beside the selected note and opens it', async ({
   await input.fill('My Todos');
 
   // The watcher may fire as soon as the mutation completes.
-  await updateMockBindingResponse(page, BINDINGS.ALL_PATHS, {
-    ...MOCK_ALL_PATHS_RESPONSE,
-    data: [...MOCK_ALL_PATHS_RESPONSE.data, 'Economics Notes/My Todos/'],
+  await updateMockBindingResponse({
+    page,
+    identifier: BINDINGS.ALL_PATHS,
+    response: {
+      ...MOCK_ALL_PATHS_RESPONSE,
+      data: [...MOCK_ALL_PATHS_RESPONSE.data, 'Economics Notes/My Todos/'],
+    },
   });
 
   await input.press('Enter');
@@ -114,9 +132,11 @@ test('creates a folder beside the selected note and opens it', async ({
   ).toBeVisible();
   await expect(page.getByText('This folder is empty')).toBeVisible();
 
-  await emitWailsEvent(page, EVENTS.FOLDER_CREATE, [
-    { folderPath: 'Economics Notes/My Todos' },
-  ]);
+  await emitWailsEvent({
+    page,
+    eventName: EVENTS.FOLDER_CREATE,
+    data: [{ folderPath: 'Economics Notes/My Todos' }],
+  });
 
   await expect(
     sidebar.getByRole('treeitem', { name: 'My Todos', exact: true })
@@ -131,17 +151,25 @@ test('renames a folder and reopens its notes at the new path', async ({
     file: SERVICE_FILES.FOLDER_SERVICE,
     method: 'RenameFolder',
   } as const;
-  await mockBinding(context, rename, MOCK_SUCCESS_RESPONSE);
+  await mockBinding({
+    context,
+    identifier: rename,
+    response: MOCK_SUCCESS_RESPONSE,
+  });
   await mockNote(context, SAMPLE_NOTE_MARKDOWN);
   await page.goto('/notes/Economics%20Notes/Inflation.md');
   await expect(getEditor(page)).toBeVisible();
 
   // The watcher may fire as soon as the mutation completes.
-  await updateMockBindingResponse(page, BINDINGS.ALL_PATHS, {
-    ...MOCK_ALL_PATHS_RESPONSE,
-    data: MOCK_ALL_PATHS_RESPONSE.data.map((path) =>
-      path.replace('Economics Notes', 'Course Notes')
-    ),
+  await updateMockBindingResponse({
+    page,
+    identifier: BINDINGS.ALL_PATHS,
+    response: {
+      ...MOCK_ALL_PATHS_RESPONSE,
+      data: MOCK_ALL_PATHS_RESPONSE.data.map((path) =>
+        path.replace('Economics Notes', 'Course Notes')
+      ),
+    },
   });
 
   const menu = await openContextMenu(
@@ -162,12 +190,16 @@ test('renames a folder and reopens its notes at the new path', async ({
     .poll(() => getMockBindingCalls(page, rename))
     .toEqual([['Economics Notes', 'Course Notes']]);
 
-  await emitWailsEvent(page, EVENTS.FOLDER_RENAME, [
-    {
-      oldFolderPath: 'Economics Notes',
-      newFolderPath: 'Course Notes',
-    },
-  ]);
+  await emitWailsEvent({
+    page,
+    eventName: EVENTS.FOLDER_RENAME,
+    data: [
+      {
+        oldFolderPath: 'Economics Notes',
+        newFolderPath: 'Course Notes',
+      },
+    ],
+  });
 
   const renamed = page
     .getByTestId('file-sidebar')
@@ -197,16 +229,28 @@ test('edits tags on same-named notes across folders', async ({
   } as const;
 
   await mockNote(context, SAMPLE_NOTE_MARKDOWN);
-  await mockBinding(context, BINDINGS.ALL_PATHS, {
-    ...MOCK_ALL_PATHS_RESPONSE,
-    data: ['First/', paths[0], 'Second/', paths[1]],
+  await mockBinding({
+    context,
+    identifier: BINDINGS.ALL_PATHS,
+    response: {
+      ...MOCK_ALL_PATHS_RESPONSE,
+      data: ['First/', paths[0], 'Second/', paths[1]],
+    },
   });
-  await mockBinding(context, getTags, {
-    success: true,
-    message: '',
-    data: { [paths[0]]: [], [paths[1]]: [] },
+  await mockBinding({
+    context,
+    identifier: getTags,
+    response: {
+      success: true,
+      message: '',
+      data: { [paths[0]]: [], [paths[1]]: [] },
+    },
   });
-  await mockBinding(context, setTags, MOCK_SUCCESS_RESPONSE);
+  await mockBinding({
+    context,
+    identifier: setTags,
+    response: MOCK_SUCCESS_RESPONSE,
+  });
 
   await page.goto('/');
   const sidebar = page.getByTestId('file-sidebar');
@@ -235,10 +279,14 @@ test('edits tags on same-named notes across folders', async ({
 
   await dialog.getByRole('option', { name: /dev tag/ }).click();
 
-  await updateMockBindingResponse(page, getTags, {
-    success: true,
-    message: '',
-    data: { [paths[0]]: ['dev'], [paths[1]]: ['dev'] },
+  await updateMockBindingResponse({
+    page,
+    identifier: getTags,
+    response: {
+      success: true,
+      message: '',
+      data: { [paths[0]]: ['dev'], [paths[1]]: ['dev'] },
+    },
   });
 
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
@@ -248,18 +296,18 @@ test('edits tags on same-named notes across folders', async ({
     .toContainEqual([paths]);
   await expect
     .poll(() => getMockBindingCalls(page, setTags))
-    .toEqual([[paths, ['dev'], []]]);
+    .toEqual([[{ notePaths: paths, tagsToAdd: ['dev'], tagsToRemove: [] }]]);
 
   await expect(dialog).not.toBeVisible();
 });
 
 test('moves a folder to trash via context menu', async ({ page, context }) => {
   // Mock MoveToTrash to succeed
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.NOTE_SERVICE, method: 'MoveToTrash' },
-    { success: true, message: '', data: [] }
-  );
+    identifier: { file: SERVICE_FILES.NOTE_SERVICE, method: 'MoveToTrash' },
+    response: { success: true, message: '', data: [] },
+  });
 
   await page.goto('/');
   const sidebar = page.getByTestId('file-sidebar');
@@ -273,11 +321,15 @@ test('moves a folder to trash via context menu', async ({ page, context }) => {
   ).toBeVisible();
 
   // The watcher may fire as soon as the mutation completes.
-  await updateMockBindingResponse(page, BINDINGS.ALL_PATHS, {
-    ...MOCK_ALL_PATHS_RESPONSE,
-    data: MOCK_ALL_PATHS_RESPONSE.data.filter(
-      (path) => !path.startsWith('Economics Notes/')
-    ),
+  await updateMockBindingResponse({
+    page,
+    identifier: BINDINGS.ALL_PATHS,
+    response: {
+      ...MOCK_ALL_PATHS_RESPONSE,
+      data: MOCK_ALL_PATHS_RESPONSE.data.filter(
+        (path) => !path.startsWith('Economics Notes/')
+      ),
+    },
   });
 
   const contextMenu = await openContextMenu(economicsItem);
@@ -295,9 +347,11 @@ test('moves a folder to trash via context menu', async ({ page, context }) => {
 
   // The tree removes rows in response to the backend file watcher's
   // delete event, so emit it the way the real backend would.
-  await emitWailsEvent(page, EVENTS.FOLDER_DELETE, [
-    { folderPath: 'Economics Notes' },
-  ]);
+  await emitWailsEvent({
+    page,
+    eventName: EVENTS.FOLDER_DELETE,
+    data: [{ folderPath: 'Economics Notes' }],
+  });
 
   await expect(economicsItem).not.toBeVisible();
 
@@ -314,20 +368,26 @@ test('imports a batch of picked notes and opens an imported note', async ({
     context,
     '# Imported research\n\nResearch from another project'
   );
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.NODE_SERVICE, method: 'SelectAttachmentPaths' },
-    {
+    identifier: {
+      file: SERVICE_FILES.NODE_SERVICE,
+      method: 'SelectAttachmentPaths',
+    },
+    response: {
       success: true,
       message: '',
       data: ['/tmp/upload-first.md', '/tmp/upload-second.md'],
-    }
-  );
-  await mockBinding(
+    },
+  });
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.NODE_SERVICE, method: 'AddAttachmentsFromPaths' },
-    { success: true, message: '', data: [] }
-  );
+    identifier: {
+      file: SERVICE_FILES.NODE_SERVICE,
+      method: 'AddAttachmentsFromPaths',
+    },
+    response: { success: true, message: '', data: [] },
+  });
   await page.goto('/notes/Economics%20Notes');
   await expect(
     page.getByRole('heading', { name: 'Economics Notes', exact: true })
@@ -362,9 +422,13 @@ test('recovers from a failed dropped-file import and opens the retried note', as
     file: SERVICE_FILES.NODE_SERVICE,
     method: 'AddAttachmentsFromPaths',
   } as const;
-  await mockBinding(context, copy, {
-    success: false,
-    message: 'Could not copy file',
+  await mockBinding({
+    context,
+    identifier: copy,
+    response: {
+      success: false,
+      message: 'Could not copy file',
+    },
   });
   await page.goto('/notes/Economics%20Notes');
   await expect(
@@ -377,7 +441,11 @@ test('recovers from a failed dropped-file import and opens the retried note', as
     targetElementId: '',
   };
 
-  await emitWailsEvent(page, EVENTS.FOLDER_CONTENT_DROP, drop);
+  await emitWailsEvent({
+    page,
+    eventName: EVENTS.FOLDER_CONTENT_DROP,
+    data: drop,
+  });
   await expect(
     page.getByText(/Upload stopped.*Could not copy file/)
   ).toBeVisible();
@@ -386,13 +454,21 @@ test('recovers from a failed dropped-file import and opens the retried note', as
     page.getByRole('treeitem', { name: 'upload-retry.md', exact: true })
   ).toHaveCount(0);
 
-  await updateMockBindingResponse(page, copy, {
-    success: true,
-    message: '',
-    data: ['notes/Economics Notes/upload-retry.md'],
+  await updateMockBindingResponse({
+    page,
+    identifier: copy,
+    response: {
+      success: true,
+      message: '',
+      data: ['notes/Economics Notes/upload-retry.md'],
+    },
   });
 
-  await emitWailsEvent(page, EVENTS.FOLDER_CONTENT_DROP, drop);
+  await emitWailsEvent({
+    page,
+    eventName: EVENTS.FOLDER_CONTENT_DROP,
+    data: drop,
+  });
   await expect(page.getByText(/Upload complete/)).toBeVisible();
   await publishImportedNotes(page, ['upload-retry.md']);
 
@@ -417,12 +493,20 @@ test('recovers from a failed move and moves the open note after retrying', async
     file: SERVICE_FILES.FILE_TREE_SERVICE,
     method: 'MoveItemsToFolder',
   } as const;
-  await mockBinding(context, getPaths, {
-    success: true,
-    message: '',
-    data: ['Source/', 'Source/Inflation.md', 'Target/'],
+  await mockBinding({
+    context,
+    identifier: getPaths,
+    response: {
+      success: true,
+      message: '',
+      data: ['Source/', 'Source/Inflation.md', 'Target/'],
+    },
   });
-  await mockBinding(context, move, { success: false, message: 'Move failed' });
+  await mockBinding({
+    context,
+    identifier: move,
+    response: { success: false, message: 'Move failed' },
+  });
   await mockNote(context, '# Research in progress');
   await page.goto('/notes/Source/Inflation.md');
   await expect(getEditor(page)).toContainText('Research in progress');
@@ -444,7 +528,11 @@ test('recovers from a failed move and moves the open note after retrying', async
   await expect(page).toHaveURL('/notes/Source/Inflation.md');
   await expect(getEditor(page)).toContainText('Research in progress');
 
-  await updateMockBindingResponse(page, move, MOCK_SUCCESS_RESPONSE);
+  await updateMockBindingResponse({
+    page,
+    identifier: move,
+    response: MOCK_SUCCESS_RESPONSE,
+  });
 
   await note.dragTo(target);
   await expect
@@ -452,12 +540,17 @@ test('recovers from a failed move and moves the open note after retrying', async
     .toBe(2);
   await expect(page).toHaveURL('/notes/Source/Inflation.md');
 
-  await simulateWatcherChange(
+  await simulateWatcherChange({
     page,
-    ['Source/', 'Target/', 'Target/Inflation.md'],
-    EVENTS.FILE_RENAME,
-    [{ oldFilePath: 'Source/Inflation.md', newFilePath: 'Target/Inflation.md' }]
-  );
+    paths: ['Source/', 'Target/', 'Target/Inflation.md'],
+    event: EVENTS.FILE_RENAME,
+    data: [
+      {
+        oldFilePath: 'Source/Inflation.md',
+        newFilePath: 'Target/Inflation.md',
+      },
+    ],
+  });
 
   await expect(page).toHaveURL('/notes/Target/Inflation.md');
   await expect(getEditor(page)).toContainText('Research in progress');
@@ -516,11 +609,14 @@ test('animates a folder that a drag rests on until the tree opens it', async ({
   page,
   context,
 }) => {
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.FILE_TREE_SERVICE, method: 'MoveItemsToFolder' },
-    MOCK_SUCCESS_RESPONSE
-  );
+    identifier: {
+      file: SERVICE_FILES.FILE_TREE_SERVICE,
+      method: 'MoveItemsToFolder',
+    },
+    response: MOCK_SUCCESS_RESPONSE,
+  });
   await page.goto('/');
   const sidebar = page.getByTestId('file-sidebar');
   const dragged = sidebar.getByRole('treeitem', {

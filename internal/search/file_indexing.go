@@ -29,21 +29,58 @@ type documentResult struct {
 	document any
 }
 
+type FolderIndexOptions struct {
+	ProjectPath string
+	Folder      string
+	Index       bleve.Index
+	BatchSize   int
+}
+
+type DiscoveredFilesOptions struct {
+	ProjectPath string
+	FilePaths   []string
+	Index       bleve.Index
+	WorkerCount int
+}
+
+type fileIndexingOptions struct {
+	projectPath string
+	index       bleve.Index
+	workerCount int
+	batchSize   int
+	discover    func(context.Context, chan<- documentJob) error
+}
+
 // IndexFolderTree recursively upserts a notes-relative subtree in bounded batches.
 // An empty folder indexes the entire notes directory.
 // Completed batches remain committed if a later discovery or indexing operation fails.
 func IndexFolderTree(projectPath, folder string, bleveIndex bleve.Index) error {
-	return indexFolderTree(projectPath, folder, bleveIndex, DEFAULT_BATCH_SIZE)
+	return indexFolderTree(FolderIndexOptions{
+		ProjectPath: projectPath,
+		Folder:      folder,
+		Index:       bleveIndex,
+		BatchSize:   DEFAULT_BATCH_SIZE,
+	})
 }
 
-func indexFolderTree(projectPath, folder string, bleveIndex bleve.Index, batchSize int) error {
-	return indexFiles(projectPath, bleveIndex, util.WORKER_COUNT, batchSize, discoverFolderTree(projectPath, folder))
+func indexFolderTree(options FolderIndexOptions) error {
+	return indexFiles(folderIndexingOptions(options))
 }
 
 // IndexFolderTreeToBatch queues a subtree in batch, flushing full batches as needed.
 // The caller owns the remaining batch, including when indexing fails.
-func IndexFolderTreeToBatch(projectPath, folder string, bleveIndex bleve.Index, batch *bleve.Batch, batchSize int) error {
-	return indexFilesToBatch(projectPath, bleveIndex, batch, util.WORKER_COUNT, batchSize, discoverFolderTree(projectPath, folder))
+func IndexFolderTreeToBatch(batch *bleve.Batch, options FolderIndexOptions) error {
+	return indexFilesToBatch(batch, folderIndexingOptions(options))
+}
+
+func folderIndexingOptions(options FolderIndexOptions) fileIndexingOptions {
+	return fileIndexingOptions{
+		projectPath: options.ProjectPath,
+		index:       options.Index,
+		workerCount: util.WORKER_COUNT,
+		batchSize:   options.BatchSize,
+		discover:    discoverFolderTree(options.ProjectPath, options.Folder),
+	}
 }
 
 // discoverFolderTree returns the job discovery for a notes-relative subtree.
@@ -54,23 +91,23 @@ func discoverFolderTree(projectPath, folder string) func(context.Context, chan<-
 }
 
 // IndexDiscoveredFiles upserts already-discovered files using bounded worker concurrency.
-func IndexDiscoveredFiles(projectPath string, filePaths []string, bleveIndex bleve.Index, workerCount int) error {
-	return indexDiscoveredFiles(projectPath, filePaths, bleveIndex, workerCount, DEFAULT_BATCH_SIZE)
+func IndexDiscoveredFiles(options DiscoveredFilesOptions) error {
+	return indexDiscoveredFiles(options, DEFAULT_BATCH_SIZE)
 }
 
-func indexDiscoveredFiles(projectPath string, filePaths []string, bleveIndex bleve.Index, workerCount, batchSize int) error {
-	if len(filePaths) == 0 {
+func indexDiscoveredFiles(options DiscoveredFilesOptions, batchSize int) error {
+	if len(options.FilePaths) == 0 {
 		return nil
 	}
-	return indexFiles(projectPath, bleveIndex, workerCount, batchSize, func(ctx context.Context, jobs chan<- documentJob) error {
-		for _, filePath := range filePaths {
+	discover := func(ctx context.Context, jobs chan<- documentJob) error {
+		for _, filePath := range options.FilePaths {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			if shouldSkipIndexedPath(projectPath, filePath) {
+			if shouldSkipIndexedPath(options.ProjectPath, filePath) {
 				continue
 			}
-			job, err := buildDocumentJob(projectPath, filePath)
+			job, err := buildDocumentJob(options.ProjectPath, filePath)
 			if err != nil {
 				return fmt.Errorf("build indexing job for %s: %w", filePath, err)
 			}
@@ -79,28 +116,33 @@ func indexDiscoveredFiles(projectPath string, filePaths []string, bleveIndex ble
 			}
 		}
 		return nil
+	}
+	return indexFiles(fileIndexingOptions{
+		projectPath: options.ProjectPath,
+		index:       options.Index,
+		workerCount: options.WorkerCount,
+		batchSize:   batchSize,
+		discover:    discover,
 	})
 }
 
 // indexFiles owns the bounded pipeline. A discovery or batch error cancels
 // channel operations, and every goroutine exits before the caller gets the error.
-func indexFiles(projectPath string, bleveIndex bleve.Index, workerCount, batchSize int, discover func(context.Context, chan<- documentJob) error) error {
-	batch := bleveIndex.NewBatch()
-	if err := indexFilesToBatch(projectPath, bleveIndex, batch, workerCount, batchSize, discover); err != nil {
+func indexFiles(options fileIndexingOptions) error {
+	batch := options.index.NewBatch()
+	if err := indexFilesToBatch(batch, options); err != nil {
 		return err
 	}
 
-	if err := flushBatch(bleveIndex, batch); err != nil {
+	if err := flushBatch(options.index, batch); err != nil {
 		return fmt.Errorf("flush final indexing batch: %w", err)
 	}
 
 	return nil
 }
 
-func indexFilesToBatch(projectPath string, bleveIndex bleve.Index, batch *bleve.Batch, workerCount, batchSize int, discover func(context.Context, chan<- documentJob) error) error {
-	if workerCount <= 0 {
-		workerCount = 1
-	}
+func indexFilesToBatch(batch *bleve.Batch, options fileIndexingOptions) error {
+	workerCount := max(1, options.workerCount)
 	group, ctx := errgroup.WithContext(context.Background())
 	jobs := make(chan documentJob, MAX_JOBS)
 	results := make(chan documentResult, MAX_JOBS)
@@ -108,7 +150,7 @@ func indexFilesToBatch(projectPath string, bleveIndex bleve.Index, batch *bleve.
 
 	group.Go(func() error {
 		defer close(jobs)
-		if err := discover(ctx, jobs); err != nil {
+		if err := options.discover(ctx, jobs); err != nil {
 			return fmt.Errorf("discover indexing jobs: %w", err)
 		}
 		return nil
@@ -119,7 +161,7 @@ func indexFilesToBatch(projectPath string, bleveIndex bleve.Index, batch *bleve.
 	for w := 0; w < workerCount; w++ {
 		group.Go(func() error {
 			defer workers.Done()
-			startWorker(ctx, projectPath, jobs, results)
+			startWorker(ctx, options.projectPath, jobs, results)
 			return nil
 		})
 	}
@@ -131,7 +173,7 @@ func indexFilesToBatch(projectPath string, bleveIndex bleve.Index, batch *bleve.
 	})
 
 	group.Go(func() error {
-		if err := addResultsToIndex(ctx, bleveIndex, batch, results, batchSize); err != nil {
+		if err := addResultsToIndex(ctx, options.index, batch, results, options.batchSize); err != nil {
 			return err
 		}
 		return ctx.Err()
@@ -262,7 +304,11 @@ func startWorker(ctx context.Context, projectPath string, jobs <-chan documentJo
 		if job.isFolder {
 			result.document = folderBleveDocument{Type: FOLDER_TYPE, Folder: job.folder, FileName: job.entryName}
 		} else {
-			result.document, result.err = buildDocument(projectPath, job.folder, job.entryName, nil)
+			result.document, result.err = buildDocument(IndexFileOptions{
+				ProjectPath: projectPath,
+				Folder:      job.folder,
+				FileName:    job.entryName,
+			})
 		}
 
 		select {

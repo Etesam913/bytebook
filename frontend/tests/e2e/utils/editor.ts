@@ -17,26 +17,26 @@ export async function mockNoteMarkdown(
   context: BrowserContext,
   markdown: string
 ) {
-  await mockBinding(
+  await mockBinding({
     context,
-    {
+    identifier: {
       file: SERVICE_FILES.NOTE_SERVICE,
       method: 'GetNoteMarkdown',
     },
-    {
+    response: {
       success: true,
       message: '',
       data: markdown,
-    }
-  );
+    },
+  });
 }
 
 export async function mockNote(context: BrowserContext, markdown: string) {
-  await mockBinding(
+  await mockBinding({
     context,
-    { file: SERVICE_FILES.NOTE_SERVICE, method: 'DoesNoteExist' },
-    true
-  );
+    identifier: { file: SERVICE_FILES.NOTE_SERVICE, method: 'DoesNoteExist' },
+    response: true,
+  });
 
   await mockNoteMarkdown(context, markdown);
 }
@@ -51,31 +51,31 @@ export async function reopenSavedNote(
     ? expectedContent
     : [expectedContent];
 
-  const [, , markdown] = await lastCallMatching(page, markers);
-  if (typeof markdown !== 'string') throw new Error('Missing saved markdown');
-  await mockBinding(
-    page.context(),
-    {
+  const markdown = await lastSavedMarkdownMatching(page, markers);
+  await mockBinding({
+    context: page.context(),
+    identifier: {
       file: SERVICE_FILES.NOTE_SERVICE,
       method: 'GetNoteMarkdown',
     },
-    { success: true, message: '', data: markdown }
-  );
+    response: { success: true, message: '', data: markdown },
+  });
 
   await page.reload();
   await expect(getEditor(page)).toBeVisible();
   return markdown;
 }
 
-async function lastCallMatching(page: Page, markers: string[]) {
-  let call: unknown[] = [];
+async function lastSavedMarkdownMatching(page: Page, markers: string[]) {
+  let markdown: string | undefined;
 
   await expect(async () => {
-    call = (await getMockBindingCalls(page, SAVE_NOTE_BINDING)).at(-1) ?? [];
-    const [, , markdown] = call;
+    const call = (await getMockBindingCalls(page, SAVE_NOTE_BINDING)).at(-1);
+    markdown = call?.[0].markdown;
     expect(typeof markdown).toBe('string');
     for (const marker of markers)
       expect(markdown).toEqual(expect.stringContaining(marker));
   }).toPass();
-  return call;
+  if (typeof markdown !== 'string') throw new Error('Missing saved markdown');
+  return markdown;
 }

@@ -71,11 +71,15 @@ function getLineHeightForNode(node: Node): number {
  * Computes a vertical insertion indicator (caret) position for file-tree drags,
  * in coordinates relative to `noteContainer` (for portaled overlays).
  */
-export function getFileTreeDropCaretLayoutInNoteContainer(
-  clientX: number,
-  clientY: number,
-  noteContainer: HTMLElement
-): { left: number; top: number; height: number } | null {
+export function getFileTreeDropCaretLayoutInNoteContainer({
+  clientX,
+  clientY,
+  noteContainer,
+}: {
+  clientX: number;
+  clientY: number;
+  noteContainer: HTMLElement;
+}): { left: number; top: number; height: number } | null {
   const caret = caretPositionFromPointInEditor(clientX, clientY);
   if (!caret) return null;
 

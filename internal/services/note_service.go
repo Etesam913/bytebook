@@ -125,15 +125,21 @@ func (n *NoteService) GetNoteMarkdown(path string) config.BackendResponseWithDat
 	return config.BackendResponseWithData[string]{Success: true, Data: string(content)}
 }
 
+type SetNoteMarkdownRequest struct {
+	FolderName string `json:"folderName"`
+	NoteTitle  string `json:"noteTitle"`
+	Markdown   string `json:"markdown"`
+}
+
 // SetNoteMarkdown writes a note's markdown content.
-func (n *NoteService) SetNoteMarkdown(folderName, noteTitle, markdown string) config.BackendResponseWithData[string] {
-	noteName := fmt.Sprintf("%s.md", noteTitle)
-	notePath, err := config.NotesPath(n.ProjectPath, filepath.Join(folderName, noteName))
+func (n *NoteService) SetNoteMarkdown(request SetNoteMarkdownRequest) config.BackendResponseWithData[string] {
+	noteName := fmt.Sprintf("%s.md", request.NoteTitle)
+	notePath, err := config.NotesPath(n.ProjectPath, filepath.Join(request.FolderName, noteName))
 	if err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not save note")}
 	}
 
-	content := []byte(markdown)
+	content := []byte(request.Markdown)
 	if err := notes.WriteMarkdown(notePath, content); err != nil {
 		return config.BackendResponseWithData[string]{Success: false, Message: userFacingError(err, "Could not save note")}
 	}

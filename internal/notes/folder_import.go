@@ -10,17 +10,23 @@ import (
 	"github.com/etesam913/bytebook/internal/apperr"
 )
 
+type FolderImportOptions struct {
+	Source      string
+	Destination string
+	ProjectPath string
+}
+
 // CopyDroppedFolder copies a local folder into the notes tree without overwriting existing folders.
 // Returns the final destination path after publishing the completed copy.
-func CopyDroppedFolder(source, destination, projectPath string) (string, error) {
-	source, destination, err := resolveFolderImportPaths(source, destination)
+func CopyDroppedFolder(options FolderImportOptions) (string, error) {
+	source, destination, err := resolveFolderImportPaths(options.Source, options.Destination)
 	if err != nil {
 		return "", err
 	}
 
 	// Keep incomplete imports outside the watched notes tree. Publishing the
 	// completed folder lets the existing bulk importer discover it in one pass.
-	staging, err := os.MkdirTemp(projectPath, ".folder-import-")
+	staging, err := os.MkdirTemp(options.ProjectPath, ".folder-import-")
 	if err != nil {
 		return "", err
 	}

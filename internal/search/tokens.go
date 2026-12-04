@@ -22,15 +22,15 @@ type searchToken struct {
 // If the token is a boolean operator (AND/OR) and not quoted, it updates the previous token's operator.
 // Otherwise, it appends a new token with the default AND operator.
 // Empty strings are only allowed for quoted tokens (e.g. "").
-func appendToken(tokens []searchToken, text string, isExact bool, isNegated bool) []searchToken {
+func appendToken(tokens []searchToken, token searchToken) []searchToken {
 	// Only skip empty strings for non-quoted tokens
-	if text == "" && !isExact {
+	if token.Text == "" && !token.IsExact {
 		return tokens
 	}
 
 	// Only check for operators if the token is not quoted
-	if !isExact {
-		upperText := strings.ToUpper(text)
+	if !token.IsExact {
+		upperText := strings.ToUpper(token.Text)
 		if upperText == "AND" || upperText == "&&" || upperText == "OR" || upperText == "||" {
 			// Update the operator of the previous token if it exists
 			if len(tokens) > 0 {
@@ -46,12 +46,8 @@ func appendToken(tokens []searchToken, text string, isExact bool, isNegated bool
 	}
 
 	// Default operator is AND
-	return append(tokens, searchToken{
-		Text:      text,
-		IsExact:   isExact,
-		IsNegated: isNegated,
-		operator:  OpAND,
-	})
+	token.operator = OpAND
+	return append(tokens, token)
 }
 
 // parseTokens splits the input string into a slice of searchToken,
@@ -74,7 +70,7 @@ func parseTokens(input string) []searchToken {
 			inQuotes = !inQuotes
 			// end of quotes
 			if !inQuotes {
-				tokens = appendToken(tokens, curToken.String(), true, negated)
+				tokens = appendToken(tokens, searchToken{Text: curToken.String(), IsExact: true, IsNegated: negated})
 				curToken.Reset()
 				negated = false
 			}
@@ -84,7 +80,7 @@ func parseTokens(input string) []searchToken {
 			} else {
 				if char == ' ' {
 					// Only append non-empty tokens
-					tokens = appendToken(tokens, curToken.String(), false, negated)
+					tokens = appendToken(tokens, searchToken{Text: curToken.String(), IsNegated: negated})
 					curToken.Reset()
 					negated = false
 				} else if char == '-' && curToken.Len() == 0 && !negated {
@@ -99,7 +95,7 @@ func parseTokens(input string) []searchToken {
 
 	// Append the last token if not empty and not in quotes
 	if curToken.Len() > 0 && !inQuotes {
-		tokens = appendToken(tokens, curToken.String(), false, negated)
+		tokens = appendToken(tokens, searchToken{Text: curToken.String(), IsNegated: negated})
 	}
 
 	return tokens

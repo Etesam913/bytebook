@@ -33,7 +33,11 @@ func addFilePathsToProject(projectPath string, filePaths []string, folderPath st
 		}
 
 		if info.IsDir() {
-			importedPath, err := notes.CopyDroppedFolder(file, fileInProjectPath, projectPath)
+			importedPath, err := notes.CopyDroppedFolder(notes.FolderImportOptions{
+				Source:      file,
+				Destination: fileInProjectPath,
+				ProjectPath: projectPath,
+			})
 			if err != nil {
 				return newFilePaths, err
 			}

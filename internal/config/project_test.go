@@ -184,7 +184,7 @@ func TestPinnedPathUpdates(t *testing.T) {
 			"work", "work/today.md", "work/archive/old.md", "work-old/note.md", "other.md",
 		})
 
-		err := RenamePinnedPath(projectPath, "work", "projects")
+		err := RenamePinnedPath(PinnedPathRename{ProjectPath: projectPath, OldPath: "work", NewPath: "projects"})
 
 		require.NoError(t, err)
 
@@ -217,7 +217,7 @@ func TestPinnedPathUpdates(t *testing.T) {
 		projectPath := t.TempDir()
 		settingsPath := filepath.Join(projectPath, "settings", "settings.json")
 
-		err := RenamePinnedPath(projectPath, "work", "projects")
+		err := RenamePinnedPath(PinnedPathRename{ProjectPath: projectPath, OldPath: "work", NewPath: "projects"})
 
 		assert.NoError(t, err)
 		assert.NoFileExists(t, settingsPath)

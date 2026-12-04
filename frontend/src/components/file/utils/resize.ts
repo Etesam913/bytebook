@@ -12,11 +12,15 @@ const KEYBOARD_STEP = 16;
  * because the element may still be hidden (display: none) when the load event fires.
  * If height is undefined, calculates it from the aspect ratio of the intrinsic dimensions.
  */
-export function writeMediaDimensionsOnLoad(
-  element: HTMLVideoElement | HTMLImageElement,
-  dimensionsWrittenToNode: FileDimensions,
-  writeDimensionsToNode: (dimensions: FileDimensions) => void
-): void {
+export function writeMediaDimensionsOnLoad({
+  element,
+  dimensionsWrittenToNode,
+  writeDimensionsToNode,
+}: {
+  element: HTMLVideoElement | HTMLImageElement;
+  dimensionsWrittenToNode: FileDimensions;
+  writeDimensionsToNode: (dimensions: FileDimensions) => void;
+}): void {
   // Get intrinsic dimensions based on element type
   const intrinsicWidth =
     element instanceof HTMLVideoElement

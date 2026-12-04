@@ -12,20 +12,25 @@ import (
 	"github.com/etesam913/bytebook/internal/util"
 )
 
+type retryOptions struct {
+	maxRetries   int
+	initialDelay time.Duration
+}
+
 // retryWithExponentialBackoff runs fn up to maxRetries times, doubling the delay after each failure.
 // Returns the last error encountered, or nil if successful.
-func retryWithExponentialBackoff(fn func() error, maxRetries int, initialDelay time.Duration) error {
+func retryWithExponentialBackoff(fn func() error, options retryOptions) error {
 	var err error
-	delay := initialDelay
+	delay := options.initialDelay
 
-	for attempt := range maxRetries {
+	for attempt := range options.maxRetries {
 		err = fn()
 		if err == nil {
 			break
 		}
 
 		// Don't sleep after the last attempt
-		if attempt < maxRetries-1 {
+		if attempt < options.maxRetries-1 {
 			time.Sleep(delay)
 			delay *= 2
 		}
@@ -49,11 +54,14 @@ func addCreatedNotesToIndex(params EventParams, data []util.FileCreateEventData)
 						}
 					}
 
-					err := search.IndexFile(batch, params.ProjectPath, folder, noteName, nil)
+					err := search.IndexFile(batch, search.IndexFileOptions{
+						ProjectPath: params.ProjectPath,
+						Folder:      folder,
+						FileName:    noteName,
+					})
 					return err
 				},
-				5,                   // maxRetries
-				10*time.Millisecond, // initialDelay
+				retryOptions{maxRetries: 5, initialDelay: 10 * time.Millisecond},
 			)
 
 			if err != nil {
@@ -67,7 +75,11 @@ func addCreatedNotesToIndex(params EventParams, data []util.FileCreateEventData)
 // then updates the search index so moved notes are indexed with their rewritten links.
 func handleFileRenameEvent(params EventParams, data []util.FileRenameEventData) {
 	for _, item := range data {
-		if err := config.RenamePinnedPath(params.ProjectPath, item.OldFilePath, item.NewFilePath); err != nil {
+		if err := config.RenamePinnedPath(config.PinnedPathRename{
+			ProjectPath: params.ProjectPath,
+			OldPath:     item.OldFilePath,
+			NewPath:     item.NewFilePath,
+		}); err != nil {
 			log.Printf("Error updating pinned notes for file rename %s -> %s: %v", item.OldFilePath, item.NewFilePath, err)
 		}
 	}
@@ -96,7 +108,11 @@ func renameFilesInIndex(params EventParams, data []util.FileRenameEventData) {
 				log.Printf("Error moving sidecar from %s to %s: %v", oldFilePath, newFilePath, err)
 			}
 
-			if err := search.IndexFile(batch, params.ProjectPath, newFolder, newNoteName, nil); err != nil {
+			if err := search.IndexFile(batch, search.IndexFileOptions{
+				ProjectPath: params.ProjectPath,
+				Folder:      newFolder,
+				FileName:    newNoteName,
+			}); err != nil {
 				log.Println("Error adding renamed file to batch", err)
 			}
 
@@ -142,7 +158,12 @@ func updateNotesInIndex(params EventParams, data []util.FileWriteEventData) {
 			if note.Markdown != "" {
 				markdown = &note.Markdown
 			}
-			if err := search.IndexFile(batch, params.ProjectPath, folder, noteName, markdown); err != nil {
+			if err := search.IndexFile(batch, search.IndexFileOptions{
+				ProjectPath: params.ProjectPath,
+				Folder:      folder,
+				FileName:    noteName,
+				Markdown:    markdown,
+			}); err != nil {
 				log.Printf("Error indexing file %s: %v", note.FilePath, err)
 			}
 

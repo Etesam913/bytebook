@@ -14,7 +14,11 @@ func handleTagsUpdateEvent(params EventParams, data util.TagsUpdateEventData) {
 	params.withBatch(func(idx bleve.Index, batch *bleve.Batch) {
 		for folderAndNoteName := range data {
 			folder, fileName := util.SplitFolderAndFile(folderAndNoteName)
-			if err := search.IndexFile(batch, params.ProjectPath, folder, fileName, nil); err != nil {
+			if err := search.IndexFile(batch, search.IndexFileOptions{
+				ProjectPath: params.ProjectPath,
+				Folder:      folder,
+				FileName:    fileName,
+			}); err != nil {
 				log.Printf("Error adding %s to batch: %v", folderAndNoteName, err)
 			}
 		}

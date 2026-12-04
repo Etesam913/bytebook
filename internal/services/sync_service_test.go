@@ -22,7 +22,11 @@ func TestSyncService(t *testing.T) {
 	t.Run("Refuses an account id that is not a plain name without leaking the error", func(t *testing.T) {
 		service := SyncService{Engine: cloudsync.NewEngine(t.TempDir())}
 
-		response := service.SetAuthSession("../escape", "token", time.Now().Add(time.Hour).UnixMilli())
+		response := service.SetAuthSession(SetAuthSessionRequest{
+			UID:         "../escape",
+			IDToken:     "token",
+			ExpiresAtMs: time.Now().Add(time.Hour).UnixMilli(),
+		})
 
 		assert.False(t, response.Success)
 		assert.Equal(t, "Could not start syncing your notes", response.Message)

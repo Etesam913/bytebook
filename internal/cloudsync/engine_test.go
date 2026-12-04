@@ -221,7 +221,11 @@ func newDevice(t *testing.T, server *fakeServer) *device {
 
 func (d *device) signIn() {
 	d.t.Helper()
-	require.NoError(d.t, d.engine.SetSession("user-1", "token", time.Now().Add(time.Hour)))
+	require.NoError(d.t, d.engine.SetSession(SessionCredentials{
+		UID:     "user-1",
+		IDToken: "token",
+		Expiry:  time.Now().Add(time.Hour),
+	}))
 }
 
 func (d *device) absolute(notePath string) string {

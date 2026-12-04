@@ -15,10 +15,20 @@ type SyncService struct {
 	Engine *cloudsync.Engine
 }
 
+type SetAuthSessionRequest struct {
+	UID         string `json:"uid"`
+	IDToken     string `json:"idToken"`
+	ExpiresAtMs int64  `json:"expiresAtMs"`
+}
+
 // SetAuthSession starts syncing for the signed-in user, or replaces the ID
 // token when that user is already syncing. Returns whether sync could start.
-func (s *SyncService) SetAuthSession(uid, idToken string, expiresAtMs int64) config.BackendResponseWithoutData {
-	if err := s.Engine.SetSession(uid, idToken, time.UnixMilli(expiresAtMs)); err != nil {
+func (s *SyncService) SetAuthSession(request SetAuthSessionRequest) config.BackendResponseWithoutData {
+	if err := s.Engine.SetSession(cloudsync.SessionCredentials{
+		UID:     request.UID,
+		IDToken: request.IDToken,
+		Expiry:  time.UnixMilli(request.ExpiresAtMs),
+	}); err != nil {
 		log.Printf("Failed to start sync: %v", err)
 		return config.BackendResponseWithoutData{Success: false, Message: "Could not start syncing your notes"}
 	}

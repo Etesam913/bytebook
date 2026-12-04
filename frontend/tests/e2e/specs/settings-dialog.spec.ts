@@ -31,10 +31,26 @@ test('changes editor settings, writes a note, and restores both after reopening'
   page,
   context,
 }) => {
-  await mockBinding(context, BINDINGS.ALL_PATHS, MOCK_ALL_PATHS_RESPONSE);
-  await mockBinding(context, getSettings, MOCK_PROJECT_SETTINGS_RESPONSE);
-  await mockBinding(context, updateSettings, MOCK_SUCCESS_RESPONSE);
-  await mockBinding(context, SAVE_NOTE_BINDING, MOCK_SUCCESS_RESPONSE);
+  await mockBinding({
+    context,
+    identifier: BINDINGS.ALL_PATHS,
+    response: MOCK_ALL_PATHS_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: getSettings,
+    response: MOCK_PROJECT_SETTINGS_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: updateSettings,
+    response: MOCK_SUCCESS_RESPONSE,
+  });
+  await mockBinding({
+    context,
+    identifier: SAVE_NOTE_BINDING,
+    response: MOCK_SUCCESS_RESPONSE,
+  });
   await mockNote(context, 'Original content');
   await page.goto(NOTE_URL);
   await expect(getEditor(page)).toContainText('Original content');
@@ -46,13 +62,17 @@ test('changes editor settings, writes a note, and restores both after reopening'
     name: 'Editor line height',
   });
 
-  await updateMockBindingResponse(page, updateSettings, {
-    ...MOCK_PROJECT_SETTINGS_RESPONSE,
-    data: {
-      ...MOCK_PROJECT_SETTINGS_RESPONSE.data,
-      appearance: {
-        ...MOCK_PROJECT_SETTINGS_RESPONSE.data.appearance,
-        editorLineHeight: 2.4,
+  await updateMockBindingResponse({
+    page,
+    identifier: updateSettings,
+    response: {
+      ...MOCK_PROJECT_SETTINGS_RESPONSE,
+      data: {
+        ...MOCK_PROJECT_SETTINGS_RESPONSE.data,
+        appearance: {
+          ...MOCK_PROJECT_SETTINGS_RESPONSE.data.appearance,
+          editorLineHeight: 2.4,
+        },
       },
     },
   });
@@ -72,10 +92,14 @@ test('changes editor settings, writes a note, and restores both after reopening'
   )![0];
 
   // The next read returns the actual settings payload submitted by the UI.
-  await mockBinding(context, getSettings, {
-    success: true,
-    message: '',
-    data: savedSettings,
+  await mockBinding({
+    context,
+    identifier: getSettings,
+    response: {
+      success: true,
+      message: '',
+      data: savedSettings,
+    },
   });
 
   await page.keyboard.press('Escape');

@@ -20,16 +20,17 @@ type TagsService struct {
 
 var TAGS_SEARCH_LIMIT = 1000
 
-func (t *TagsService) SetTagsOnNotes(
-	folderAndNoteNames []string,
-	tagsToAdd []string,
-	tagsToRemove []string,
-) config.BackendResponseWithoutData {
+type SetTagsRequest struct {
+	NotePaths    []string `json:"notePaths"`
+	TagsToAdd    []string `json:"tagsToAdd"`
+	TagsToRemove []string `json:"tagsToRemove"`
+}
 
+func (t *TagsService) SetTagsOnNotes(request SetTagsRequest) config.BackendResponseWithoutData {
 	eventData := util.TagsUpdateEventData{}
 
-	for _, folderAndNoteName := range folderAndNoteNames {
-		if _, err := notes.AddTags(t.ProjectPath, folderAndNoteName, tagsToAdd); err != nil {
+	for _, folderAndNoteName := range request.NotePaths {
+		if _, err := notes.AddTags(t.ProjectPath, folderAndNoteName, request.TagsToAdd); err != nil {
 			return config.BackendResponseWithoutData{
 				Success: false,
 				Message: "Failed to fully update tags",
@@ -37,7 +38,7 @@ func (t *TagsService) SetTagsOnNotes(
 		}
 
 		// The delete result is the final tag set after both operations.
-		tags, err := notes.DeleteTags(t.ProjectPath, folderAndNoteName, tagsToRemove)
+		tags, err := notes.DeleteTags(t.ProjectPath, folderAndNoteName, request.TagsToRemove)
 		if err != nil {
 			return config.BackendResponseWithoutData{
 				Success: false,

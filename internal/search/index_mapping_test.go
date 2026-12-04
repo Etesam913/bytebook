@@ -85,7 +85,7 @@ func TestIndexFileMarkdown(t *testing.T) {
 		env.createFile(folderPath, "test.md", basicMarkdown)
 
 		batch := env.Index.NewBatch()
-		err := IndexFile(batch, env.TmpDir, "test-folder", "test.md", nil)
+		err := IndexFile(batch, IndexFileOptions{ProjectPath: env.TmpDir, Folder: "test-folder", FileName: "test.md"})
 
 		assert.NoError(t, err)
 		assert.Greater(t, batch.Size(), 0)
@@ -98,7 +98,7 @@ func TestIndexFileMarkdown(t *testing.T) {
 		env.createFile(folder, "note.md", "replacement")
 		batch := env.Index.NewBatch()
 
-		require.NoError(t, IndexFile(batch, env.TmpDir, "folder", "note.md", nil))
+		require.NoError(t, IndexFile(batch, IndexFileOptions{ProjectPath: env.TmpDir, Folder: "folder", FileName: "note.md"}))
 		require.NoError(t, env.Index.Batch(batch))
 
 		result, err := env.Index.Search(bleve.NewSearchRequest(bleve.NewMatchQuery("replacement")))
@@ -122,7 +122,7 @@ func TestIndexFileAttachment(t *testing.T) {
 		env.createFile(folderPath, "test.pdf", "fake pdf content")
 
 		batch := env.Index.NewBatch()
-		err := IndexFile(batch, env.TmpDir, "test-folder", "test.pdf", nil)
+		err := IndexFile(batch, IndexFileOptions{ProjectPath: env.TmpDir, Folder: "test-folder", FileName: "test.pdf"})
 
 		assert.NoError(t, err)
 		assert.Greater(t, batch.Size(), 0)
@@ -135,13 +135,17 @@ func TestIndexFileAttachment(t *testing.T) {
 		require.NoError(t, sidecar.WriteTags(env.TmpDir, folderName, "tagged.pdf", []string{"old"}))
 
 		initialBatch := env.Index.NewBatch()
-		require.NoError(t, IndexFile(initialBatch, env.TmpDir, folderName, "tagged.pdf", nil))
+		require.NoError(t, IndexFile(initialBatch, IndexFileOptions{
+			ProjectPath: env.TmpDir,
+			Folder:      folderName,
+			FileName:    "tagged.pdf",
+		}))
 		require.NoError(t, env.Index.Batch(initialBatch))
 
 		require.NoError(t, sidecar.WriteTags(env.TmpDir, folderName, "tagged.pdf", []string{"a", "b"}))
 
 		batch := env.Index.NewBatch()
-		err := IndexFile(batch, env.TmpDir, folderName, "tagged.pdf", nil)
+		err := IndexFile(batch, IndexFileOptions{ProjectPath: env.TmpDir, Folder: folderName, FileName: "tagged.pdf"})
 		require.NoError(t, err)
 		require.NoError(t, env.Index.Batch(batch))
 

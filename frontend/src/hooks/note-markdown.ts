@@ -16,7 +16,11 @@ export function writeNoteMarkdown(filePath: FilePath, markdown: string) {
   const previous = pendingWrites.get(path);
   const write = async () =>
     getBackendResponseData(
-      SetNoteMarkdown(filePath.folder, filePath.noteWithoutExtension, markdown)
+      SetNoteMarkdown({
+        folderName: filePath.folder,
+        noteTitle: filePath.noteWithoutExtension,
+        markdown,
+      })
     );
   const pending = previous ? previous.then(write, write) : write();
   pendingWrites.set(path, pending);

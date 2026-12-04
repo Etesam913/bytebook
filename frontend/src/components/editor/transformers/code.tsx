@@ -41,11 +41,15 @@ function parseLanguageAndProperties(startMatch: RegExpMatchArray | string[]): {
   };
 }
 
-export function extractCodeContent(
-  startMatch: RegExpMatchArray | string[],
-  endMatch: RegExpMatchArray | string[] | null,
-  linesInBetween: string[] | null
-): string {
+export function extractCodeContent({
+  startMatch,
+  endMatch,
+  linesInBetween,
+}: {
+  startMatch: RegExpMatchArray | string[];
+  endMatch: RegExpMatchArray | string[] | null;
+  linesInBetween: string[] | null;
+}): string {
   if (!linesInBetween) {
     // No lines in between, code will be empty
     return '';
@@ -108,11 +112,11 @@ export const CODE_TRANSFORMER: MultilineElementTransformer = {
   replace: (rootNode, children, startMatch, endMatch, linesInBetween) => {
     const { language, id } = parseLanguageAndProperties(startMatch);
 
-    let code = extractCodeContent(
+    let code = extractCodeContent({
       startMatch,
       endMatch,
-      !children ? linesInBetween : null
-    );
+      linesInBetween: !children ? linesInBetween : null,
+    });
 
     // Use default code if no content is provided
     if (!code.trim()) {

@@ -14,7 +14,7 @@ func TestRetryWithExponentialBackoff(t *testing.T) {
 			return nil
 		}
 
-		err := retryWithExponentialBackoff(fn, 5, 10*time.Millisecond)
+		err := retryWithExponentialBackoff(fn, retryOptions{maxRetries: 5, initialDelay: 10 * time.Millisecond})
 
 		if err != nil {
 			t.Errorf("Expected no error, got %v", err)
@@ -35,7 +35,7 @@ func TestRetryWithExponentialBackoff(t *testing.T) {
 			return nil
 		}
 
-		err := retryWithExponentialBackoff(fn, 5, 1*time.Millisecond)
+		err := retryWithExponentialBackoff(fn, retryOptions{maxRetries: 5, initialDelay: 1 * time.Millisecond})
 
 		if err != nil {
 			t.Errorf("Expected no error, got %v", err)
@@ -53,7 +53,7 @@ func TestRetryWithExponentialBackoff(t *testing.T) {
 			return retryableErr
 		}
 
-		err := retryWithExponentialBackoff(fn, 3, 1*time.Millisecond)
+		err := retryWithExponentialBackoff(fn, retryOptions{maxRetries: 3, initialDelay: 1 * time.Millisecond})
 
 		if err == nil {
 			t.Error("Expected error, got nil")
@@ -75,7 +75,7 @@ func TestRetryWithExponentialBackoff(t *testing.T) {
 		}
 
 		start := time.Now()
-		retryWithExponentialBackoff(fn, 4, 10*time.Millisecond)
+		retryWithExponentialBackoff(fn, retryOptions{maxRetries: 4, initialDelay: 10 * time.Millisecond})
 		elapsed := time.Since(start)
 
 		// Expected delays: 10ms + 20ms + 40ms = 70ms minimum

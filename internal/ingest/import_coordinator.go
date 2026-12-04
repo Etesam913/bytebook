@@ -239,7 +239,12 @@ func (c *BulkImportCoordinator) processRequest(relativeFolderPath string) {
 
 	idx := search.TrackBatches(c.index.RLock())
 	folderErr := search.IndexDiscoveredFolders(c.projectPath, directories, idx)
-	fileErr := search.IndexDiscoveredFiles(c.projectPath, filePaths, idx, bulkImportIndexWorkerCount)
+	fileErr := search.IndexDiscoveredFiles(search.DiscoveredFilesOptions{
+		ProjectPath: c.projectPath,
+		FilePaths:   filePaths,
+		Index:       idx,
+		WorkerCount: bulkImportIndexWorkerCount,
+	})
 	if folderErr != nil {
 		log.Printf("Error indexing folders in %s: %v", rootPath, folderErr)
 	}
@@ -247,7 +252,12 @@ func (c *BulkImportCoordinator) processRequest(relativeFolderPath string) {
 		log.Printf("Error indexing files in %s: %v", rootPath, fileErr)
 	}
 	if relativeFolderPath == "" && discoverySucceeded && folderErr == nil && fileErr == nil {
-		if err := search.ReconcileDocuments(c.projectPath, directories, filePaths, idx); err != nil {
+		if err := search.ReconcileDocuments(search.ReconcileDocumentsOptions{
+			ProjectPath: c.projectPath,
+			Directories: directories,
+			FilePaths:   filePaths,
+			Index:       idx,
+		}); err != nil {
 			log.Printf("Error reconciling search documents: %v", err)
 		}
 	}

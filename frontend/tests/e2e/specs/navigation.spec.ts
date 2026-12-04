@@ -10,13 +10,20 @@ import { BINDINGS, SERVICE_FILES } from '../utils/service-files';
 test.describe('Navigation', () => {
   test.beforeEach(async ({ context }) => {
     await mockNote(context, '# Economics research');
-    await mockBinding(context, BINDINGS.ALL_PATHS, MOCK_ALL_PATHS_RESPONSE);
-
-    await mockBinding(
+    await mockBinding({
       context,
-      { file: SERVICE_FILES.SETTINGS_SERVICE, method: 'GetProjectSettings' },
-      MOCK_PROJECT_SETTINGS_RESPONSE
-    );
+      identifier: BINDINGS.ALL_PATHS,
+      response: MOCK_ALL_PATHS_RESPONSE,
+    });
+
+    await mockBinding({
+      context,
+      identifier: {
+        file: SERVICE_FILES.SETTINGS_SERVICE,
+        method: 'GetProjectSettings',
+      },
+      response: MOCK_PROJECT_SETTINGS_RESPONSE,
+    });
   });
 
   test('opens a note from its folder and restores note and folder history', async ({
@@ -77,13 +84,21 @@ test.describe('Navigation', () => {
     });
     await expect(brokenLink).toBeVisible();
 
-    await updateMockBindingResponse(page, noteExists, false);
+    await updateMockBindingResponse({
+      page,
+      identifier: noteExists,
+      response: false,
+    });
     await brokenLink.click();
     await expect(
       page.getByRole('heading', { name: /note does not exist/ })
     ).toBeVisible();
 
-    await updateMockBindingResponse(page, noteExists, true);
+    await updateMockBindingResponse({
+      page,
+      identifier: noteExists,
+      response: true,
+    });
     await noteRow.click();
     await expect(page).toHaveURL(NOTE_URL);
     await expect(getEditor(page)).toContainText('Economics research');
