@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSetAtom } from 'jotai';
 import { MoveItemsToFolder } from '@bindings/services/filetreeservice';
-import { RenameFolder } from '@bindings/services/folderservice';
 import { SelectAttachmentPaths } from '@bindings/services/nodeservice';
 import { RenameFile } from '@bindings/services/noteservice';
 import { backendQueryAtom } from '@/atoms';
@@ -53,11 +52,7 @@ export function useTreeRenameItemMutation() {
       );
       const newPath = replaceLastPathSegment(oldPath, trimmedName);
 
-      await getBackendResponseData(
-        args.itemType === 'folder'
-          ? RenameFolder(oldPath, newPath)
-          : RenameFile(oldPath, newPath)
-      );
+      await getBackendResponseData(RenameFile(oldPath, newPath));
     },
   });
 }

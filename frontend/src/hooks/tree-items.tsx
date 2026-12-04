@@ -1,7 +1,7 @@
 import { allPathsQueries } from '@hooks/all-paths';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { AddFolder } from '@bindings/services/folderservice';
+import { AddFolder } from '@bindings/services/filetreeservice';
 import { AddNoteToFolder } from '@bindings/services/noteservice';
 import {
   createFilePath,

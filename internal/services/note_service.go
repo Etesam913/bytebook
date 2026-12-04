@@ -67,12 +67,11 @@ func (n *NoteService) RenameFile(oldFolderNotePath string, newFolderNotePath str
 	}
 
 	isDir := util.IsDirectory(oldPath)
+	itemType := "file"
+	if isDir {
+		itemType = "folder"
+	}
 	if collides {
-		itemType := "file"
-		if isDir {
-			itemType = "folder"
-		}
-
 		return config.BackendResponseWithData[string]{
 			Success: false,
 			Message: fmt.Sprintf("A %s with that name already exists", itemType),
@@ -99,7 +98,7 @@ func (n *NoteService) RenameFile(oldFolderNotePath string, newFolderNotePath str
 		log.Printf("RenameFile: %v", err)
 		return config.BackendResponseWithData[string]{
 			Success: false,
-			Message: "Failed to rename file or folder",
+			Message: fmt.Sprintf("Failed to rename %s", itemType),
 			Data:    "",
 		}
 	}

@@ -43,7 +43,7 @@ The app is a Wails v3 desktop app. The Go process runs the backend; the frontend
 | `events/`    | Listens to Wails app events and updates the search index / triggers UI refreshes                                                                                |
 | `ingest/`    | Background bulk import of large folder trees: indexes files and adds watches progressively                                                                      |
 | `cloudsync/` | Optional Firestore sync while signed in: reconcile on start, push local changes, pull remote ones                                                               |
-| `services/`  | Wails service structs (`NoteService`, `FolderService`, `FileTreeService`, `SearchService`, `SettingsService`, `TagsService`, `NodeService`, `SyncService`) — the RPC surface exposed to the frontend |
+| `services/`  | Wails service structs (`NoteService`, `FileTreeService`, `SearchService`, `SettingsService`, `TagsService`, `NodeService`, `SyncService`) — the RPC surface exposed to the frontend |
 | `ui/`        | Window creation and native menus                                                                                                                                |
 | `fonts/`     | Lists installed font families for the settings dialog                                                                                                           |
 | `apperr/`    | Errors whose messages are safe to show users                                                                                                                    |

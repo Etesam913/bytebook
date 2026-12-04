@@ -5,8 +5,6 @@
 export const SERVICE_FILES = {
   FILE_TREE_SERVICE:
     'github.com/etesam913/bytebook/internal/services/filetreeservice.js',
-  FOLDER_SERVICE:
-    'github.com/etesam913/bytebook/internal/services/folderservice.js',
   NOTE_SERVICE:
     'github.com/etesam913/bytebook/internal/services/noteservice.js',
   NODE_SERVICE:

@@ -51,7 +51,6 @@ func main() {
 		Name:        "bytebook",
 		Description: "A simple note taking app.",
 		Services: []application.Service{
-			application.NewService(&services.FolderService{ProjectPath: projectPath}),
 			application.NewService(&services.NoteService{ProjectPath: projectPath}),
 			application.NewService(&services.FileTreeService{ProjectPath: projectPath}),
 			application.NewService(&services.NodeService{ProjectPath: projectPath}),

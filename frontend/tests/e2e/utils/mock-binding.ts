@@ -24,7 +24,6 @@ import { SERVICE_FILES } from './service-files';
 
 type ServiceModules = {
   [SERVICE_FILES.FILE_TREE_SERVICE]: typeof import('@bindings/services/filetreeservice');
-  [SERVICE_FILES.FOLDER_SERVICE]: typeof import('@bindings/services/folderservice');
   [SERVICE_FILES.NOTE_SERVICE]: typeof import('@bindings/services/noteservice');
   [SERVICE_FILES.NODE_SERVICE]: typeof import('@bindings/services/nodeservice');
   [SERVICE_FILES.TAGS_SERVICE]: typeof import('@bindings/services/tagsservice');

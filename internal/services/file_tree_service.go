@@ -3,6 +3,7 @@ package services
 import (
 	"fmt"
 	"log"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -32,6 +33,43 @@ func (f *FileTreeService) GetAllPaths() config.BackendResponseWithData[[]string]
 	return config.BackendResponseWithData[[]string]{
 		Success: true,
 		Data:    paths,
+	}
+}
+
+// AddFolder creates a new folder at the given notes-relative path.
+// Returns a BackendResponseWithoutData indicating success or failure.
+func (f *FileTreeService) AddFolder(folderName string) config.BackendResponseWithoutData {
+	pathToFolder, err := config.NotesPath(f.ProjectPath, folderName)
+	if err != nil {
+		return config.BackendResponseWithoutData{
+			Success: false,
+			Message: fmt.Sprintf("Invalid folder name: %s", folderName),
+		}
+	}
+
+	info, err := os.Stat(pathToFolder)
+	if err == nil {
+		if info.IsDir() {
+			return config.BackendResponseWithoutData{
+				Success: false,
+				Message: fmt.Sprintf(
+					"Folder name, \"%s\", already exists, please choose a different name",
+					folderName,
+				),
+			}
+		}
+	}
+
+	// Ensure the directory exists
+	if err := os.MkdirAll(pathToFolder, os.ModePerm); err != nil {
+		return config.BackendResponseWithoutData{
+			Success: false,
+			Message: "Failed to create folder",
+		}
+	}
+
+	return config.BackendResponseWithoutData{
+		Success: true,
 	}
 }
 

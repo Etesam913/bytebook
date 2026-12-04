@@ -88,7 +88,7 @@ test('creates a folder beside the selected note and opens it', async ({
   context,
 }) => {
   const addFolder = {
-    file: SERVICE_FILES.FOLDER_SERVICE,
+    file: SERVICE_FILES.FILE_TREE_SERVICE,
     method: 'AddFolder',
   } as const;
   await mockBinding({
@@ -148,13 +148,13 @@ test('renames a folder and reopens its notes at the new path', async ({
   context,
 }) => {
   const rename = {
-    file: SERVICE_FILES.FOLDER_SERVICE,
-    method: 'RenameFolder',
+    file: SERVICE_FILES.NOTE_SERVICE,
+    method: 'RenameFile',
   } as const;
   await mockBinding({
     context,
     identifier: rename,
-    response: MOCK_SUCCESS_RESPONSE,
+    response: { ...MOCK_SUCCESS_RESPONSE, data: 'Course Notes' },
   });
   await mockNote(context, SAMPLE_NOTE_MARKDOWN);
   await page.goto('/notes/Economics%20Notes/Inflation.md');
