@@ -320,4 +320,21 @@ func TestRegenerateSearchIndex(t *testing.T) {
 		env.verifyDocumentExists("folder1/file1.pdf")
 		env.verifyDocumentExists("folder2/file2.jpg")
 	})
+
+	t.Run("should succeed and index valid notes when a dangling symlink exists", func(t *testing.T) {
+		env := setupTestEnv(t)
+
+		folderPath := env.createTestFolder("folder1")
+		env.createFile(folderPath, "note1.md", basicMarkdown)
+		env.createFile(folderPath, "note2.md", complexMarkdown)
+		require.NoError(t, os.Symlink("nonexistent.md", filepath.Join(env.NotesDir, "dangling.md")))
+
+		newIndex, err := RegenerateSearchIndex(env.TmpDir, env.Index)
+		require.NoError(t, err)
+		require.NotNil(t, newIndex)
+		env.Index = newIndex
+
+		env.verifyDocumentExists("folder1/note1.md")
+		env.verifyDocumentExists("folder1/note2.md")
+	})
 }

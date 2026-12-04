@@ -340,13 +340,19 @@ func addWatchWithRetry(watcher *fsnotify.Watcher, path string) error {
 
 // discoverImportSubtree walks a folder tree once and separates discovered
 // directories from files while preserving the existing hidden-path skip rules.
+// Per-entry walk errors on descendants are logged and skipped so unreadable
+// entries do not abort discovery of siblings.
 func discoverImportSubtree(rootPath string) ([]string, []string, error) {
 	directories := []string{}
 	filePaths := []string{}
 
 	err := filepath.WalkDir(rootPath, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
-			return err
+			if path == rootPath {
+				return err
+			}
+			log.Printf("Skipping unreadable path %s during discovery: %v", path, err)
+			return nil
 		}
 
 		if strings.HasPrefix(d.Name(), ".") && path != rootPath {

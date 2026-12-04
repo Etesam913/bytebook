@@ -109,7 +109,8 @@ func indexDiscoveredFiles(options DiscoveredFilesOptions, batchSize int) error {
 			}
 			job, err := buildDocumentJob(options.ProjectPath, filePath)
 			if err != nil {
-				return fmt.Errorf("build indexing job for %s: %w", filePath, err)
+				log.Printf("Skipping path %s during indexing: %v", filePath, err)
+				continue
 			}
 			if err := enqueueDocumentJob(ctx, jobs, job); err != nil {
 				return err
@@ -128,14 +129,21 @@ func indexDiscoveredFiles(options DiscoveredFilesOptions, batchSize int) error {
 
 // indexFiles owns the bounded pipeline. A discovery or batch error cancels
 // channel operations, and every goroutine exits before the caller gets the error.
+// Any documents already added to the batch are still flushed.
 func indexFiles(options fileIndexingOptions) error {
 	batch := options.index.NewBatch()
-	if err := indexFilesToBatch(batch, options); err != nil {
-		return err
+	indexErr := indexFilesToBatch(batch, options)
+
+	flushErr := flushBatch(options.index, batch)
+	if indexErr != nil {
+		if flushErr != nil {
+			log.Printf("Error flushing remaining indexing batch after indexing error: %v", flushErr)
+		}
+		return indexErr
 	}
 
-	if err := flushBatch(options.index, batch); err != nil {
-		return fmt.Errorf("flush final indexing batch: %w", err)
+	if flushErr != nil {
+		return fmt.Errorf("flush final indexing batch: %w", flushErr)
 	}
 
 	return nil
@@ -212,7 +220,8 @@ func addResultsToIndex(ctx context.Context, bleveIndex bleve.Index, bleveBatch *
 		}
 
 		if docResult.err != nil {
-			return fmt.Errorf("build document %s: %w", docResult.entryId, docResult.err)
+			log.Printf("Skipping document %s during indexing: %v", docResult.entryId, docResult.err)
+			continue
 		}
 
 		if err := bleveBatch.Index(docResult.entryId, docResult.document); err != nil {
@@ -227,7 +236,7 @@ func addResultsToIndex(ctx context.Context, bleveIndex bleve.Index, bleveBatch *
 	}
 }
 
-// populateJobs walks a subtree once, skipping hidden entries and the notes root.
+// populateJobs walks a subtree once, skipping hidden entries, unreadable descendants, and the notes root.
 func populateJobs(ctx context.Context, projectPath, root string, jobs chan<- documentJob) error {
 	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -235,7 +244,11 @@ func populateJobs(ctx context.Context, projectPath, root string, jobs chan<- doc
 		}
 
 		if err != nil {
-			return err
+			if path == root {
+				return err
+			}
+			log.Printf("Skipping unreadable path %s during indexing: %v", path, err)
+			return nil
 		}
 
 		if path == filepath.Join(projectPath, "notes") {
@@ -251,7 +264,8 @@ func populateJobs(ctx context.Context, projectPath, root string, jobs chan<- doc
 
 		job, err := buildDocumentJob(projectPath, path)
 		if err != nil {
-			return err
+			log.Printf("Skipping path %s during indexing: %v", path, err)
+			return nil
 		}
 
 		job.isFolder = entry.IsDir()

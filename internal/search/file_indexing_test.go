@@ -246,6 +246,58 @@ func TestIndexFolderTree(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, deepAttachmentDoc)
 	})
+
+	t.Run("skips dangling symlinks and flushes valid notes", func(t *testing.T) {
+		projectDir, notesDir := setupTempNotesDir(t)
+		index := createTempIndex(t, projectDir)
+
+		writeFilesRelative(t, notesDir, map[string]string{
+			"note1.md": "# Note 1",
+			"note2.md": "# Note 2",
+		})
+		require.NoError(t, os.Symlink("nonexistent.md", filepath.Join(notesDir, "dangling.md")))
+
+		require.NoError(t, IndexFolderTree(projectDir, "", index))
+
+		for _, id := range []string{"note1.md", "note2.md"} {
+			doc, err := index.Document(id)
+			require.NoError(t, err)
+			assert.NotNil(t, doc, id)
+		}
+		danglingDoc, err := index.Document("dangling.md")
+		require.NoError(t, err)
+		assert.Nil(t, danglingDoc)
+	})
+
+	t.Run("skips unreadable subdirectories and continues indexing siblings", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root ignores directory permission restrictions")
+		}
+
+		projectDir, notesDir := setupTempNotesDir(t)
+		index := createTempIndex(t, projectDir)
+
+		// filepath.WalkDir visits entries in lexical order, so aaa_locked fails
+		// os.ReadDir before zzz_sibling is reached; sibling indexing proves the
+		// walk logged and skipped the error instead of aborting.
+		lockedDir := filepath.Join(notesDir, "aaa_locked")
+		require.NoError(t, os.MkdirAll(lockedDir, 0755))
+		require.NoError(t, os.WriteFile(filepath.Join(lockedDir, "secret.md"), []byte("# Secret"), 0644))
+		require.NoError(t, os.Chmod(lockedDir, 0000))
+		t.Cleanup(func() {
+			_ = os.Chmod(lockedDir, 0755)
+		})
+
+		writeFilesRelative(t, notesDir, map[string]string{
+			filepath.Join("zzz_sibling", "note.md"): "# Sibling",
+		})
+
+		require.NoError(t, IndexFolderTree(projectDir, "", index))
+
+		siblingDoc, err := index.Document(filepath.Join("zzz_sibling", "note.md"))
+		require.NoError(t, err)
+		assert.NotNil(t, siblingDoc)
+	})
 }
 
 func TestIndexDiscoveredFilesSkipsHiddenSidecars(t *testing.T) {
@@ -322,7 +374,7 @@ func TestIndexDiscoveredFilesPipeline(t *testing.T) {
 		assert.Equal(t, uint64(len(paths)), count)
 	})
 
-	t.Run("does not flush an incomplete batch when markdown cannot be read", func(t *testing.T) {
+	t.Run("skips unreadable files and flushes remaining documents", func(t *testing.T) {
 		projectDir, notesDir := setupTempNotesDir(t)
 		index := createTempIndex(t, projectDir)
 
@@ -338,8 +390,8 @@ func TestIndexDiscoveredFilesPipeline(t *testing.T) {
 			WorkerCount: 2,
 		})
 
-		require.Error(t, err)
-		result, err := index.Search(bleve.NewSearchRequest(bleve.NewMatchQuery("Original")))
+		require.NoError(t, err)
+		result, err := index.Search(bleve.NewSearchRequest(bleve.NewMatchQuery("New")))
 		require.NoError(t, err)
 		assert.Equal(t, uint64(1), result.Total)
 		count, err := index.DocCount()

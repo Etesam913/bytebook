@@ -1,6 +1,7 @@
 package ingest
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -469,19 +470,64 @@ func TestStartupCatchUpReconcilesFiles(t *testing.T) {
 	})
 
 	t.Run("Failed indexing preserves stale documents", func(t *testing.T) {
-		// Arrange
-		coordinator, index, root := setup(t)
-		require.NoError(t, os.Symlink("unreadable.md", filepath.Join(root, "unreadable.md")))
+		coordinator, index, _ := setup(t)
+		require.NoError(t, coordinator.index.Swap(func(old bleve.Index) (bleve.Index, error) {
+			return &failingBatchIndex{testBatchIndex: old, err: errors.New("batch failed")}, nil
+		}))
 
-		// Act
 		coordinator.processRequest("")
 
-		// Assert
 		for _, id := range []string{"deleted.md", "deleted.png", "nested/renamed.md"} {
 			doc, err := index.Document(id)
 			require.NoError(t, err)
 			assert.NotNil(t, doc, "failed indexing must not prune: %s", id)
 		}
+	})
+
+	t.Run("Dangling symlinks are skipped without aborting startup catch-up", func(t *testing.T) {
+		coordinator, index, root := setup(t)
+		require.NoError(t, os.Symlink("unreadable.md", filepath.Join(root, "unreadable.md")))
+
+		coordinator.processRequest("")
+
+		for _, id := range []string{"note.md", "asset.png", "nested/moved.md", "added.md"} {
+			doc, err := index.Document(id)
+			require.NoError(t, err)
+			assert.NotNil(t, doc, id)
+		}
+		for _, id := range []string{"deleted.md", "deleted.png", "nested/renamed.md", "unreadable.md"} {
+			doc, err := index.Document(id)
+			require.NoError(t, err)
+			assert.Nil(t, doc, id)
+		}
+	})
+
+	t.Run("Unreadable subdirectories do not stop discovery of sibling folders", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root ignores directory permission restrictions")
+		}
+
+		coordinator, index, root := setup(t)
+		// filepath.WalkDir visits entries in lexical order, so aaa_locked fails
+		// os.ReadDir before zzz_sibling is reached; sibling indexing proves
+		// discovery logged and skipped the error instead of aborting.
+		lockedDir := filepath.Join(root, "aaa_locked")
+		require.NoError(t, os.MkdirAll(lockedDir, 0755))
+		require.NoError(t, os.WriteFile(filepath.Join(lockedDir, "secret.md"), []byte("# secret"), 0644))
+		require.NoError(t, os.Chmod(lockedDir, 0000))
+		t.Cleanup(func() {
+			_ = os.Chmod(lockedDir, 0755)
+		})
+
+		siblingDir := filepath.Join(root, "zzz_sibling")
+		require.NoError(t, os.MkdirAll(siblingDir, 0755))
+		require.NoError(t, os.WriteFile(filepath.Join(siblingDir, "after.md"), []byte("afterword"), 0644))
+
+		coordinator.processRequest("")
+
+		doc, err := index.Document("zzz_sibling/after.md")
+		require.NoError(t, err)
+		assert.NotNil(t, doc)
 	})
 
 	t.Run("An empty full scan removes all stale documents", func(t *testing.T) {
@@ -498,4 +544,17 @@ func TestStartupCatchUpReconcilesFiles(t *testing.T) {
 		require.NoError(t, err)
 		assert.Zero(t, count)
 	})
+}
+
+type testBatchIndex interface {
+	bleve.Index
+}
+
+type failingBatchIndex struct {
+	testBatchIndex
+	err error
+}
+
+func (f *failingBatchIndex) Batch(_ *bleve.Batch) error {
+	return f.err
 }
