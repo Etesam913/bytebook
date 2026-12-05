@@ -12,6 +12,16 @@ export const OPEN_LINK_EDITOR_COMMAND: LexicalCommand<void> = createCommand(
   'OPEN_LINK_EDITOR_COMMAND'
 );
 
+// Reuse each SVG as a mask so every note link needs only its anchor and text.
+const noteIcon = `url("data:image/svg+xml,${encodeURIComponent(noteIconMarkup)}")`;
+const folderIcon = `url("data:image/svg+xml,${encodeURIComponent(folderIconMarkup)}")`;
+
+// Both the live editor and the detached drag preview render internal links.
+export function setLinkIconStyles(container: HTMLElement) {
+  container.style.setProperty('--note-link-icon', noteIcon);
+  container.style.setProperty('--folder-link-icon', folderIcon);
+}
+
 /**
  * Upstream LinkNode plus Bytebook's note links: `wails:` URLs pass
  * sanitization and render with a page icon. Registered through node
@@ -30,10 +40,8 @@ export class BytebookLinkNode extends LinkNode {
     const element = super.createDOM(config);
     if (isInternalLink(this.__url)) {
       element.classList.add(INTERNAL_LINK_CLASS);
-      const iconMarkup = isInternalFolderLink(this.__url)
-        ? folderIconMarkup
-        : noteIconMarkup;
-      element.insertAdjacentHTML('afterbegin', iconMarkup);
+      if (isInternalFolderLink(this.__url))
+        element.classList.add('link-folder');
     }
     return element;
   }

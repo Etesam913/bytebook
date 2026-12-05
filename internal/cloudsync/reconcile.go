@@ -34,9 +34,6 @@ var SYNC_WORKERS = 32
 // How many notes a reconcile handles between saves of the sync state.
 var STATE_FLUSH_INTERVAL = 500
 
-// How many notes a reconcile finishes between progress lines in the log.
-var LOG_INTERVAL = 1000
-
 // Log labels of the actions worth a log line.
 // ActionNone and ActionRecordOnly transfer nothing, so they stay silent.
 var actionLabels = map[Action]string{
@@ -594,9 +591,6 @@ func (s *session) reconcile() {
 		}
 		if counted {
 			progress.Done++
-			if progress.Done%LOG_INTERVAL == 0 {
-				log.Printf("[sync] reconcile progress: %d of %d notes", progress.Done, progress.Total)
-			}
 		}
 		if visits%PROGRESS_INTERVAL == 0 {
 			s.engine.setStatus(progress)

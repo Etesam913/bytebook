@@ -6,6 +6,7 @@ import {
 import type { Dispatch, SetStateAction } from 'react';
 import { createGhostElementFromHtmlElement } from '@utils/draggable';
 import { constructGhostElementForNode } from './ghost-elements';
+import { setLinkIconStyles } from '../../nodes/link';
 import { $isCodeNode } from '../../nodes/code';
 import { createCodeGhost } from './code-ghost';
 import { DRAGGABLE_BLOCK_MENU_CLASSNAME, DRAG_DATA_FORMAT } from './constants';
@@ -36,6 +37,7 @@ export function handleDragStart({
   let nodeKey = '';
   let isCompactPreview = false;
   const ghostElement = document.createElement('div');
+  setLinkIconStyles(ghostElement);
   ghostElement.id = 'block-element';
   ghostElement.className = 'editor-content editor-drag-ghost';
   ghostElement.setAttribute('aria-hidden', 'true');

@@ -47,19 +47,15 @@ describe('BytebookLinkNode', () => {
     const dom = renderLink(createTestEditor(), 'wails:/notes/Folder/Note.md');
     expect(dom.getAttribute('href')).toBe('wails:/notes/Folder/Note.md');
     expect(dom.classList.contains('link-internal')).toBe(true);
-    expect(dom.querySelector('svg')).not.toBeNull();
+    expect(dom.classList.contains('link-folder')).toBe(false);
   });
 
   it('renders folder links with a folder icon instead of a page icon', () => {
     const editor = createTestEditor();
-    const note = renderLink(editor, 'wails:/notes/Folder/Note.md');
     const folder = renderLink(editor, 'wails:/notes/Folder/');
 
     expect(folder.classList.contains('link-internal')).toBe(true);
-    expect(folder.querySelector('svg')).not.toBeNull();
-    expect(folder.querySelector('svg')!.outerHTML).not.toBe(
-      note.querySelector('svg')!.outerHTML
-    );
+    expect(folder.classList.contains('link-folder')).toBe(true);
   });
 
   it('sanitizes external links like upstream and skips the icon', () => {
@@ -71,6 +67,5 @@ describe('BytebookLinkNode', () => {
     const external = renderLink(editor, 'https://example.com/docs');
     expect(external.getAttribute('href')).toBe('https://example.com/docs');
     expect(external.classList.contains('link-internal')).toBe(false);
-    expect(external.querySelector('svg')).toBeNull();
   });
 });

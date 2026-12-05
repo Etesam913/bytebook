@@ -4,18 +4,19 @@
 const GROUP_SIZE = 32;
 const MIN_BLOCKS = 256;
 
+function isProseBlock(block: Element) {
+  return (
+    block.matches('p, h1, h2, h3, h4, h5, h6, ul, ol, hr') &&
+    !block.querySelector('table, [data-lexical-decorator]')
+  );
+}
+
 function styleGroup(slot: HTMLSlotElement, blocks: Element[]) {
   const group = slot.parentElement!;
   // Keep document navigation endpoints and the overflow of rich blocks visible.
   const interior =
     blocks[0]?.previousElementSibling && blocks.at(-1)?.nextElementSibling;
-  const prose =
-    interior &&
-    blocks.every(
-      (block) =>
-        block.tagName === 'P' &&
-        !block.querySelector('[data-lexical-decorator]')
-    );
+  const prose = interior && blocks.every(isProseBlock);
 
   group.part.toggle('prose-group', Boolean(prose));
   group.style.setProperty('--estimated-group-height', blocks.length * 8 + 'lh');
@@ -103,13 +104,12 @@ export function observeEditorLayout(root: HTMLElement) {
     const edits = records.filter((record) => record.target === root);
     if (edits.length) updateBlocks(edits);
 
-    // An inline attachment can change a paragraph's overflow without replacing the block.
+    // An inline attachment can change a block's overflow without replacing it.
     const touched = new Set<HTMLSlotElement>();
     for (const { target } of records) {
       if (target === root || !(target instanceof Element)) continue;
-      const paragraph = target.closest('p');
-      if (paragraph?.parentElement === root && paragraph.assignedSlot)
-        touched.add(paragraph.assignedSlot);
+      const block = target.closest('.editor-content > *');
+      if (block?.assignedSlot) touched.add(block.assignedSlot);
     }
 
     for (const slot of touched) styleGroup(slot, slot.assignedElements());

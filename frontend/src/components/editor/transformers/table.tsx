@@ -167,7 +167,7 @@ export function createTableTransformer(
       return output.join('\n');
     },
     regExp: TABLE_ROW_REG_EXP,
-    replace: (parentNode, _children, match) => {
+    replace: (parentNode, _children, match, isImport) => {
       void _children;
       const matchedRow = match[0];
       if (matchedRow === undefined) return;
@@ -260,10 +260,10 @@ export function createTableTransformer(
           transformers,
         });
         parentNode.remove();
-        previousSibling.selectEnd();
+        if (!isImport) previousSibling.selectEnd();
       } else {
         parentNode.replace(table);
-        table.selectEnd();
+        if (!isImport) table.selectEnd();
       }
     },
     type: 'element',

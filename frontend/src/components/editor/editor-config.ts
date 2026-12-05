@@ -13,6 +13,7 @@ import {
   type CreateEditorArgs,
   type EditorThemeClasses,
   SKIP_DOM_SELECTION_TAG,
+  HISTORY_MERGE_TAG,
   LineBreakNode,
   ParagraphNode,
 } from 'lexical';
@@ -20,7 +21,11 @@ import { $importNoteMarkdown } from './utils/markdown/document';
 import { CodeNode } from './nodes/code';
 import { FileNode } from './nodes/file';
 import { AutoLinkNode, LinkNode } from '@lexical/link';
-import { BytebookLinkNode, linkNodeReplacement } from './nodes/link';
+import {
+  BytebookLinkNode,
+  linkNodeReplacement,
+  setLinkIconStyles,
+} from './nodes/link';
 
 // Catch any errors that occur during Lexical updates and log them
 // or throw them as needed. If you don't throw them, Lexical will
@@ -104,21 +109,25 @@ export function createNoteComposer(
     },
   });
 
+  let needsInitialImport = true;
   editor.registerRootListener((root) => {
     if (!root) return;
+    setLinkIconStyles(root);
     layout = observeEditorLayout(root);
+    // Let plugins register on the empty editor before importing. StrictMode can
+    // detach and reattach the same root during this commit.
+    queueMicrotask(() => {
+      if (!needsInitialImport || editor.getRootElement() !== root) return;
+      needsInitialImport = false;
+      editor.update(() => $importNoteMarkdown(content, folder), {
+        tag: ['note:initial-load', SKIP_DOM_SELECTION_TAG, HISTORY_MERGE_TAG],
+      });
+    });
     return () => {
       layout?.disconnect();
       layout = undefined;
     };
   });
-
-  editor.update(
-    () => {
-      $importNoteMarkdown(content, folder);
-    },
-    { tag: ['note:initial-load', SKIP_DOM_SELECTION_TAG] }
-  );
 
   return [editor, createLexicalComposerContext(null, editorConfig.theme)];
 }

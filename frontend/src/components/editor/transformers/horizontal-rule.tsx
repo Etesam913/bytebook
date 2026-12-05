@@ -22,7 +22,7 @@ export const HR: ElementTransformer = {
       parentNode.insertBefore(line);
     }
 
-    line.selectNext();
+    if (!isImport) line.selectNext();
   },
   type: 'element',
 };

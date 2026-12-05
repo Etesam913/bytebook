@@ -176,14 +176,14 @@ textarea,
   /* Avoid paint containment so floating node affordances can render outside blocks. */
   contain: layout style;
 
-  /* A single visibility check covers a group of paragraphs during selection and typing. */
+  /* A single visibility check covers a group of text blocks during selection and typing. */
   @media screen {
     &::part(prose-group) {
       content-visibility: auto;
       contain-intrinsic-block-size: auto var(--estimated-group-height);
     }
 
-    &::part(find-match) {
+    &[data-find-active]::part(prose-group) {
       content-visibility: visible;
     }
   }
@@ -249,9 +249,15 @@ textarea,
     @apply text-(--accent-color) underline decoration-2 underline-offset-2 cursor-pointer;
   }
 
-  .link-internal > svg {
+  .link-internal::before {
+    content: '';
+    mask: var(--note-link-icon) center / contain no-repeat;
     /* Account for the icon's bottom viewBox inset so its stroke meets the text baseline. */
-    @apply inline-block align-baseline mr-0.5 translate-y-[calc(1.25rem/18)];
+    @apply inline-block size-5 bg-current align-baseline mr-0.5 translate-y-[calc(1.25rem/18)];
+  }
+
+  .link-folder::before {
+    mask-image: var(--folder-link-icon);
   }
 
   .link-internal:hover {
