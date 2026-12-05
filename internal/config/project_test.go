@@ -142,19 +142,51 @@ func TestGetProjectSettings(t *testing.T) {
 		assert.Equal(t, MaxCodeBlockFontSize, settings.Code.CodeBlockFontSize)
 	})
 
-	t.Run("Returns invalid JSON without replacing it", func(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		contents string
+	}{
+		{name: "invalid JSON", contents: "{invalid"},
+		{name: "invalid settings types", contents: `{"appearance":{"theme":"dark","editorFontSize":14.5}}`},
+	} {
+		t.Run("Backs up "+test.name+" and persists defaults", func(t *testing.T) {
+			projectPath := t.TempDir()
+			settingsPath := SettingsFile(projectPath)
+			require.NoError(t, os.MkdirAll(filepath.Dir(settingsPath), 0o755))
+			require.NoError(t, os.WriteFile(settingsPath, []byte(test.contents), 0o644))
+			previousBackup := settingsPath + ".corrupt-previous"
+			require.NoError(t, os.WriteFile(previousBackup, []byte("older backup"), 0o600))
+
+			settings, err := GetProjectSettings(projectPath)
+
+			require.NoError(t, err)
+			assert.Equal(t, "light", settings.Appearance.Theme)
+			assert.Equal(t, DefaultEditorFontSize, settings.Appearance.EditorFontSize)
+			assert.Equal(t, settings, readProjectSettingsFixture(t, settingsPath))
+			backups, err := filepath.Glob(settingsPath + ".corrupt-*")
+			require.NoError(t, err)
+			require.Len(t, backups, 2)
+			for _, path := range backups {
+				contents, err := os.ReadFile(path)
+				require.NoError(t, err)
+				if path == previousBackup {
+					assert.Equal(t, "older backup", string(contents))
+				} else {
+					assert.Equal(t, test.contents, string(contents))
+				}
+			}
+		})
+	}
+
+	t.Run("Returns read errors without replacing settings", func(t *testing.T) {
 		projectPath := t.TempDir()
-		settingsPath := filepath.Join(projectPath, "settings", "settings.json")
-		require.NoError(t, os.MkdirAll(filepath.Dir(settingsPath), 0o755))
-		invalidJSON := []byte("{invalid")
-		require.NoError(t, os.WriteFile(settingsPath, invalidJSON, 0o644))
+		settingsPath := SettingsFile(projectPath)
+		require.NoError(t, os.MkdirAll(settingsPath, 0o755))
 
 		_, err := GetProjectSettings(projectPath)
 
 		assert.Error(t, err)
-		persisted, readErr := os.ReadFile(settingsPath)
-		require.NoError(t, readErr)
-		assert.Equal(t, invalidJSON, persisted)
+		assert.DirExists(t, settingsPath)
 	})
 }
 
@@ -238,6 +270,21 @@ func TestPinnedPathUpdates(t *testing.T) {
 }
 
 func TestLoadProjectSettings(t *testing.T) {
+	t.Run("Leaves invalid JSON in place", func(t *testing.T) {
+		projectPath := t.TempDir()
+		settingsPath := SettingsFile(projectPath)
+		require.NoError(t, os.MkdirAll(filepath.Dir(settingsPath), 0o755))
+		invalidJSON := []byte("{invalid")
+		require.NoError(t, os.WriteFile(settingsPath, invalidJSON, 0o644))
+
+		_, err := LoadProjectSettings(projectPath)
+
+		assert.Error(t, err)
+		contents, err := os.ReadFile(settingsPath)
+		require.NoError(t, err)
+		assert.Equal(t, invalidJSON, contents)
+	})
+
 	t.Run("Does not create missing settings", func(t *testing.T) {
 		projectPath := t.TempDir()
 

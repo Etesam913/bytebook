@@ -1,13 +1,16 @@
 package config
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"math"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/etesam913/bytebook/internal/util"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -27,6 +30,9 @@ const MaxCodeBlockFontSize = 24
 const DefaultCodeBlockLanguage = "python"
 
 var validCodeBlockLanguages = []string{"python", "go", "javascript", "java", "text"}
+
+// Serialize settings recovery with settings writes.
+var settingsMu sync.Mutex
 
 // NotesDir returns the project's notes directory.
 func NotesDir(projectPath string) string {
@@ -127,15 +133,31 @@ func SettingsFile(projectPath string) string {
 
 // LoadProjectSettings reads and normalizes existing settings without creating or writing files.
 func LoadProjectSettings(projectPath string) (ProjectSettingsJson, error) {
-	var settings ProjectSettingsJson
-	if err := util.ReadJsonFromPath(SettingsFile(projectPath), &settings); err != nil {
-		return settings, fmt.Errorf("failed to load project settings: %w", err)
+	settings, _, err := loadProjectSettings(projectPath)
+	return settings, err
+}
+
+func loadProjectSettings(projectPath string) (ProjectSettingsJson, []byte, error) {
+	data, err := os.ReadFile(SettingsFile(projectPath))
+	if err != nil {
+		return ProjectSettingsJson{}, nil, fmt.Errorf("failed to read project settings: %w", err)
 	}
-	return NormalizeProjectSettings(projectPath, settings), nil
+
+	var settings ProjectSettingsJson
+	if err := json.Unmarshal(data, &settings); err != nil {
+		return ProjectSettingsJson{}, data, fmt.Errorf("failed to decode project settings: %w", err)
+	}
+	return NormalizeProjectSettings(projectPath, settings), nil, nil
 }
 
 // SaveProjectSettings normalizes and writes settings, returning the persisted values.
 func SaveProjectSettings(projectPath string, settings ProjectSettingsJson) (ProjectSettingsJson, error) {
+	settingsMu.Lock()
+	defer settingsMu.Unlock()
+	return saveProjectSettings(projectPath, settings)
+}
+
+func saveProjectSettings(projectPath string, settings ProjectSettingsJson) (ProjectSettingsJson, error) {
 	settings = NormalizeProjectSettings(projectPath, settings)
 
 	if err := os.MkdirAll(filepath.Dir(SettingsFile(projectPath)), 0o755); err != nil {
@@ -149,11 +171,27 @@ func SaveProjectSettings(projectPath string, settings ProjectSettingsJson) (Proj
 	return settings, nil
 }
 
-// GetProjectSettings loads settings, creating defaults only when the file is missing.
+// GetProjectSettings loads existing settings or creates defaults, backing up malformed settings first.
 func GetProjectSettings(projectPath string) (ProjectSettingsJson, error) {
-	settings, err := LoadProjectSettings(projectPath)
+	settingsMu.Lock()
+	defer settingsMu.Unlock()
+
+	settings, malformed, err := loadProjectSettings(projectPath)
+	if err == nil {
+		return settings, nil
+	}
 	if !errors.Is(err, os.ErrNotExist) {
-		return settings, err
+		var syntaxError *json.SyntaxError
+		var typeError *json.UnmarshalTypeError
+		if !errors.As(err, &syntaxError) && !errors.As(err, &typeError) {
+			return settings, err
+		}
+
+		backupPath, backupErr := backupMalformedSettings(SettingsFile(projectPath), malformed)
+		if backupErr != nil {
+			return settings, fmt.Errorf("failed to back up malformed project settings: %w", backupErr)
+		}
+		log.Printf("Backed up malformed project settings to %q: %v", backupPath, err)
 	}
 
 	// Default settings
@@ -184,7 +222,24 @@ func GetProjectSettings(projectPath string) (ProjectSettingsJson, error) {
 		},
 	}
 
-	return SaveProjectSettings(projectPath, defaultSettings)
+	return saveProjectSettings(projectPath, defaultSettings)
+}
+
+func backupMalformedSettings(settingsPath string, data []byte) (string, error) {
+	backup, err := os.CreateTemp(filepath.Dir(settingsPath), filepath.Base(settingsPath)+".corrupt-*")
+	if err != nil {
+		return "", err
+	}
+
+	_, err = backup.Write(data)
+	if err == nil {
+		err = backup.Sync()
+	}
+	if err = errors.Join(err, backup.Close()); err != nil {
+		os.Remove(backup.Name())
+		return "", err
+	}
+	return backup.Name(), nil
 }
 
 type numericSettingBounds[T ~int | ~float64] struct {
@@ -258,6 +313,9 @@ func validPinned(projectPath string, pinned []string) []string {
 // and writes back only if the resulting slice differs from the original. It is
 // a no-op (and returns nil) when settings.json does not exist.
 func updatePinnedNotesOnDisk(projectPath string, transform func([]string) []string) error {
+	settingsMu.Lock()
+	defer settingsMu.Unlock()
+
 	settingsPath := SettingsFile(projectPath)
 
 	// Read raw pins: a renamed source no longer exists, but still needs rewriting.
