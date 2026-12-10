@@ -1,9 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Loader } from '@/icons/loader';
 import { useSetAtom } from 'jotai/react';
-import { getDefaultButtonVariants } from '@/animations';
 import { openDialogAtom } from '@/atoms';
-import { MotionButton } from '@components/buttons';
 import { useSaveSearchMutation } from './search';
 import { useEditTagsFormMutation } from './tags';
 import {
@@ -36,28 +34,6 @@ const SettingsDialog = lazy(() =>
     default: module.SettingsDialog,
   }))
 );
-
-// The full-width submit button shared by the form dialogs opened from hooks.
-export function DialogSubmitButton({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <MotionButton
-      {...getDefaultButtonVariants({
-        disabled: false,
-        whileHover: 1.05,
-        whileTap: 0.95,
-        whileFocus: 1.05,
-      })}
-      className="w-[calc(100%-1.5rem)] mx-auto text-center justify-center"
-      type="submit"
-    >
-      {children}
-    </MotionButton>
-  );
-}
 
 /*
  * Custom hook that returns a function to open a "Save Search" dialog.

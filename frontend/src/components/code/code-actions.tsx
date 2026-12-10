@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 import type { LexicalEditor } from 'lexical';
 import { AnimatePresence, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
@@ -6,7 +6,7 @@ import type { Key } from 'react-aria-components';
 import { Button } from 'react-aria-components/Button';
 import { MenuTrigger } from 'react-aria-components/Menu';
 import { toast } from '@utils/toast';
-import { MotionIconButton } from '@components/buttons';
+import { AppIconButton } from '@components/buttons';
 import { Check3 } from '@/icons/check-3';
 import { Duplicate2 } from '@/icons/duplicate-2';
 import { Maximize } from '@/icons/maximize';
@@ -14,7 +14,7 @@ import { Minimize } from '@/icons/minimize';
 import { HorizontalDots } from '@/icons/horizontal-dots';
 import { AppMenu, AppMenuItem, AppMenuPopover } from '@components/menu';
 import { Tooltip } from '@components/tooltip';
-import type { CodeMirrorRef } from './types';
+import type { EditorView } from '@codemirror/view';
 import { Trash } from '@/icons/trash';
 import { removeDecoratorNode } from '@utils/commands';
 import { cn } from '@utils/string-formatting';
@@ -24,18 +24,16 @@ const COPY_CONFIRMATION_MS = 1500;
 export function CodeActions({
   nodeKey,
   lexicalEditor,
-  codeMirrorInstance,
+  activeViewRef,
   isExpanded,
-  expandCodeBlock,
-  collapseCodeBlock,
+  onExpandedChange,
   isSelected,
 }: {
   nodeKey: string;
   lexicalEditor: LexicalEditor;
-  codeMirrorInstance: CodeMirrorRef;
+  activeViewRef: RefObject<EditorView | null>;
   isExpanded: boolean;
-  expandCodeBlock: () => void;
-  collapseCodeBlock: () => void;
+  onExpandedChange: (expanded: boolean) => void;
   isSelected: boolean;
 }) {
   const [copyConfirmation, setCopyConfirmation] = useState(0);
@@ -74,8 +72,7 @@ export function CodeActions({
   ];
 
   async function copyCode() {
-    if (!codeMirrorInstance?.view) return;
-    const editorContent = codeMirrorInstance.view.state.doc.toString();
+    const editorContent = activeViewRef.current?.state.doc.toString();
     if (!editorContent) return;
 
     try {
@@ -101,21 +98,6 @@ export function CodeActions({
     }
   }
 
-  const menuPopover = (
-    <AppMenuPopover
-      className="w-32 [font-family:var(--app-font-family)]"
-      placement="bottom end"
-    >
-      <AppMenu onAction={handleAction}>
-        {items.map((item) => (
-          <AppMenuItem key={item.id} id={item.id} textValue={item.textValue}>
-            {item.label}
-          </AppMenuItem>
-        ))}
-      </AppMenu>
-    </AppMenuPopover>
-  );
-
   return (
     <div
       data-drag-ghost-exclude
@@ -129,11 +111,10 @@ export function CodeActions({
       <Tooltip
         content={isExpanded ? 'Minimize' : 'Maximize'}
         placement={isExpanded ? 'bottom' : 'top'}
-        className="[font-family:var(--app-font-family)]"
       >
-        <MotionIconButton
+        <AppIconButton
           aria-label={isExpanded ? 'Minimize' : 'Maximize'}
-          onPress={isExpanded ? collapseCodeBlock : expandCodeBlock}
+          onPress={() => onExpandedChange(!isExpanded)}
         >
           {isExpanded ? (
             <Minimize
@@ -148,13 +129,12 @@ export function CodeActions({
               width="1.125rem"
             />
           )}
-        </MotionIconButton>
+        </AppIconButton>
       </Tooltip>
       <MenuTrigger>
         <Tooltip
           content="More actions"
           placement={isExpanded ? 'bottom' : 'top'}
-          className="[font-family:var(--app-font-family)]"
         >
           <Button
             aria-label="More actions"
@@ -192,7 +172,19 @@ export function CodeActions({
             </span>
           </Button>
         </Tooltip>
-        {menuPopover}
+        <AppMenuPopover className="w-32" placement="bottom end">
+          <AppMenu onAction={handleAction}>
+            {items.map((item) => (
+              <AppMenuItem
+                key={item.id}
+                id={item.id}
+                textValue={item.textValue}
+              >
+                {item.label}
+              </AppMenuItem>
+            ))}
+          </AppMenu>
+        </AppMenuPopover>
       </MenuTrigger>
       {/* Keep the live region accessible while the menu is dismissing. */}
       <span role="status" data-live-announcer="true" className="sr-only">

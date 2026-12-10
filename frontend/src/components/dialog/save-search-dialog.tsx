@@ -1,7 +1,7 @@
 import { BookBookmark } from '@/icons/book-bookmark';
 import { DialogErrorText } from '@components/dialog/dialog-error-text';
 import { AppTextField } from '@components/input/text-field';
-import { DialogSubmitButton } from '@hooks/dialogs';
+import { DialogSubmitButton } from './dialog-submit-button';
 
 export function SaveSearchDialogChildren({
   searchQuery,
@@ -29,7 +29,7 @@ export function SaveSearchDialogChildren({
         </div>
         <DialogErrorText errorText={errorText} />
       </fieldset>
-      <DialogSubmitButton>
+      <DialogSubmitButton scale={{ hover: 1.05, press: 0.95 }}>
         <span>Save Search</span>
         <BookBookmark height="1.25rem" width="1.25rem" />
       </DialogSubmitButton>

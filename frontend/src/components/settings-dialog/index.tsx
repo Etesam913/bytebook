@@ -1,7 +1,6 @@
 import { Tabs, TabPanel } from 'react-aria-components/Tabs';
 import { SettingsSidebar } from './sidebar';
 import { MotionButton } from '@components/buttons';
-import { getDefaultButtonVariants } from '@/animations';
 import { CodeBlockPage } from './code-block-page';
 import { SearchPage } from './search-page';
 import { GeneralPage } from './general-page';
@@ -47,7 +46,6 @@ export function SettingsDialog() {
           type="submit"
           aria-label="Close settings"
           aria-keyshortcuts="Meta+Enter"
-          {...getDefaultButtonVariants()}
           className="ml-auto w-36 flex justify-center"
         >
           Close

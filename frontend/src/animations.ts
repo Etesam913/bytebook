@@ -1,34 +1,5 @@
 import type { Easing } from 'motion/react';
 
-// Returns Motion animation variants for a button with configurable hover, tap, and focus scale values; returns empty object when disabled.
-export function getDefaultButtonVariants(params?: {
-  disabled?: boolean;
-  whileHover?: number;
-  whileTap?: number;
-  whileFocus?: number;
-}) {
-  const {
-    disabled = false,
-    whileHover = 1.075,
-    whileTap = 0.965,
-    whileFocus = 1.075,
-  } = params ?? {};
-  if (disabled) {
-    return {};
-  }
-  return {
-    whileHover: {
-      scale: whileHover,
-    },
-    whileTap: {
-      scale: whileTap,
-    },
-    whileFocus: {
-      scale: whileFocus,
-    },
-  };
-}
-
 // Named cubic-bezier easing curves (ease-in, ease-out, ease-in-out variants) for use with Motion animations.
 export const easingFunctions = {
   'ease-in-quad': [0.55, 0.085, 0.68, 0.53],

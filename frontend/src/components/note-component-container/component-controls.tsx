@@ -2,7 +2,6 @@ import { Browser } from '@wailsio/runtime';
 import * as m from 'motion/react-m';
 import { Toolbar } from 'react-aria-components/Toolbar';
 import type { LexicalEditor } from 'lexical';
-import { getDefaultButtonVariants } from '@/animations';
 import { MotionIconButton } from '@components/buttons';
 import { Link } from '@/icons/link';
 import { Trash } from '@/icons/trash';
@@ -31,12 +30,7 @@ export function NoteComponentControls({
         className="flex items-center justify-center gap-3"
       >
         <MotionIconButton
-          {...getDefaultButtonVariants({
-            disabled: false,
-            whileHover: 1.115,
-            whileTap: 0.95,
-            whileFocus: 1.115,
-          })}
+          scale={{ hover: 1.115, press: 0.95 }}
           className="p-0.5 hover:bg-transparent dark:hover:bg-transparent"
           aria-label="Delete component"
           onPress={() => {
@@ -48,12 +42,7 @@ export function NoteComponentControls({
           <Trash className="will-change-transform" />
         </MotionIconButton>
         <MotionIconButton
-          {...getDefaultButtonVariants({
-            disabled: false,
-            whileHover: 1.115,
-            whileTap: 0.95,
-            whileFocus: 1.115,
-          })}
+          scale={{ hover: 1.115, press: 0.95 }}
           className="p-0.5 hover:bg-transparent dark:hover:bg-transparent"
           aria-label="Open link"
           onPress={() => {

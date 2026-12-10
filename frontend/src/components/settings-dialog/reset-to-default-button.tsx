@@ -1,5 +1,4 @@
 import { ArrowRotateAnticlockwise } from '@/icons/arrow-rotate-anticlockwise';
-import { getDefaultButtonVariants } from '@/animations';
 import { MotionIconButton } from '@components/buttons';
 import { Tooltip } from '@components/tooltip';
 
@@ -18,7 +17,6 @@ export function ResetToDefaultButton({
     >
       {/* aria-disabled keeps it focusable so the tooltip can explain why */}
       <MotionIconButton
-        {...getDefaultButtonVariants({ disabled: isDefault })}
         aria-label={ariaLabel}
         aria-disabled={isDefault}
         onPress={() => {

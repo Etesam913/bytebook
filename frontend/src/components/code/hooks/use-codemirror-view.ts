@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-} from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   Annotation,
   Compartment,
@@ -15,7 +8,7 @@ import {
 } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { useDebouncedCallback } from '@hooks/debounce';
-import type { CodeMirrorRef, CodeMirrorViewState } from '../types';
+import type { CodeMirrorViewState } from '../types';
 import { STATIC_CODEMIRROR_EXTENSIONS } from './use-codemirror-extensions';
 
 const externalUpdate = Annotation.define<boolean>();
@@ -51,8 +44,7 @@ export function useCodeMirrorView({
   dynamicExtensions,
   isCreatedNow,
   isInNodeSelection,
-  codeMirrorInstance,
-  setCodeMirrorInstance,
+  activeViewRef,
   pendingCodeMirrorViewStateRef,
 }: {
   code: string;
@@ -60,8 +52,7 @@ export function useCodeMirrorView({
   dynamicExtensions: Extension[];
   isCreatedNow: boolean;
   isInNodeSelection: boolean;
-  codeMirrorInstance: CodeMirrorRef;
-  setCodeMirrorInstance: Dispatch<SetStateAction<CodeMirrorRef>>;
+  activeViewRef: RefObject<EditorView | null>;
   pendingCodeMirrorViewStateRef: RefObject<CodeMirrorViewState | null>;
 }) {
   const debouncedSetCode = useDebouncedCallback(setCode, 300);
@@ -114,8 +105,7 @@ export function useCodeMirrorView({
 
     const view = new EditorView({ state, parent });
     viewRef.current = view;
-    const instance: CodeMirrorRef = { view };
-    setCodeMirrorInstance(instance);
+    activeViewRef.current = view;
 
     let clearPendingFrame: number | null = null;
     if (initialSelection && pendingViewState) {
@@ -137,13 +127,9 @@ export function useCodeMirrorView({
       }
       view.destroy();
       viewRef.current = null;
-      setCodeMirrorInstance(null);
+      if (activeViewRef.current === view) activeViewRef.current = null;
     };
-  }, [
-    dynamicCompartment,
-    pendingCodeMirrorViewStateRef,
-    setCodeMirrorInstance,
-  ]);
+  }, [dynamicCompartment, pendingCodeMirrorViewStateRef, activeViewRef]);
 
   // Reconfigure dynamic extensions (theme, language, settings, keymaps) in place without remounting.
   useEffect(() => {
@@ -177,10 +163,8 @@ export function useCodeMirrorView({
 
   // Focus CodeMirror whenever its parent Lexical code node becomes selected.
   useEffect(() => {
-    if (codeMirrorInstance?.view && isInNodeSelection) {
-      codeMirrorInstance.view.focus();
-    }
-  }, [codeMirrorInstance, isInNodeSelection]);
+    if (isInNodeSelection) viewRef.current?.focus();
+  }, [isInNodeSelection]);
 
   return { containerRef };
 }

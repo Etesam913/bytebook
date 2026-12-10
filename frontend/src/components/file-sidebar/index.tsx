@@ -9,7 +9,6 @@ import {
 } from '@utils/sidebar-panels';
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
-import { getDefaultButtonVariants } from '@/animations';
 import {
   DEFAULT_SIDEBAR_FLEX_WEIGHTS,
   fileSidebarOpenStateAtom,
@@ -179,7 +178,6 @@ export function FileSidebar() {
           <span className="flex items-center">
             <Tooltip content="Go back" shortcut="⌘[">
               <MotionIconButton
-                {...getDefaultButtonVariants()}
                 onPress={() => window.history.back()}
                 data-testid="go-back-button"
                 aria-label="Go back"
@@ -189,7 +187,6 @@ export function FileSidebar() {
             </Tooltip>
             <Tooltip content="Go forward" shortcut="⌘]">
               <MotionIconButton
-                {...getDefaultButtonVariants()}
                 onPress={() => window.history.forward()}
                 data-testid="go-forward-button"
                 aria-label="Go forward"

@@ -164,6 +164,7 @@ export function PaletteResults({
       {searchFailed && (
         <div className="flex items-center justify-between gap-2 border-t border-zinc-200 px-3 py-1 text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
           <MotionButton
+            scale={false}
             className="px-1.5 py-0.5 text-xs"
             onPress={() => void search.refetch()}
             isDisabled={search.isSearching}

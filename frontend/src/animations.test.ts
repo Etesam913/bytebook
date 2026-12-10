@@ -1,43 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { getDefaultButtonVariants, easingFunctions } from '@/animations';
-
-describe('getDefaultButtonVariants', () => {
-  it('returns an empty object when disabled', () => {
-    expect(getDefaultButtonVariants({ disabled: true })).toEqual({});
-  });
-
-  it('returns the default scales when no params are provided', () => {
-    expect(getDefaultButtonVariants()).toEqual({
-      whileHover: { scale: 1.075 },
-      whileTap: { scale: 0.965 },
-      whileFocus: { scale: 1.075 },
-    });
-  });
-
-  it('returns the default scales when an empty object is passed', () => {
-    expect(getDefaultButtonVariants({})).toEqual({
-      whileHover: { scale: 1.075 },
-      whileTap: { scale: 0.965 },
-      whileFocus: { scale: 1.075 },
-    });
-  });
-
-  it('applies overrides while preserving the rest of the defaults', () => {
-    expect(
-      getDefaultButtonVariants({ whileHover: 1.2, whileTap: 0.9 })
-    ).toEqual({
-      whileHover: { scale: 1.2 },
-      whileTap: { scale: 0.9 },
-      whileFocus: { scale: 1.075 },
-    });
-  });
-
-  it('disabled wins over scale overrides', () => {
-    expect(getDefaultButtonVariants({ disabled: true, whileHover: 2 })).toEqual(
-      {}
-    );
-  });
-});
+import { easingFunctions } from '@/animations';
 
 describe('easingFunctions', () => {
   it('exposes the standard cubic-bezier presets', () => {

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { Dialog as AriaDialog } from 'react-aria-components/Dialog';
-import type { CodeMirrorRef, CodeMirrorViewState } from './types';
+import type { EditorView } from '@codemirror/view';
+import type { CodeMirrorViewState } from './types';
 import { Loader } from '@/icons/loader';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
@@ -34,8 +35,7 @@ export function Code({
   nodeKey: string;
   isCreatedNow: boolean;
 }) {
-  const [codeMirrorInstance, setCodeMirrorInstance] =
-    useState<CodeMirrorRef>(null);
+  const activeViewRef = useRef<EditorView | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const [lexicalEditor] = useLexicalComposerContext();
   const [isSelected] = useLexicalNodeSelection(nodeKey);
@@ -44,107 +44,95 @@ export function Code({
     null
   );
 
-  function captureCodeMirrorViewState() {
-    const view = codeMirrorInstance?.view;
-    if (!view) return;
-
-    pendingCodeMirrorViewStateRef.current = {
-      ranges: view.state.selection.ranges.map((range) => ({
-        anchor: range.anchor,
-        head: range.head,
-      })),
-      mainIndex: view.state.selection.mainIndex,
-    };
+  function changeExpanded(next: boolean) {
+    const selection = activeViewRef.current?.state.selection;
+    if (selection) {
+      pendingCodeMirrorViewStateRef.current = {
+        ranges: selection.ranges.map(({ anchor, head }) => ({ anchor, head })),
+        mainIndex: selection.mainIndex,
+      };
+    }
+    setIsExpanded(next);
   }
-
-  function expandCodeBlock() {
-    captureCodeMirrorViewState();
-    setIsExpanded(true);
-  }
-
-  function collapseCodeBlock() {
-    captureCodeMirrorViewState();
-    setIsExpanded(false);
-  }
-
-  const codeActions = (
-    <CodeActions
-      nodeKey={nodeKey}
-      lexicalEditor={lexicalEditor}
-      codeMirrorInstance={codeMirrorInstance}
-      isExpanded={isExpanded}
-      expandCodeBlock={expandCodeBlock}
-      collapseCodeBlock={collapseCodeBlock}
-      isSelected={isSelected}
-    />
-  );
 
   const languageDisplay = languageDisplayConfig[language];
 
-  const languageIcon = (
-    <Tooltip content={languageDisplay.label}>
-      <span
-        className="w-fit"
-        role="img"
-        data-code-language-icon
-        aria-label={languageDisplay.label}
+  function renderCodeFrame(expanded: boolean) {
+    return (
+      <div
+        data-interactable="true"
+        data-node-key={nodeKey}
+        className={cn(
+          'relative w-full rounded-md border-2 cm-background border-zinc-150 dark:border-zinc-750',
+          expanded && 'flex h-full',
+          isSelected && 'cm-background-selected border-(--accent-color)!'
+        )}
       >
-        {languageDisplay.icon}
-      </span>
-    </Tooltip>
-  );
-
-  const codeEditor = (
-    <div
-      className={cn('relative', isExpanded && 'flex flex-1 flex-col min-h-0 ')}
-    >
-      <CodeMirrorEditor
-        nodeKey={nodeKey}
-        language={language}
-        code={code}
-        setCode={setCode}
-        lexicalEditor={lexicalEditor}
-        codeMirrorInstance={codeMirrorInstance}
-        setCodeMirrorInstance={setCodeMirrorInstance}
-        isExpanded={isExpanded}
-        isCreatedNow={isCreatedNow}
-        isInNodeSelection={isInNodeSelection}
-        pendingCodeMirrorViewStateRef={pendingCodeMirrorViewStateRef}
-      />
-      {!isExpanded && (
-        <div className="absolute inset-y-1 right-1 translate-x-16 space-y-1 text-zinc-400 w-12 flex flex-col justify-between">
-          {languageIcon}
-        </div>
-      )}
-    </div>
-  );
-
-  const suspenseFallback = (
-    <div role="status" aria-label="Loading code editor…">
-      <Loader className="mx-auto my-3" height="1.125rem" width="1.125rem" />
-    </div>
-  );
-
-  const codeContent = (
-    <Suspense fallback={suspenseFallback}>
-      {codeActions}
-      {codeEditor}
-    </Suspense>
-  );
-
-  const expandedCodeContent = (
-    <Suspense fallback={suspenseFallback}>
-      <div className="flex min-h-0 flex-1">
-        <div className="relative flex min-w-0 flex-1 flex-col">
-          {codeActions}
-          {codeEditor}
-        </div>
-        <div className="flex justify-between w-12 shrink-0 flex-col items-center border-l border-l-zinc-200 pt-5 pb-3 text-zinc-400 dark:border-l-zinc-700">
-          <div>{languageIcon}</div>
-        </div>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-label="Loading code editor…"
+              className="w-full"
+            >
+              <Loader
+                className="mx-auto my-3"
+                height="1.125rem"
+                width="1.125rem"
+              />
+            </div>
+          }
+        >
+          <div
+            className={cn(
+              'relative',
+              expanded && 'flex min-h-0 min-w-0 flex-1 flex-col'
+            )}
+          >
+            <CodeActions
+              nodeKey={nodeKey}
+              lexicalEditor={lexicalEditor}
+              activeViewRef={activeViewRef}
+              isExpanded={expanded}
+              onExpandedChange={changeExpanded}
+              isSelected={isSelected}
+            />
+            <CodeMirrorEditor
+              nodeKey={nodeKey}
+              language={language}
+              code={code}
+              setCode={setCode}
+              lexicalEditor={lexicalEditor}
+              activeViewRef={activeViewRef}
+              isExpanded={expanded}
+              isCreatedNow={isCreatedNow}
+              isInNodeSelection={isInNodeSelection}
+              pendingCodeMirrorViewStateRef={pendingCodeMirrorViewStateRef}
+            />
+          </div>
+          <div
+            className={cn(
+              'flex w-12 flex-col justify-between text-zinc-400',
+              expanded
+                ? 'shrink-0 items-center border-l border-l-zinc-200 pt-5 pb-3 dark:border-l-zinc-700'
+                : 'absolute inset-y-1 right-1 translate-x-16 space-y-1'
+            )}
+          >
+            <Tooltip content={languageDisplay.label}>
+              <span
+                className="w-fit"
+                role="img"
+                data-code-language-icon
+                aria-label={languageDisplay.label}
+              >
+                {languageDisplay.icon}
+              </span>
+            </Tooltip>
+          </div>
+        </Suspense>
       </div>
-    </Suspense>
-  );
+    );
+  }
 
   return (
     <AppMotionProvider>
@@ -152,50 +140,20 @@ export function Code({
         <AppModal
           isOpen={isExpanded}
           isDismissable
-          onOpenChange={(open) => {
-            if (!open && isExpanded) {
-              collapseCodeBlock();
-            }
-          }}
+          onOpenChange={changeExpanded}
         >
           <AriaDialog
             data-drag-ghost-exclude
             aria-label={`${languageDisplay.label} code block`}
             className="outline-none h-[calc(100vh-5rem)] w-[calc(100vw-5rem)]"
           >
-            <div
-              data-interactable="true"
-              data-node-key={nodeKey}
-              className={cn(
-                'relative w-full h-full rounded-md border-2 cm-background border-zinc-150 dark:border-zinc-750 flex flex-col',
-                isSelected && 'cm-background-selected border-(--accent-color)!'
-              )}
-            >
-              {expandedCodeContent}
-            </div>
+            {renderCodeFrame(true)}
           </AriaDialog>
         </AppModal>
         <AnimatePresence>
-          {isSelected && !isInNodeSelection && (
-            <SelectionHighlight
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: { duration: 0.15 } }}
-              exit={{ opacity: 0, transition: { duration: 0.15 } }}
-            />
-          )}
+          {isSelected && !isInNodeSelection && <SelectionHighlight />}
         </AnimatePresence>
-        {!isExpanded && (
-          <div
-            data-interactable="true"
-            data-node-key={nodeKey}
-            className={cn(
-              'relative w-full rounded-md border-2 cm-background border-zinc-150 dark:border-zinc-750',
-              isSelected && 'cm-background-selected border-(--accent-color)!'
-            )}
-          >
-            {codeContent}
-          </div>
-        )}
+        {!isExpanded && renderCodeFrame(false)}
       </div>
     </AppMotionProvider>
   );

@@ -1,10 +1,9 @@
 import { useSetAtom } from 'jotai';
 import { useState } from 'react';
 import { Button } from 'react-aria-components/Button';
-import { getDefaultButtonVariants } from '@/animations';
 import { dialogDataAtom } from '@/atoms';
 import { Loader } from '@/icons/loader';
-import { MotionButton } from '@components/buttons';
+import { DialogSubmitButton } from '@components/dialog/dialog-submit-button';
 import { DialogErrorText } from '@components/dialog/dialog-error-text';
 import { AppTextField } from '@components/input/text-field';
 import { usePasswordResetMutation } from '@hooks/auth';
@@ -112,15 +111,9 @@ export function AuthDialogChildren({
       )}
       <DialogErrorText errorText={errorText} />
 
-      <MotionButton
-        {...getDefaultButtonVariants({
-          disabled: isPending,
-          whileHover: 1.05,
-          whileTap: 0.95,
-          whileFocus: 1.05,
-        })}
-        className="mt-1 w-full text-center justify-center"
-        type="submit"
+      <DialogSubmitButton
+        scale={{ hover: 1.05, press: 0.95 }}
+        className="mt-1 w-full"
         isDisabled={isPending}
         aria-busy={isPending}
         aria-label={AUTH_DIALOG_TITLES[mode]}
@@ -130,7 +123,7 @@ export function AuthDialogChildren({
         ) : (
           <span>{AUTH_DIALOG_TITLES[mode]}</span>
         )}
-      </MotionButton>
+      </DialogSubmitButton>
       <Button
         onPress={switchMode}
         className={cn(textButtonStyles, 'text-sm mx-auto')}

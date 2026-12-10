@@ -1,5 +1,4 @@
 import { type ReactNode } from 'react';
-import { getDefaultButtonVariants } from '@/animations';
 import { MotionButton } from '@components/buttons';
 import { cn } from '@utils/string-formatting';
 
@@ -25,12 +24,7 @@ export function ErrorText({
         {message}
       </p>
       <MotionButton
-        {...getDefaultButtonVariants({
-          disabled: false,
-          whileHover: 1.025,
-          whileTap: 0.975,
-          whileFocus: 1.025,
-        })}
+        scale={{ hover: 1.025, press: 0.975 }}
         className="flex mx-auto"
         onPress={onRetry}
       >

@@ -17,7 +17,6 @@ import {
   $getSelection,
   $isRangeSelection,
 } from 'lexical';
-import { getDefaultButtonVariants } from '@/animations';
 import { SubmitLink } from '@/icons/submit-link';
 import type { FloatingDataType } from '@/types';
 import { MotionIconButton } from '@components/buttons';
@@ -230,7 +229,6 @@ export function FloatingLinkPreview({
               />
               <Tooltip content="Edit link">
                 <MotionIconButton
-                  {...getDefaultButtonVariants()}
                   type="button"
                   aria-label="Edit link"
                   className="hover:bg-zinc-200 focus-visible:bg-zinc-200 dark:hover:bg-zinc-600 dark:focus-visible:bg-zinc-600"
@@ -252,7 +250,6 @@ export function FloatingLinkPreview({
               </Tooltip>
               <Tooltip content="Remove link">
                 <MotionIconButton
-                  {...getDefaultButtonVariants()}
                   type="button"
                   aria-label="Remove link"
                   className="hover:bg-zinc-200 focus-visible:bg-zinc-200 dark:hover:bg-zinc-600 dark:focus-visible:bg-zinc-600"
@@ -298,7 +295,6 @@ export function FloatingLinkPreview({
                   type="submit"
                   aria-label="Submit link"
                   className="hover:bg-zinc-200 focus-visible:bg-zinc-200 dark:hover:bg-zinc-600 dark:focus-visible:bg-zinc-600"
-                  {...getDefaultButtonVariants()}
                 >
                   <SubmitLink height="1rem" width="1rem" />
                 </MotionIconButton>

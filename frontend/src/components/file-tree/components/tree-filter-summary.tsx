@@ -1,4 +1,3 @@
-import { getDefaultButtonVariants } from '@/animations';
 import { BookBookmark } from '@/icons/book-bookmark';
 import { MotionIconButton } from '@components/buttons';
 import { Tooltip } from '@components/tooltip';
@@ -35,7 +34,6 @@ export function TreeFilterSummary({
       </p>
       <Tooltip content="Save search">
         <MotionIconButton
-          {...getDefaultButtonVariants()}
           onPress={() => openSaveSearchDialog(query)}
           aria-label="Save search"
           className="ml-auto"

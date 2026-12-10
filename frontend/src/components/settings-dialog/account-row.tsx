@@ -1,5 +1,4 @@
 import { useAtomValue } from 'jotai';
-import { getDefaultButtonVariants } from '@/animations';
 import { authUserAtom } from '@/atoms';
 import { RectLogout } from '@/icons/rect-logout';
 import { MotionButton } from '@components/buttons';
@@ -24,7 +23,6 @@ export function AccountRow() {
       status={getSyncStatusDisplay(syncStatus)?.detail ?? ''}
     >
       <MotionButton
-        {...getDefaultButtonVariants({ disabled: isPending })}
         onPress={() => logOut()}
         isDisabled={isPending}
         aria-busy={isPending}

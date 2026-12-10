@@ -1,6 +1,5 @@
-import { getDefaultButtonVariants } from '@/animations';
 import { MagnifierSlash } from '@/icons/magnifier-slash';
-import { MotionButton } from '@components/buttons';
+import { DialogSubmitButton } from '@components/dialog/dialog-submit-button';
 
 export function SavedSearchDialogChildren({
   searchesToDelete,
@@ -27,14 +26,10 @@ export function SavedSearchDialogChildren({
           permanently removed.{' '}
         </p>
       </div>
-      <MotionButton
-        type="submit"
-        {...getDefaultButtonVariants()}
-        className="w-[calc(100%-1.5rem)] mx-auto justify-center"
-      >
+      <DialogSubmitButton>
         <MagnifierSlash />{' '}
         <span>Delete {searchesToDelete.size > 1 ? 'Searches' : 'Search'}</span>
-      </MotionButton>
+      </DialogSubmitButton>
     </>
   );
 }

@@ -2,16 +2,6 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Button, type ButtonProps } from 'react-aria-components/Button';
 import { cn } from '@utils/string-formatting';
 
-type ScaleTarget = {
-  scale?: number;
-};
-
-type ScaleMotionProps = {
-  whileHover?: ScaleTarget;
-  whileTap?: ScaleTarget;
-  whileFocus?: ScaleTarget;
-};
-
 type AppButtonProps = Omit<ButtonProps, 'className' | 'children' | 'style'> & {
   children?: ReactNode;
   className?: string;
@@ -32,62 +22,40 @@ export function AppIconButton({ className, style, ...props }: AppButtonProps) {
   );
 }
 
-function buildScaleStyle({
-  style,
-  whileHover,
-  whileTap,
-  whileFocus,
-}: {
-  style?: CSSProperties | undefined;
-  whileHover?: ScaleTarget | undefined;
-  whileTap?: ScaleTarget | undefined;
-  whileFocus?: ScaleTarget | undefined;
-}): CSSProperties | undefined {
-  const vars: Record<string, string> = {};
-  if (whileHover?.scale !== undefined) {
-    vars['--btn-hover-scale'] = String(whileHover.scale);
-  }
-  if (whileTap?.scale !== undefined) {
-    vars['--btn-tap-scale'] = String(whileTap.scale);
-  }
-  if (whileFocus?.scale !== undefined) {
-    vars['--btn-focus-scale'] = String(whileFocus.scale);
-  }
-  if (Object.keys(vars).length === 0) return style;
-  return { ...(vars as CSSProperties), ...style };
-}
+type MotionButtonProps = AppButtonProps & {
+  scale?: boolean | { hover: number; press: number };
+};
 
 function ScaleButtonBase({
   baseClassName,
   className,
+  scale = true,
   style,
-  whileHover,
-  whileTap,
-  whileFocus,
-  ...buttonProps
-}: AppButtonProps & ScaleMotionProps & { baseClassName: string }) {
-  const hasScale =
-    whileHover?.scale !== undefined ||
-    whileTap?.scale !== undefined ||
-    whileFocus?.scale !== undefined;
-  const mergedStyle = buildScaleStyle({
-    style,
-    whileHover,
-    whileTap,
-    whileFocus,
-  });
+  ...props
+}: MotionButtonProps & { baseClassName: string }) {
+  const scaleStyle: CSSProperties & {
+    '--btn-hover-scale'?: number;
+    '--btn-tap-scale'?: number;
+  } =
+    typeof scale === 'object'
+      ? {
+          '--btn-hover-scale': scale.hover,
+          '--btn-tap-scale': scale.press,
+          ...style,
+        }
+      : (style ?? {});
 
   return (
     <Button
-      {...buttonProps}
-      {...(mergedStyle !== undefined ? { style: mergedStyle } : {})}
-      className={cn(baseClassName, hasScale && 'bb-scale-btn', className)}
+      {...props}
+      style={scaleStyle}
+      className={cn(baseClassName, scale && 'bb-scale-btn', className)}
     />
   );
 }
 
 // Animated styled button supporting hover, tap, and focus scale via CSS transitions.
-export function MotionButton(props: AppButtonProps & ScaleMotionProps) {
+export function MotionButton(props: MotionButtonProps) {
   return (
     <ScaleButtonBase
       {...props}
@@ -97,6 +65,6 @@ export function MotionButton(props: AppButtonProps & ScaleMotionProps) {
 }
 
 // Animated icon button supporting hover, tap, and focus scale via CSS transitions.
-export function MotionIconButton(props: AppButtonProps & ScaleMotionProps) {
+export function MotionIconButton(props: MotionButtonProps) {
   return <ScaleButtonBase {...props} baseClassName={ICON_BUTTON_CLASSES} />;
 }

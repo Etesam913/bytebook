@@ -67,15 +67,15 @@
 }
 
 .bb-scale-btn:not(:disabled):not([aria-disabled='true']):hover {
-  transform: scale(var(--btn-hover-scale, 1));
+  transform: scale(var(--btn-hover-scale, 1.075));
 }
 
 .bb-scale-btn:not(:disabled):not([aria-disabled='true']):focus-visible {
-  transform: scale(var(--btn-focus-scale, 1));
+  transform: scale(var(--btn-hover-scale, 1.075));
 }
 
 .bb-scale-btn:not(:disabled):not([aria-disabled='true']):active {
-  transform: scale(var(--btn-tap-scale, 1));
+  transform: scale(var(--btn-tap-scale, 0.965));
 }
 
 @media (prefers-reduced-motion: reduce) {

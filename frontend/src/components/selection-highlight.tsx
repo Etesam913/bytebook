@@ -1,11 +1,7 @@
-import { type HTMLMotionProps } from 'motion/react';
 import * as m from 'motion/react-m';
 import { cn } from '@utils/string-formatting';
 
-export function SelectionHighlight({
-  className,
-  ...props
-}: HTMLMotionProps<'div'>) {
+export function SelectionHighlight({ className }: { className?: string }) {
   return (
     <m.div
       data-drag-ghost-exclude
@@ -16,7 +12,6 @@ export function SelectionHighlight({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, transition: { duration: 0.15 } }}
       exit={{ opacity: 0, transition: { duration: 0.15 } }}
-      {...props}
     />
   );
 }

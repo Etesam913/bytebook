@@ -1,7 +1,6 @@
-import { getDefaultButtonVariants } from '@/animations';
 import { TagSlash } from '@/icons/tag-slash';
 import { getTagNameFromSelectionRange } from '@utils/string-formatting';
-import { MotionButton } from '@components/buttons';
+import { DialogSubmitButton } from '@components/dialog/dialog-submit-button';
 
 export function TagDialogChildren({
   tagsToDelete,
@@ -25,14 +24,10 @@ export function TagDialogChildren({
           from all notes.{' '}
         </p>
       </div>
-      <MotionButton
-        type="submit"
-        {...getDefaultButtonVariants()}
-        className="w-[calc(100%-1.5rem)] mx-auto justify-center"
-      >
+      <DialogSubmitButton>
         <TagSlash />{' '}
         <span>Delete {tagsToDelete.size > 1 ? 'Tags' : 'Tag'}</span>
-      </MotionButton>
+      </DialogSubmitButton>
     </>
   );
 }

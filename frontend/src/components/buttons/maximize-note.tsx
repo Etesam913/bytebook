@@ -1,6 +1,5 @@
 import { useAtomValue, useStore } from 'jotai';
 import { MotionIconButton } from '@components/buttons';
-import { getDefaultButtonVariants } from '@/animations';
 import { isFileMaximizedAtom } from '@/atoms';
 import { SidebarRightCollapse } from '@/icons/sidebar-right-collapse';
 import { Tooltip } from '@components/tooltip';
@@ -29,7 +28,6 @@ export function MaximizeNoteButton({
       <MotionIconButton
         aria-label={isFileMaximized ? 'Minimize note' : 'Maximize note'}
         onPress={() => toggleFileMaximized(store, animationControls)}
-        {...getDefaultButtonVariants({ disabled: disabled ?? false })}
         isDisabled={disabled ?? false}
         type="button"
       >

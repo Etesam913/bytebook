@@ -1,4 +1,4 @@
-import { DialogSubmitButton } from '@hooks/dialogs';
+import { DialogSubmitButton } from './dialog-submit-button';
 import { DialogErrorText } from '@components/dialog/dialog-error-text';
 import { AppNumberField } from '@components/input/number-field';
 import {
@@ -34,7 +34,7 @@ export function CreateTableDialogChildren({
         />
         <DialogErrorText errorText={errorText} />
       </fieldset>
-      <DialogSubmitButton>
+      <DialogSubmitButton scale={{ hover: 1.05, press: 0.95 }}>
         <span>Create Table</span>
         <Table width="1.25rem" height="1.25rem" />
       </DialogSubmitButton>

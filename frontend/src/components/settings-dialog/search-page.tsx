@@ -1,6 +1,5 @@
 import { SettingsRow } from './settings-row';
 import { MotionButton } from '@components/buttons';
-import { getDefaultButtonVariants } from '@/animations';
 import { useRegenerateSearchIndexMutation } from '@hooks/search';
 import { SearchContent2 } from '@/icons/search-content-2';
 import { Loader } from '@/icons/loader';
@@ -30,7 +29,7 @@ export function SearchPage() {
               'text-center w-44',
               isPending && 'flex items-center justify-center'
             )}
-            {...getDefaultButtonVariants({ disabled: isPending })}
+            scale={!isPending}
             isPending={isPending}
             aria-label={
               isPending ? 'Regenerating search index' : 'Regenerate Index'

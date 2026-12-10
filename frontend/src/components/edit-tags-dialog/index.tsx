@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { RouteFallback } from '@components/route-fallback';
 import { useTagsForNotesQuery, useTagsQuery } from '@hooks/tags';
-import { MotionButton } from '@components/buttons';
-import { getDefaultButtonVariants } from '@/animations';
+import { DialogSubmitButton } from '@components/dialog/dialog-submit-button';
 import { TagPlus } from '@/icons/tag-plus';
 import { DialogErrorText } from '@components/dialog/dialog-error-text';
 import { TagSearchInput } from './tag-search-input';
@@ -199,18 +198,14 @@ export function EditTagDialogChildren({
         </p>
       )}
       <DialogErrorText errorText={errorText} />
-      <MotionButton
-        className="w-[calc(100%-4rem)] mx-auto text-center justify-center"
-        type="submit"
-        {...getDefaultButtonVariants()}
-      >
+      <DialogSubmitButton className="w-[calc(100%-4rem)]">
         <span>Save</span>
         <TagPlus
           width="1.0625rem"
           height="1.0625rem"
           className="will-change-transform"
         />
-      </MotionButton>
+      </DialogSubmitButton>
     </fieldset>
   );
 }

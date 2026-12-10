@@ -19,7 +19,6 @@ import { stripTrailingSlash, type FolderPath } from '@utils/path';
 import { cn } from '@utils/string-formatting';
 import type { SlideAnimationControls } from '@hooks/file-maximize';
 import { MotionIconButton } from '@components/buttons';
-import { getDefaultButtonVariants } from '@/animations';
 
 export function FolderRendererHeader({
   folderPath,
@@ -120,7 +119,6 @@ export function FolderRendererHeader({
             </h1>
             <Tooltip content="Search this folder">
               <MotionIconButton
-                {...getDefaultButtonVariants()}
                 aria-label="Search this folder"
                 className="shrink-0"
                 onPress={() => {

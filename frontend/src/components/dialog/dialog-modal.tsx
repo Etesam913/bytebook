@@ -3,7 +3,6 @@ import { useAtom, useSetAtom, useStore } from 'jotai';
 import { useRef } from 'react';
 import { Dialog as AriaDialog, Heading } from 'react-aria-components/Dialog';
 import { Form } from 'react-aria-components/Form';
-import { getDefaultButtonVariants } from '@/animations';
 import { dialogDataAtom, sidebarSelectionAtom } from '@/atoms';
 import { XMark } from '@/icons/circle-xmark';
 import { cn } from '@utils/string-formatting';
@@ -106,7 +105,6 @@ export function DialogModal() {
               </div>
 
               <MotionIconButton
-                {...getDefaultButtonVariants()}
                 onPress={closeDialog}
                 className="absolute top-2 right-2"
                 type="button"

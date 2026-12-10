@@ -1,5 +1,4 @@
 import { MotionButton } from '@components/buttons';
-import { getDefaultButtonVariants } from '@/animations';
 import { FolderPen } from '@/icons/folder-pen';
 
 export function TreeHeader({
@@ -13,11 +12,7 @@ export function TreeHeader({
     <>
       <div className="px-2 py-2 w-full">
         <MotionButton
-          {...getDefaultButtonVariants({
-            whileHover: 1.025,
-            whileTap: 0.975,
-            whileFocus: 1.025,
-          })}
+          scale={{ hover: 1.025, press: 0.975 }}
           className="w-full text-sm text-center flex items-center justify-center"
           onPress={onCreateFolder}
         >

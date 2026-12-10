@@ -19,7 +19,6 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TableColNewRight2 } from '@/icons/table-col-new-right-2';
 import { MotionIconButton } from '@components/buttons';
-import { getDefaultButtonVariants } from '@/animations';
 import * as m from 'motion/react-m';
 import { AppMotionProvider } from '@components/motion-provider';
 import { TableRowNewBottom2 } from '@/icons/table-row-new-bottom-2';
@@ -385,7 +384,6 @@ function TableHoverActions({
             onPress={() =>
               handleAdd(hoveredTopCellRef.current, 'insert-column-right')
             }
-            {...getDefaultButtonVariants()}
           >
             <TableColNewRight2
               width="0.875rem"
@@ -423,7 +421,6 @@ function TableHoverActions({
             onPress={() =>
               handleAdd(hoveredLeftCellRef.current, 'insert-row-below')
             }
-            {...getDefaultButtonVariants()}
           >
             <TableRowNewBottom2
               width="0.875rem"

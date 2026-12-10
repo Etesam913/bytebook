@@ -1,9 +1,5 @@
-import {
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-  type WheelEvent,
-} from 'react';
+import type { EditorView } from '@codemirror/view';
+import { type RefObject, type WheelEvent } from 'react';
 import { useAtomValue } from 'jotai/react';
 import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
 import type { LexicalEditor } from 'lexical';
@@ -11,7 +7,7 @@ import { isDarkModeOnAtom } from '@/atoms';
 import type { Languages } from '@/types';
 import { useProjectSettingsQuery } from '@hooks/project-settings';
 import { cn } from '@utils/string-formatting';
-import type { CodeMirrorRef, CodeMirrorViewState } from './types';
+import type { CodeMirrorViewState } from './types';
 import { useCodeMirrorDynamicExtensions } from './hooks/use-codemirror-extensions';
 import { useCodeMirrorView } from './hooks/use-codemirror-view';
 
@@ -21,8 +17,7 @@ export function CodeMirrorEditor({
   code,
   setCode,
   lexicalEditor,
-  codeMirrorInstance,
-  setCodeMirrorInstance,
+  activeViewRef,
   isExpanded,
   isCreatedNow,
   isInNodeSelection,
@@ -33,8 +28,7 @@ export function CodeMirrorEditor({
   code: string;
   setCode: (code: string) => void;
   lexicalEditor: LexicalEditor;
-  codeMirrorInstance: CodeMirrorRef;
-  setCodeMirrorInstance: Dispatch<SetStateAction<CodeMirrorRef>>;
+  activeViewRef: RefObject<EditorView | null>;
   isExpanded: boolean;
   isCreatedNow: boolean;
   isInNodeSelection: boolean;
@@ -70,8 +64,7 @@ export function CodeMirrorEditor({
     dynamicExtensions,
     isCreatedNow,
     isInNodeSelection,
-    codeMirrorInstance,
-    setCodeMirrorInstance,
+    activeViewRef,
     pendingCodeMirrorViewStateRef,
   });
 
@@ -97,8 +90,8 @@ export function CodeMirrorEditor({
     <div
       onClick={() => {
         // Refocuses the editor when clicks happen outside of it but still inside the overall component.
-        if (codeMirrorInstance?.view) {
-          codeMirrorInstance.view.focus();
+        if (activeViewRef.current) {
+          activeViewRef.current.focus();
           setSelected(true);
         }
       }}
