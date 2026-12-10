@@ -4,6 +4,11 @@ import (
 	"path/filepath"
 )
 
+// IsMarkdownPath reports whether the final extension is exactly lowercase .md.
+func IsMarkdownPath(path string) bool {
+	return filepath.Ext(path) == ".md"
+}
+
 // SplitFolderAndFile normalizes a folderAndFileName into folder and filename parts.
 func SplitFolderAndFile(folderAndFileName string) (string, string) {
 	folder := filepath.Dir(folderAndFileName)

@@ -101,7 +101,7 @@ func (c change) remoteRevision() int64 {
 
 // isNote reports whether path is something sync handles: a visible Markdown file.
 func isNote(notePath string) bool {
-	return filepath.Ext(notePath) == ".md" && !strings.HasPrefix(path.Base(notePath), ".")
+	return util.IsMarkdownPath(notePath) && !strings.HasPrefix(path.Base(notePath), ".")
 }
 
 func hashContent(content []byte) string {

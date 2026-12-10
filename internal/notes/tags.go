@@ -1,7 +1,6 @@
 package notes
 
 import (
-	"path/filepath"
 	"slices"
 
 	"github.com/etesam913/bytebook/internal/config"
@@ -12,13 +11,9 @@ import (
 // Tags live in frontmatter for notes and in the JSON sidecar for
 // attachments. These helpers pick the store from the file extension.
 
-func isMarkdownFile(folderAndFileName string) bool {
-	return filepath.Ext(folderAndFileName) == ".md"
-}
-
 // GetTags returns the tags for the note or attachment at notes/<folderAndFileName>.
 func GetTags(projectPath, folderAndFileName string) ([]string, error) {
-	if isMarkdownFile(folderAndFileName) {
+	if util.IsMarkdownPath(folderAndFileName) {
 		tags, _, err := GetTagsFromNote(projectPath, folderAndFileName)
 		return tags, err
 	}
@@ -58,7 +53,7 @@ func updateTags(projectPath, relativePath string, update func([]string) []string
 	if err != nil {
 		return nil, err
 	}
-	if isMarkdownFile(path) {
+	if util.IsMarkdownPath(path) {
 		return updateMarkdownTags(path, update)
 	}
 	return sidecar.UpdateTags(path, update)

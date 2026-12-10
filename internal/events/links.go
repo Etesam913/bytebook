@@ -95,7 +95,7 @@ func rewriteLinksForFileRenames(params EventParams, data []util.FileRenameEventD
 	}
 
 	for oldPath, newPath := range renamed {
-		if filepath.Ext(newPath) == ".md" {
+		if util.IsMarkdownPath(newPath) {
 			sources[newPath], _ = util.SplitFolderAndFile(oldPath)
 		}
 	}

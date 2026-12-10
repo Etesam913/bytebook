@@ -300,7 +300,7 @@ func (fw *FileWatcher) emitFileWriteEvent(filePath string) {
 
 	eventData := util.FileWriteEventData{FilePath: fw.pathFromNotes(filePath)}
 
-	if filepath.Ext(filePath) == ".md" {
+	if util.IsMarkdownPath(filePath) {
 		content, err := ReadMarkdown(filePath)
 		if err != nil {
 			// A failed read is not an empty note. Allow a later event to retry.

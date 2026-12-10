@@ -6,6 +6,23 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestIsMarkdownPath(t *testing.T) {
+	for _, tt := range []struct {
+		path string
+		want bool
+	}{
+		{"folder/note.md", true},
+		{"folder/note.MD", false},
+		{"folder/note.Md", false},
+		{"folder/.note.md.json", false},
+		{"folder.md/note", false},
+	} {
+		t.Run(tt.path, func(t *testing.T) {
+			assert.Equal(t, tt.want, IsMarkdownPath(tt.path))
+		})
+	}
+}
+
 func TestSplitFolderAndFile(t *testing.T) {
 	tests := []struct {
 		name             string

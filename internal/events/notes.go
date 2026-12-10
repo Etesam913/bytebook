@@ -48,7 +48,7 @@ func addCreatedNotesToIndex(params EventParams, data []util.FileCreateEventData)
 
 			err := retryWithExponentialBackoff(
 				func() error {
-					if filepath.Ext(noteName) != ".md" {
+					if !util.IsMarkdownPath(noteName) {
 						if err := sidecar.Ensure(params.ProjectPath, folder, noteName); err != nil {
 							log.Printf("Error ensuring sidecar for %s: %v", noteName, err)
 						}

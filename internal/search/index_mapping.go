@@ -169,8 +169,7 @@ type IndexFileOptions struct {
 // buildDocument uses supplied Markdown when non-nil, including an empty string.
 // Otherwise notes are read from disk; attachments always use filesystem metadata.
 func buildDocument(options IndexFileOptions) (any, error) {
-	extension := filepath.Ext(options.FileName)
-	if extension != ".md" {
+	if !util.IsMarkdownPath(options.FileName) {
 		return createAttachmentBleveDocument(options.ProjectPath, options.Folder, options.FileName)
 	}
 	markdown := options.Markdown

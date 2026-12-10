@@ -195,7 +195,7 @@ func rewriteLinksForFolderRename(params EventParams, oldFolderPath, newFolderPat
 			return nil
 		}
 
-		if filepath.Ext(entry.Name()) != ".md" {
+		if !util.IsMarkdownPath(entry.Name()) {
 			return nil
 		}
 
