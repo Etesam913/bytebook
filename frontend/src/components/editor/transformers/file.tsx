@@ -24,39 +24,36 @@ function updateSrc(nodeSrc: string) {
   return nodeSrc.replace(srcRegex, `/notes/${currentFolder}/`);
 }
 
-function parseDimension(value: string | null) {
-  const parsed = Number(value);
-  return value && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+// Existing notes may store dimensions after other fields, e.g. cat?mode=dark&width=200.
+const trailingQueryFields = /\?[^?&=\s]+=[^?\s]*$/;
+
+function parseDimension(value: string | undefined) {
+  if (!value || !/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value)) return undefined;
+  const size = Number(value);
+  return Number.isFinite(size) && size > 0 ? size : undefined;
 }
 
-// Dimensions are stored as a query string after the first "?" in the alt text.
-function splitAltQuery(alt: string) {
-  const index = alt.indexOf('?');
-  if (index === -1) return { base: alt, params: new URLSearchParams() };
-  return {
-    base: alt.slice(0, index),
-    params: new URLSearchParams(alt.slice(index + 1)),
-  };
-}
-
-function joinAltQuery(base: string, params: URLSearchParams) {
-  const query = params.toString();
-  return query ? `${base}?${query}` : base;
-}
-
-// Splits markdown alt text like "cat?width=200&height=100" into the alt and its dimensions.
 function parseAltText(alt: string) {
-  const { base, params } = splitAltQuery(alt);
-  const width = parseDimension(params.get('width'));
-  const height = parseDimension(params.get('height'));
-  params.delete('width');
-  params.delete('height');
-  const altText = joinAltQuery(base, params).trim();
-
+  const suffix = /([?&])width=([^?&\s]+)(?:&height=([^?&\s]+))?$/.exec(alt);
+  if (suffix) {
+    const caption = alt.slice(0, suffix.index);
+    const width = parseDimension(suffix[2]);
+    const height = parseDimension(suffix[3]);
+    const hasQuery = suffix[1] === '?' || trailingQueryFields.test(caption);
+    if (
+      hasQuery &&
+      width !== undefined &&
+      (suffix[3] === undefined || height !== undefined)
+    ) {
+      return {
+        altText: unescapeFileContentFromMarkdown(caption),
+        dimensions: { width, height },
+      };
+    }
+  }
   return {
-    altText: unescapeFileContentFromMarkdown(altText),
-    // Plain markdown images have no width; FileNode falls back to its default size
-    dimensions: width === undefined ? undefined : { width, height },
+    altText: unescapeFileContentFromMarkdown(alt),
+    dimensions: undefined,
   };
 }
 
@@ -73,10 +70,10 @@ export function createFileTransformer(
 
       const filePathOrSrc = updateSrc(node.getSrc());
       const { width, height } = node.getDimensions();
-      const { base, params } = splitAltQuery(node.getAltText());
-      params.set('width', String(width));
-      if (height) params.set('height', String(height));
-      const altText = joinAltQuery(base, params);
+      const caption = node.getAltText();
+      const separator = trailingQueryFields.test(caption) ? '&' : '?';
+      let altText = `${caption}${separator}width=${width}`;
+      if (height) altText += `&height=${height}`;
 
       // Local files are stored relative to the note and percent-encoded, like links.
       const internal = notesUrlToPath(filePathOrSrc);

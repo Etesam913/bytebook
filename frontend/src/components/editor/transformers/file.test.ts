@@ -106,14 +106,39 @@ describe('FILE_TRANSFORMER import', () => {
     ]);
   });
 
-  it('ignores invalid widths', () => {
-    expect(importParagraphChildren('![cat?width=abc](/x.png)')).toEqual([
+  it.each([
+    'why? because=1',
+    'What is this?.png',
+    '  which? a+b%20c & d  ',
+    'cat?width=abc',
+    'cat?width=200&caption=small',
+    'cat?width=200&height=0',
+    'cat&width=200',
+    'what? the label says &width=200',
+  ])('preserves literal alt text %j across saves', (alt) => {
+    const markdown = `![${alt}](/x.png)`;
+
+    const saved = importThenExportMarkdown(markdown);
+    const reopened = importParagraphChildren(saved);
+
+    expect(reopened).toEqual([
+      { type: 'file', alt, src: '/x.png', width: 312, height: undefined },
+    ]);
+    expect(importThenExportMarkdown(saved)).toBe(saved);
+  });
+
+  it('reads dimensions after a literal question mark without changing the caption', () => {
+    const children = importParagraphChildren(
+      '![Why? A+B or C%20D?width=201.5&height=100](/x.png)'
+    );
+
+    expect(children).toEqual([
       {
         type: 'file',
-        alt: 'cat',
+        alt: 'Why? A+B or C%20D',
         src: '/x.png',
-        width: 312,
-        height: undefined,
+        width: 201.5,
+        height: 100,
       },
     ]);
   });
