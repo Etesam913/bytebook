@@ -10,20 +10,6 @@ import {
   resolveLinkPath,
 } from '@components/editor/utils/markdown/relative-links';
 
-const srcRegex = /\/notes\/([^/]+)\/([^/]+)\//;
-
-/** Updates image src when location pathname changes, should revisit this */
-function updateSrc(nodeSrc: string) {
-  // If it is coming from file-server update url if the folder name or note title changes
-  if (!nodeSrc.includes('localhost')) {
-    return nodeSrc;
-  }
-  const urlSplit = location.pathname.split('/');
-  const currentFolder = urlSplit.at(1);
-
-  return nodeSrc.replace(srcRegex, `/notes/${currentFolder}/`);
-}
-
 // Existing notes may store dimensions after other fields, e.g. cat?mode=dark&width=200.
 const trailingQueryFields = /\?[^?&=\s]+=[^?\s]*$/;
 
@@ -68,7 +54,7 @@ export function createFileTransformer(
         return null;
       }
 
-      const filePathOrSrc = updateSrc(node.getSrc());
+      const filePathOrSrc = node.getSrc();
       const { width, height } = node.getDimensions();
       const caption = node.getAltText();
       const separator = trailingQueryFields.test(caption) ? '&' : '?';

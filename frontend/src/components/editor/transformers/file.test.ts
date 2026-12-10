@@ -196,8 +196,12 @@ describe('FILE_TRANSFORMER relative paths', () => {
     ).toBe('![i?width=200](img.png)');
   });
 
-  it('leaves external images unchanged', () => {
-    const markdown = '![i?width=200](https://x.com/a.png)';
+  it.each([
+    'https://x.com/a.png',
+    'http://localhost:5173/notes/projects/assets/a.png',
+    'assets/localhost/a.png',
+  ])('preserves the attachment target %s on save', (src) => {
+    const markdown = `![i?width=200](${src})`;
 
     expect(importThenExportMarkdown(markdown, 'projects')).toBe(markdown);
   });
