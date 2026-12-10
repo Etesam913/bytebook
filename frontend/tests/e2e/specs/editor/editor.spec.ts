@@ -1,12 +1,19 @@
+import { FILE_WRITE } from '@bindings/util/event-names';
+import type { Page } from '@playwright/test';
 import { expect, test } from '../../utils/fixtures';
 import {
   getEditor,
+  lastSavedMarkdownMatching,
   mockNote,
   NOTE_URL,
   reopenSavedNote,
   SAVE_NOTE_BINDING,
 } from '../../utils/editor';
-import { mockBinding } from '../../utils/mock-binding';
+import {
+  mockBinding,
+  updateMockBindingResponse,
+} from '../../utils/mock-binding';
+import { emitWailsEvent } from '../../utils/wails-events';
 import {
   MOCK_ALL_PATHS_RESPONSE,
   MOCK_FULL_TEXT_SEARCH_RESPONSE,
@@ -90,4 +97,60 @@ test('authors a formatted note with a linked note and reopens its saved content'
   await expect(
     editor.getByRole('link', { name: 'Inflation.md' })
   ).toBeVisible();
+});
+
+test('keeps the latest edit when switching between two windows on the same note', async ({
+  page: first,
+  context,
+}) => {
+  await mockNote(context, 'Draft');
+  await mockBinding({
+    context,
+    identifier: SAVE_NOTE_BINDING,
+    response: MOCK_SUCCESS_RESPONSE,
+  });
+  const second = await context.newPage();
+  for (const page of [first, second]) {
+    await page.goto(NOTE_URL);
+    await expect(getEditor(page)).toHaveText('Draft');
+  }
+
+  async function deliverWrite(page: Page, markdown: string) {
+    await updateMockBindingResponse({
+      page,
+      identifier: {
+        file: SERVICE_FILES.NOTE_SERVICE,
+        method: 'GetNoteMarkdown',
+      },
+      response: { success: true, message: '', data: markdown },
+    });
+    await emitWailsEvent({
+      page,
+      eventName: FILE_WRITE,
+      data: [
+        {
+          filePath: 'Economics Notes/Supply and Demand.md',
+          markdown,
+          contentHash: '',
+        },
+      ],
+    });
+  }
+
+  await getEditor(first).fill('First revision');
+  const firstSave = await lastSavedMarkdownMatching(first, ['First revision']);
+
+  // Deliver the first save while the second window's edit is still debounced.
+  await second.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await second.clock.pauseAt(new Date('2026-01-01T12:00:01Z'));
+  await getEditor(second).fill('Final revision');
+  await deliverWrite(second, firstSave);
+  await second.clock.runFor(1000);
+
+  const secondSave = await lastSavedMarkdownMatching(second, [
+    'Final revision',
+  ]);
+  await deliverWrite(first, secondSave);
+  await expect(getEditor(first)).toHaveText('Final revision');
+  await expect(getEditor(second)).toHaveText('Final revision');
 });

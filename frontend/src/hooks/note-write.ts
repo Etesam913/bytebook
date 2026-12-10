@@ -17,9 +17,11 @@ export function useNoteWriteEvent({
   filePath,
   editor,
   setFrontmatter,
+  flushAutosave,
 }: {
   filePath: FilePath;
   editor: LexicalEditor;
+  flushAutosave: () => void;
   setFrontmatter: Dispatch<SetStateAction<Frontmatter>>;
 }) {
   const store = useStore();
@@ -55,6 +57,11 @@ export function useNoteWriteEvent({
         markdown === previous.markdown
       )
         return;
+
+      // Typing during the debounce or disk read belongs to the next save.
+      // Flushing publishes its snapshot before an external import can erase it.
+      flushAutosave();
+      if (store.get(previousMarkdownAtom) !== previous) return;
 
       const { content, frontMatter } = parseFrontMatter(markdown);
       editor.update(

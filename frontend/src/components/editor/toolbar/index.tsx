@@ -15,7 +15,6 @@ import { isToolbarDisabledAtom } from '../atoms';
 import { SEARCH_NOTE } from '@bindings/util/event-names';
 import { useAttachmentsMutation } from '@hooks/attachments';
 import { useCurrentWindowWailsEvent } from '@hooks/events';
-import { useNoteWriteEvent } from '@hooks/note-write';
 import { useCreateTableDialog } from '@hooks/table-dialog';
 import type { EditorBlockTypes, FloatingDataType, Frontmatter } from '@/types';
 import type { FilePath } from '@utils/path';
@@ -47,7 +46,6 @@ export function Toolbar({
   noteContainerRef,
   noteContainerElement,
   frontmatter,
-  setFrontmatter,
 }: {
   filePath: FilePath;
   floatingData: FloatingDataType;
@@ -55,7 +53,6 @@ export function Toolbar({
   noteContainerRef: RefObject<HTMLDivElement | null>;
   noteContainerElement: HTMLDivElement | null;
   frontmatter: Frontmatter;
-  setFrontmatter: Dispatch<SetStateAction<Frontmatter>>;
 }) {
   const [editor] = useLexicalComposerContext();
   const [disabled, setDisabled] = useAtom(isToolbarDisabledAtom);
@@ -110,8 +107,6 @@ export function Toolbar({
     noteContainerRef,
     noteFolder: filePath.folder,
   });
-
-  useNoteWriteEvent({ filePath, editor, setFrontmatter });
 
   const FloatingPlugin =
     noteContainerElement && hasOpenedFloatingMenu

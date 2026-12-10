@@ -66,7 +66,7 @@ export async function reopenSavedNote(
   return markdown;
 }
 
-async function lastSavedMarkdownMatching(page: Page, markers: string[]) {
+export async function lastSavedMarkdownMatching(page: Page, markers: string[]) {
   let markdown: string | undefined;
 
   await expect(async () => {

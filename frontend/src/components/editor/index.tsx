@@ -1,3 +1,4 @@
+import { useNoteWriteEvent } from '@hooks/note-write';
 import { useNoteMarkdownQuery } from '@hooks/note-markdown';
 import { RouteFallback } from '@components/route-fallback';
 import { navigate } from 'wouter/use-browser-location';
@@ -195,6 +196,13 @@ function LoadedNotesEditor({
   const [frontmatter, setFrontmatter] =
     useState<Frontmatter>(initialFrontmatter);
 
+  useNoteWriteEvent({
+    filePath,
+    editor: composer[0],
+    setFrontmatter,
+    flushAutosave: autosave.flush,
+  });
+
   const draggedGhostElement = useAtomValue(draggedGhostElementAtom);
   // Overflow container ref is used to handle the auto-scroll during drag
   const overflowContainerRef = useRef<HTMLDivElement | null>(null);
@@ -219,7 +227,6 @@ function LoadedNotesEditor({
           floatingData={floatingData}
           setFloatingData={setFloatingData}
           frontmatter={frontmatter}
-          setFrontmatter={setFrontmatter}
         />,
         toolbarElement
       )}
