@@ -171,6 +171,25 @@ func TestStateBuffering(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, found)
 	})
+
+	t.Run("Saves writes left over from a failed save the next time buffering stops", func(t *testing.T) {
+		state := openTestState(t, t.TempDir())
+		state.StartBuffering()
+		require.NoError(t, state.Put("note.md", Entry{Rev: 1}))
+		// bbolt rejects an empty key, which fails the whole save.
+		require.NoError(t, state.Put("", Entry{Rev: 1}))
+		require.Error(t, state.StopBuffering())
+		require.NoError(t, state.Delete(""))
+
+		state.StartBuffering()
+		require.NoError(t, state.StopBuffering())
+
+		assert.Nil(t, state.buffer)
+		entry, found, err := state.Get("note.md")
+		require.NoError(t, err)
+		assert.True(t, found)
+		assert.EqualValues(t, 1, entry.Rev)
+	})
 }
 
 func TestStateCursor(t *testing.T) {

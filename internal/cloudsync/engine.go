@@ -227,10 +227,7 @@ func (e *Engine) Status() Status {
 
 // NoteChanged syncs a note that was just created or deleted on disk.
 func (e *Engine) NoteChanged(path string) {
-	e.withSession(func(s *session) {
-		path = normalizePath(path)
-		s.enqueue(func() { s.syncPath(path) })
-	})
+	e.withSession(func(s *session) { enqueueBatched(s, s.syncPaths, normalizePath(path)) })
 }
 
 // NoteWritten syncs an edited note once it has been quiet for WRITE_DEBOUNCE.
@@ -242,12 +239,7 @@ func (e *Engine) NoteWritten(path string) {
 // rename is a new note at the new path and a delete at the old one.
 func (e *Engine) NoteRenamed(oldPath, newPath string) {
 	e.withSession(func(s *session) {
-		oldPath, newPath = normalizePath(oldPath), normalizePath(newPath)
-		s.enqueue(func() {
-			// New path first: an interruption then leaves a duplicate, not a lost note.
-			s.syncPath(newPath)
-			s.syncPath(oldPath)
-		})
+		enqueueBatched(s, s.syncPaths, normalizePath(newPath), normalizePath(oldPath))
 	})
 }
 
@@ -309,6 +301,10 @@ type session struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	queue  *taskQueue
+	// The *batch at the back of the queue that can still grow, else nil.
+	// Guarded by batchMu, held while queueing so the back cannot change.
+	batchMu   sync.Mutex
+	openBatch any
 	// Closed once the worker has drained the queue and exited.
 	workerDone chan struct{}
 	// Tracks the listener goroutine.
@@ -323,7 +319,7 @@ type session struct {
 	reconcileNeedsRetry bool
 
 	// Notes that could not be synced, and notes skipped for being too large.
-	// Guarded by outcomesMu because a reconcile syncs several notes at once.
+	// Guarded by outcomesMu because a bulk sync handles several notes at once.
 	outcomesMu sync.Mutex
 	failed     util.Set[string]
 	tooLarge   util.Set[string]
@@ -385,6 +381,42 @@ func (e *Engine) startSession(credentials SessionCredentials) (*session, error) 
 // Tasks queued before a stop still run so pending uploads are not lost, but
 // become no-ops once the session is cancelled.
 func (s *session) enqueue(task func()) {
+	s.batchMu.Lock()
+	defer s.batchMu.Unlock()
+	s.openBatch = nil
+	s.pushTask(task)
+}
+
+// batch is a queued task that takes more items until it starts or another task
+// is queued behind it, so a burst is handled together without jumping the queue.
+type batch[T any] struct {
+	items []T
+}
+
+// enqueueBatched adds items to the batch at the back of the queue, or queues a
+// new one that calls run. Each item type must always be given the same run.
+func enqueueBatched[T any](s *session, run func([]T), items ...T) {
+	s.batchMu.Lock()
+	defer s.batchMu.Unlock()
+	if open, ok := s.openBatch.(*batch[T]); ok {
+		open.items = append(open.items, items...)
+		return
+	}
+
+	added := &batch[T]{items: items}
+	s.openBatch = added
+	s.pushTask(func() {
+		s.batchMu.Lock()
+		if s.openBatch == added {
+			s.openBatch = nil
+		}
+		s.batchMu.Unlock()
+		run(added.items)
+	})
+}
+
+// pushTask is the shared half of enqueue and enqueueBatched. Callers hold batchMu.
+func (s *session) pushTask(task func()) {
 	s.queue.push(func() {
 		if s.ctx.Err() != nil {
 			return
@@ -410,7 +442,7 @@ func (s *session) schedule(path string, delay time.Duration) {
 			delete(s.timers, path)
 		}
 		s.timersMu.Unlock()
-		s.enqueue(func() { s.syncPath(path) })
+		enqueueBatched(s, s.syncPaths, path)
 	})
 
 	s.timers[path] = timer
@@ -422,7 +454,7 @@ func (s *session) flushTimers() {
 	defer s.timersMu.Unlock()
 	for path, timer := range s.timers {
 		if timer.Stop() {
-			s.enqueue(func() { s.syncPath(path) })
+			enqueueBatched(s, s.syncPaths, path)
 		}
 	}
 	s.timers = map[string]*time.Timer{}
@@ -477,10 +509,7 @@ func (s *session) startListening() {
 			if err == nil {
 				log.Printf("[sync] listening for changes from other devices")
 				err = s.remote.Listen(s.ctx, overlapBefore(cursor), func(doc Doc) {
-					s.enqueue(func() {
-						s.applyRemote(doc)
-						s.advanceCursor(doc.UpdatedAt)
-					})
+					enqueueBatched(s, s.applyRemoteDocs, doc)
 				})
 			}
 

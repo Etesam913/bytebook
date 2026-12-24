@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -28,6 +29,8 @@ type fakeServer struct {
 	listeners map[int]func(Doc)
 	nextKey   int
 	writes    int
+	// written lists every stored document in order.
+	written []Doc
 	// While holding, writes succeed but listeners are not told until release.
 	holding bool
 	held    []func()
@@ -71,6 +74,7 @@ func (f *fakeServer) Write(_ context.Context, doc Doc) error {
 	doc.UpdatedAt = f.clock
 	f.docs[doc.Path] = doc
 	f.writes++
+	f.written = append(f.written, doc)
 
 	listeners := make([]func(Doc), 0, len(f.listeners))
 	for _, listener := range f.listeners {
@@ -197,6 +201,12 @@ func (f *fakeServer) counts() (listeners, writes int) {
 	return len(f.listeners), f.writes
 }
 
+func (f *fakeServer) log() []Doc {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.written)
+}
+
 // device is one install of the app: its own notes folder and engine.
 type device struct {
 	t           *testing.T
@@ -236,6 +246,11 @@ func (d *device) write(notePath, content string) {
 	d.t.Helper()
 	require.NoError(d.t, os.MkdirAll(filepath.Dir(d.absolute(notePath)), 0o755))
 	require.NoError(d.t, os.WriteFile(d.absolute(notePath), []byte(content), 0o644))
+}
+
+// statePath is the sync state file of the account signIn uses.
+func (d *device) statePath() string {
+	return filepath.Join(d.projectPath, "sync", "user-1.db")
 }
 
 // notes returns the content of every Markdown file on the device, by path.
@@ -596,6 +611,179 @@ func TestEngineLiveChanges(t *testing.T) {
 
 		assert.NotContains(t, second.notes(), "huge.md")
 		assert.Equal(t, 1, first.engine.Status().TooLarge)
+	})
+}
+
+func TestEngineBatches(t *testing.T) {
+	const noteCount = 100
+	renameEach := func(first *device) {
+		for i := range noteCount {
+			first.engine.NoteRenamed(fmt.Sprintf("old/note-%d.md", i), fmt.Sprintf("new/note-%d.md", i))
+		}
+	}
+	renameFolder := func(first *device) { first.engine.FolderRenamed("old/", "new/") }
+
+	// pairWithFolder returns two synced devices holding old/note-0.md onwards.
+	pairWithFolder := func(t *testing.T) (*fakeServer, *device, *device) {
+		setupEngineTest(t)
+		server := newFakeServer()
+		first, second := newDevice(t, server), newDevice(t, server)
+		for i := range noteCount {
+			first.write(fmt.Sprintf("old/note-%d.md", i), fmt.Sprintf("content %d", i))
+		}
+		first.signIn()
+		second.signIn()
+		settle(t, server, first, second)
+		return server, first, second
+	}
+
+	for name, rename := range map[string]func(*device){"notes": renameEach, "a folder": renameFolder} {
+		t.Run("Uploads the new path before deleting the old one when renaming "+name, func(t *testing.T) {
+			server, first, second := pairWithFolder(t)
+			before := len(server.log())
+			require.NoError(t, os.Rename(first.absolute("old"), first.absolute("new")))
+
+			rename(first)
+			settle(t, server, first, second)
+
+			uploaded := map[string]bool{}
+			for _, doc := range server.log()[before:] {
+				if doc.Deleted {
+					assert.True(t, uploaded[strings.Replace(doc.Path, "old/", "new/", 1)], "%s was deleted first", doc.Path)
+				} else {
+					uploaded[doc.Path] = true
+				}
+			}
+			assert.Len(t, uploaded, noteCount)
+			assert.Len(t, second.notes(), noteCount)
+			assert.Equal(t, first.notes(), second.notes())
+			assert.Equal(t, first.notes(), server.liveDocs())
+		})
+
+		t.Run("Finishes after a crash that lost the unsaved sync state while renaming "+name, func(t *testing.T) {
+			server, first, second := pairWithFolder(t)
+			devices := []*device{first, second}
+			saved := map[*device][]byte{}
+			for _, d := range devices {
+				raw, err := os.ReadFile(d.statePath())
+				require.NoError(t, err)
+				saved[d] = raw
+			}
+			before := len(server.log())
+			require.NoError(t, os.Rename(first.absolute("old"), first.absolute("new")))
+			rename(first)
+			require.Eventually(t, func() bool { return len(server.log()) > before+noteCount/2 }, 5*time.Second, 50*time.Microsecond)
+			for _, d := range devices {
+				d.engine.currentSession().cancel()
+				d.engine.Stop()
+				require.NoError(t, os.WriteFile(d.statePath(), saved[d], 0o600))
+			}
+
+			first.signIn()
+			second.signIn()
+			settle(t, server, first, second)
+
+			assert.Len(t, first.notes(), noteCount)
+			assert.Equal(t, "content 7", first.notes()["new/note-7.md"])
+			assert.Equal(t, first.notes(), second.notes())
+			assert.Equal(t, first.notes(), server.liveDocs())
+		})
+	}
+
+	t.Run("Applies a burst of remote changes in order and saves the sync state", func(t *testing.T) {
+		server, first, second := pairWithFolder(t)
+		server.hold()
+		for revision := range 3 {
+			for i := range noteCount {
+				first.write(fmt.Sprintf("old/note-%d.md", i), fmt.Sprintf("edit %d of %d", revision, i))
+				first.engine.NoteChanged(fmt.Sprintf("old/note-%d.md", i))
+			}
+			settle(t, server, first, second)
+		}
+
+		server.release()
+		settle(t, server, first, second)
+
+		assert.Equal(t, "edit 2 of 7", second.notes()["old/note-7.md"])
+		assert.Equal(t, first.notes(), second.notes())
+		state := second.engine.currentSession().state
+		assert.Nil(t, state.buffer, "writes after the burst must be saved right away")
+		cursor, err := state.Cursor()
+		require.NoError(t, err)
+		written := server.log()
+		assert.True(t, cursor.Equal(written[len(written)-1].UpdatedAt))
+	})
+
+	t.Run("Pulls the rest of a burst that a refusal cut short", func(t *testing.T) {
+		server, first, second := pairWithFolder(t)
+		// The local edit wins over the remote delete, so applying it needs a write.
+		server.hold()
+		require.NoError(t, os.Remove(first.absolute("old/note-0.md")))
+		first.engine.NoteChanged("old/note-0.md")
+		settle(t, server, first, second)
+		// Enough changes to span more server time than CURSOR_OVERLAP.
+		for i := range noteCount {
+			first.write(fmt.Sprintf("burst/note-%d.md", i), "new")
+		}
+		first.engine.FolderChanged("burst")
+		settle(t, server, first, second)
+		second.write("old/note-0.md", "still wanted")
+		server.setRefusing(true)
+		server.release()
+		require.Eventually(t, func() bool { return strings.Contains(second.engine.Status().Message, "refused access") }, 5*time.Second, time.Millisecond)
+
+		server.setRefusing(false)
+		second.signIn()
+		settle(t, server, first, second)
+
+		assert.Equal(t, "still wanted", first.notes()["old/note-0.md"])
+		assert.Len(t, second.notes(), 2*noteCount)
+		assert.Equal(t, first.notes(), second.notes())
+	})
+
+	t.Run("Skips what is left of a burst once the session is cancelled", func(t *testing.T) {
+		_, _, second := pairWithFolder(t)
+		current := second.engine.currentSession()
+		before, err := current.state.Cursor()
+		require.NoError(t, err)
+		current.cancel()
+
+		current.applyRemoteDocs([]Doc{
+			{Path: "a.md", Rev: 1, UpdatedAt: before.Add(time.Hour)},
+			{Path: "b.md", Rev: 1, UpdatedAt: before.Add(2 * time.Hour)},
+		})
+
+		cursor, err := current.state.Cursor()
+		require.NoError(t, err)
+		assert.True(t, before.Equal(cursor))
+		assert.NotContains(t, second.notes(), "b.md")
+	})
+}
+
+func TestEnqueueBatched(t *testing.T) {
+	t.Run("Groups a burst but never moves work ahead of a task queued before it", func(t *testing.T) {
+		_, first, _ := syncedPair(t)
+		current := first.engine.currentSession()
+		var ran []string
+		numbers := func(items []int) { ran = append(ran, fmt.Sprint(items)) }
+		words := func(items []string) { ran = append(ran, fmt.Sprint(items)) }
+		started, release := make(chan struct{}), make(chan struct{})
+		current.enqueue(func() { close(started); <-release })
+		<-started
+
+		enqueueBatched(current, numbers, 1)
+		enqueueBatched(current, numbers, 2, 3)
+		enqueueBatched(current, words, "a")
+		enqueueBatched(current, numbers, 4)
+		current.enqueue(func() { ran = append(ran, "task") })
+		enqueueBatched(current, numbers, 5)
+		enqueueBatched(current, numbers, 6)
+		done := make(chan struct{})
+		current.enqueue(func() { close(done) })
+		close(release)
+		<-done
+
+		assert.Equal(t, []string{"[1 2 3]", "[a]", "[4]", "task", "[5 6]"}, ran)
 	})
 }
 
