@@ -1,6 +1,7 @@
 package search
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -43,7 +44,9 @@ func HighlightSearchResults(idx bleve.Index, q query.Query, page *bleve.SearchRe
 	request.Highlight = bleve.NewHighlightWithStyle("html")
 	request.Highlight.Fields = HIGHLIGHT_FIELDS
 
-	highlights, err := idx.Search(request)
+	// Names never produce snippets, so do not look up every matching name again.
+	ctx := context.WithValue(context.Background(), onlyDocumentsKey{}, ids)
+	highlights, err := idx.SearchInContext(ctx, request)
 	if err != nil {
 		return fmt.Errorf("highlight search results: %w", err)
 	}

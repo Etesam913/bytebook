@@ -151,26 +151,15 @@ func TestCreateFilenameQuery(t *testing.T) {
 		assert.True(t, ok, "expected ConjunctionQuery for slash-bearing input")
 		assert.Equal(t, 2, len(conj.Conjuncts))
 
-		// Each conjunct is a DisjunctionQuery containing a wildcard (substring match)
-		// and a prefix query (boosted leading-match) against the same field.
-		assertWildcardPlusPrefix := func(q query.Query, field, value string) {
-			disj, ok := q.(*query.DisjunctionQuery)
-			assert.True(t, ok, "expected DisjunctionQuery for %s", field)
-			assert.Equal(t, 2, len(disj.Disjuncts))
-
-			wc, ok := disj.Disjuncts[0].(*query.WildcardQuery)
-			assert.True(t, ok)
-			assert.Equal(t, field, wc.FieldVal)
-			assert.Equal(t, "*"+value+"*", wc.Wildcard)
-
-			pq, ok := disj.Disjuncts[1].(*query.PrefixQuery)
-			assert.True(t, ok)
-			assert.Equal(t, field, pq.FieldVal)
-			assert.Equal(t, value, pq.Prefix)
+		assertNameQuery := func(q query.Query, field, value string) {
+			name, ok := q.(*nameQuery)
+			require.True(t, ok, "expected nameQuery for %s", field)
+			assert.Equal(t, field, name.field)
+			assert.Equal(t, value, name.value)
 		}
 
-		assertWildcardPlusPrefix(conj.Conjuncts[0], FieldFolder, "temp/joe")
-		assertWildcardPlusPrefix(conj.Conjuncts[1], FieldFileName, "get")
+		assertNameQuery(conj.Conjuncts[0], FieldFolder, "temp/joe")
+		assertNameQuery(conj.Conjuncts[1], FieldFileName, "get")
 	})
 }
 
