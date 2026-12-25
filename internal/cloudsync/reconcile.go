@@ -11,11 +11,14 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/etesam913/bytebook/internal/config"
@@ -27,11 +30,11 @@ import (
 // How many notes a reconcile handles between progress updates to the frontend.
 var PROGRESS_INTERVAL = 100
 
-// How many notes a reconcile syncs at the same time. Each upload is a round
+// How many notes a bulk sync handles at the same time. Each upload is a round
 // trip to the server, so doing them one by one makes a large first sync take hours.
 var SYNC_WORKERS = 32
 
-// How many notes a reconcile handles between saves of the sync state.
+// How many notes a bulk sync handles between saves of the sync state.
 var STATE_FLUSH_INTERVAL = 500
 
 // Log labels of the actions worth a log line.
@@ -187,6 +190,21 @@ func (s *session) applyRemote(doc Doc) {
 		return
 	}
 	s.reconcileNote(doc.Path, &doc)
+}
+
+// applyRemoteDocs handles documents the listener delivered, oldest first.
+func (s *session) applyRemoteDocs(docs []Doc) {
+	s.buffered(func(step func()) {
+		for _, doc := range docs {
+			s.applyRemote(doc)
+			// Leave the cursor behind anything skipped, so it is pulled again.
+			if s.ctx.Err() != nil || s.refused.Load() {
+				return
+			}
+			s.advanceCursor(doc.UpdatedAt)
+			step()
+		}
+	})
 }
 
 // reconcileNote gathers the three views of one note and applies what Decide picks.
@@ -434,15 +452,9 @@ func (s *session) fail(notePath string, err error) {
 // retryFailed re-attempts every failed note now, without waiting for its timer.
 func (s *session) retryFailed() {
 	s.outcomesMu.Lock()
-	failed := make([]string, 0, len(s.failed))
-	for notePath := range s.failed {
-		failed = append(failed, notePath)
-	}
+	failed := slices.Collect(maps.Keys(s.failed))
 	s.outcomesMu.Unlock()
-
-	for _, notePath := range failed {
-		s.syncPath(notePath)
-	}
+	s.syncPaths(failed)
 }
 
 type noteOutcome struct {
@@ -469,9 +481,90 @@ func setMembership(set util.Set[string], value string, member bool) {
 // syncFolder syncs every note under a folder, whether it is on disk or only
 // in the sync state (as after the folder was deleted or renamed away).
 func (s *session) syncFolder(folder string) {
-	for notePath := range s.notePathsUnder(folder) {
-		s.syncPath(notePath)
+	s.syncPaths(slices.Collect(maps.Keys(s.notePathsUnder(folder))))
+}
+
+// syncPaths syncs several notes at once. Notes on disk go before missing ones:
+// an interrupted move then leaves a duplicate, not a lost note.
+func (s *session) syncPaths(notePaths []string) {
+	if len(notePaths) == 1 {
+		s.syncPath(notePaths[0])
+		return
 	}
+
+	present, missing := util.Set[string]{}, util.Set[string]{}
+	for _, notePath := range notePaths {
+		if s.onDisk(notePath) {
+			present.Add(notePath)
+		} else {
+			missing.Add(notePath)
+		}
+	}
+
+	s.buffered(func(step func()) {
+		s.forEachNote(present, step)
+		s.forEachNote(missing, step)
+	})
+}
+
+func (s *session) onDisk(notePath string) bool {
+	absolute, err := config.NotesPath(s.engine.projectPath, notePath)
+	if err != nil {
+		return false
+	}
+	info, err := os.Stat(absolute)
+	return err == nil && !info.IsDir()
+}
+
+// buffered runs work with sync state writes collected in memory, saving them
+// every STATE_FLUSH_INTERVAL steps and at the end. Only whole tasks may call it:
+// a nested call would end the outer one's buffering early.
+func (s *session) buffered(work func(step func())) {
+	s.state.StartBuffering()
+	defer func() {
+		// On an error the writes stay buffered until the next batch or Close.
+		if err := s.state.StopBuffering(); err != nil {
+			log.Printf("Error saving sync state: %v", err)
+		}
+	}()
+
+	var steps atomic.Int64
+	work(func() {
+		if steps.Add(1)%int64(STATE_FLUSH_INTERVAL) == 0 {
+			if err := s.state.Flush(); err != nil {
+				log.Printf("Error saving sync state: %v", err)
+			}
+		}
+	})
+}
+
+// forEachNote syncs notePaths on SYNC_WORKERS goroutines, calling done after
+// each, and waits for them all. Each path is handled by exactly one goroutine
+// and the engine's worker waits here, so no two ever touch the same note.
+func (s *session) forEachNote(notePaths util.Set[string], done func()) {
+	work := make(chan string)
+	var workers sync.WaitGroup
+
+	for range SYNC_WORKERS {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			for notePath := range work {
+				s.syncPath(notePath)
+				done()
+			}
+		}()
+	}
+
+	for notePath := range notePaths {
+		if s.ctx.Err() != nil || s.refused.Load() {
+			break
+		}
+		work <- notePath
+	}
+
+	close(work)
+	workers.Wait()
 }
 
 // notePathsUnder is every note inside folder that is on disk or in the sync state; "" means all notes.
@@ -623,31 +716,7 @@ func (s *session) reconcile() {
 	s.reconcileNeedsRetry = false
 	log.Printf("[sync] pulled %d changed documents from the server, checking local notes", pulled)
 
-	// Each path is handled by exactly one worker, and the engine's own worker
-	// waits here, so no two goroutines ever touch the same note.
-	work := make(chan string)
-	var workers sync.WaitGroup
-
-	for range SYNC_WORKERS {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
-			for notePath := range work {
-				s.syncPath(notePath)
-				step(true, false)
-			}
-		}()
-	}
-
-	for notePath := range notePaths {
-		if s.ctx.Err() != nil || s.refused.Load() {
-			break
-		}
-		work <- notePath
-	}
-
-	close(work)
-	workers.Wait()
+	s.forEachNote(notePaths, func() { step(true, false) })
 }
 
 func (s *session) reconcileFailed(err error) {
