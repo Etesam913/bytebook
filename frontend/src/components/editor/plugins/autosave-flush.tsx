@@ -17,9 +17,14 @@ export function AutosaveFlush({
   filePath: FilePath;
 }) {
   // Deletion navigates away too, but flushing that edit would recreate the file.
+  // Code blocks hand over their last edit as they unmount, so later saves are dropped as well.
+  function discardEdits() {
+    autosave.cancel();
+    autosave.setFn(() => {});
+  }
   useWailsEvent(FILE_DELETE, ({ data }) => {
     if (data.some((item) => item.filePath === filePath.fullPath)) {
-      autosave.cancel();
+      discardEdits();
     }
   });
   useWailsEvent(FOLDER_DELETE, ({ data }) => {
@@ -28,7 +33,7 @@ export function AutosaveFlush({
         filePath.fullPath.startsWith(`${stripTrailingSlash(item.folderPath)}/`)
       )
     ) {
-      autosave.cancel();
+      discardEdits();
     }
   });
 

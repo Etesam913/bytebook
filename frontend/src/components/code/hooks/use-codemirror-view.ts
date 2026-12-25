@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import {
   Annotation,
   Compartment,
@@ -57,7 +63,8 @@ export function useCodeMirrorView({
 }) {
   const debouncedSetCode = useDebouncedCallback(setCode, 300);
   // Keep the last keystrokes if the block unmounts mid-debounce (e.g. navigation).
-  useEffect(() => {
+  // OnChangePlugin unregisters in a layout cleanup, so a passive one would flush too late.
+  useLayoutEffect(() => {
     return () => debouncedSetCode.flush();
   }, [debouncedSetCode]);
 

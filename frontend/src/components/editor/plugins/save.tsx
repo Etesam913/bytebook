@@ -9,7 +9,7 @@ import {
   UNDO_COMMAND,
   createCommand,
 } from 'lexical';
-import { type Dispatch, type SetStateAction, useEffect } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useRef } from 'react';
 import { useStore } from 'jotai';
 import { toast } from '@utils/toast';
 import { writeNoteMarkdown } from '@hooks/note-markdown';
@@ -19,10 +19,15 @@ import {
   parseFrontMatter,
 } from '../utils/markdown/note-metadata';
 import { previousMarkdownAtom } from '../atoms';
-import { FilePath } from '@utils/path';
+import {
+  createFilePath,
+  type FilePath,
+  remapPathThroughRenames,
+} from '@utils/path';
 import { Frontmatter } from '@/types';
 import { $exportNoteMarkdown } from '../utils/markdown/document';
 import { tagQueries } from '@hooks/tags';
+import { useRenameEvents } from '@hooks/events';
 
 type SaveMarkdownContentPayload =
   | undefined
@@ -43,6 +48,21 @@ export function SavePlugin({
   const store = useStore();
   const [editor] = useLexicalComposerContext();
   const queryClient = useQueryClient();
+  const filePathRef = useRef(filePath);
+
+  // A renamed note remounts the editor. Its last edits belong to the new name, not a recreated old file.
+  // Moves are left alone: the backend rewrites the links of a moved note at the same time.
+  useRenameEvents(({ renames, isFolder }) => {
+    const renamedPath = remapPathThroughRenames({
+      path: filePathRef.current.fullPath,
+      renames,
+      isFolder,
+    });
+    const renamedFile = renamedPath ? createFilePath(renamedPath) : null;
+    if (renamedFile?.folder === filePathRef.current.folder) {
+      filePathRef.current = renamedFile;
+    }
+  });
 
   // Register a command to save markdown content
   // This effect runs once when the component mounts and sets up the command
@@ -53,6 +73,7 @@ export function SavePlugin({
       editor.registerCommand<SaveMarkdownContentPayload>(
         SAVE_MARKDOWN_CONTENT,
         (payload) => {
+          const filePath = filePathRef.current;
           const markdown = $exportNoteMarkdown(filePath.folder);
 
           let frontmatterCopy = payload?.newFrontmatter;
@@ -126,7 +147,7 @@ export function SavePlugin({
         )
       )
     );
-  }, [editor, filePath, setFrontmatter, queryClient, store]);
+  }, [editor, setFrontmatter, queryClient, store]);
 
   return null;
 }

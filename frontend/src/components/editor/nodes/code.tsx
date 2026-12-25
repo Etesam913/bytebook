@@ -129,10 +129,15 @@ export class CodeNode extends DecoratorNode<JSX.Element> {
   }
 
   setCode(code: string, editor: LexicalEditor): void {
-    editor.update(() => {
-      const writable = this.getWritable();
-      writable.__code = code;
-    });
+    // Commit now: an edit flushed on unmount must reach the autosave listener before it is removed.
+    editor.update(
+      () => {
+        // The block itself may have been deleted while the edit was pending.
+        if (!this.isAttached()) return;
+        this.getWritable().__code = code;
+      },
+      { discrete: true }
+    );
   }
 
   decorate(_editor: LexicalEditor): JSX.Element {
